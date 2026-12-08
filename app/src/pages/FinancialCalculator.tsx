@@ -1100,6 +1100,7 @@ function EduCalc({ onSaveResult, onNavigate }) {
   ]);
   const [educationPlans, setEducationPlans] = React.useState([]);
   const [childName, setChildName] = React.useState("");
+  const [childAge, setChildAge] = React.useState("");
 
   const safeStartYear = Math.floor(Number(startYear) || currentYear);
   const safeDuration = Math.max(1, Math.floor(Number(duration) || 1));
@@ -1259,9 +1260,15 @@ function EduCalc({ onSaveResult, onNavigate }) {
   return <CalcLayout
     inputs={<>
       <FormStep n={1} title={isId ? "Jenjang yang direncanakan" : "Planned education stage"} desc={isId ? "Hitung per jenjang, lalu tambahkan jenjang berikutnya." : "Calculate one stage at a time, then add the next one."} aside={educationPlans.length > 0 ? <Tag variant="accent">{educationPlans.length} {isId ? "jenjang ditambahkan" : "stages added"}</Tag> : null}>
-      <div className="wp-calc-field">
-        <label htmlFor="edu-child-name" className="wp-calc-label">{isId ? "Nama anak (opsional)" : "Child's name (optional)"}</label>
-        <input id="edu-child-name" type="text" value={childName} maxLength={40} onChange={(e) => setChildName(e.target.value)} placeholder={isId ? "mis. Aisyah" : "e.g. Aisyah"} style={{ width: "100%", boxSizing: "border-box", padding: "0 13px", fontSize: 13 }} />
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1fr)", gap: 10 }}>
+        <div className="wp-calc-field">
+          <label htmlFor="edu-child-name" className="wp-calc-label">{isId ? "Nama anak (opsional)" : "Child's name (optional)"}</label>
+          <input id="edu-child-name" data-report-field="Nama anak" type="text" value={childName} maxLength={40} onChange={(e) => setChildName(e.target.value)} placeholder={isId ? "mis. Aisyah" : "e.g. Aisyah"} style={{ width: "100%", boxSizing: "border-box", padding: "0 13px", fontSize: 13 }} />
+        </div>
+        <div className="wp-calc-field">
+          <label htmlFor="edu-child-age" className="wp-calc-label">{isId ? "Usia anak" : "Child's age"}</label>
+          <input id="edu-child-age" data-report-field="Usia" data-report-suffix="tahun" type="text" inputMode="decimal" value={childAge} maxLength={4} onChange={(e) => setChildAge(e.target.value.replace(/[^0-9,.]/g, ""))} placeholder={isId ? "tahun" : "years"} style={{ width: "100%", boxSizing: "border-box", padding: "0 13px", fontSize: 13 }} />
+        </div>
       </div>
       <div>
         <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "rgb(var(--c-forest-800))", marginBottom: 7 }}>{isId ? "Jenjang pendidikan" : "Education stage"}</label>

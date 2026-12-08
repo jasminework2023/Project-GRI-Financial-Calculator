@@ -18,6 +18,7 @@ export interface ReportData {
   inputs: ReportRow[];
   nextSteps: string[];
   details: DetailBlock[];
+  identity: ReportRow[]; // mis. Nama anak, Usia (dari input bertanda data-report-field)
 }
 export interface ReportLead { name: string; whatsapp: string; email: string }
 
@@ -27,7 +28,7 @@ export interface ReportLead { name: string; whatsapp: string; email: string }
  */
 export function collectReportFromDom(root: HTMLElement | null, base: Pick<ReportData, "calculatorId" | "calculatorTitle" | "question">): ReportData {
   const text = (el: Element | null | undefined) => (el?.textContent || "").replace(/\s+/g, " ").trim();
-  const data: ReportData = { ...base, rows: [], inputs: [], nextSteps: [], details: [] };
+  const data: ReportData = { ...base, rows: [], inputs: [], nextSteps: [], details: [], identity: [] };
   if (!root) return data;
 
   const hero = root.querySelector(".wp-calc-hero");
@@ -48,6 +49,10 @@ export function collectReportFromDom(root: HTMLElement | null, base: Pick<Report
     if (step) data.nextSteps.push(step);
   });
 
+  root.querySelectorAll<HTMLInputElement>("[data-report-field]").forEach((el) => {
+    const value = (el.value || "").trim();
+    if (value) data.identity.push({ label: el.dataset.reportField || "", value: value + (el.dataset.reportSuffix ? ` ${el.dataset.reportSuffix}` : "") });
+  });
   data.details = collectDetails(root.querySelector(".wp-calc-output-detail"));
 
   const inputCard = root.querySelector(".wp-calc-input-body");
@@ -62,7 +67,7 @@ export function collectReportFromDom(root: HTMLElement | null, base: Pick<Report
     }
     const label = text(field.querySelector("label"));
     const input = field.querySelector("input") as HTMLInputElement | null;
-    if (!label || !input || !input.value) return;
+    if (!label || !input || !input.value || input.hasAttribute("data-report-field")) return;
     const affixes = field.querySelectorAll(".wp-calc-affix");
     const prefix = affixes.length && affixes[0].previousElementSibling === null && affixes[0].nextElementSibling === input ? text(affixes[0]) : "";
     const suffix = Array.from(affixes).find((a) => a.previousElementSibling === input);
@@ -179,64 +184,100 @@ function pdfText(value: string): string {
     .trim();
 }
 
+// Warna diambil dari logo GRI: biru, teal tua, hijau daun, kuning emas.
 const C = {
   ink: [17, 24, 39] as const,
-  muted: [107, 114, 128] as const,
-  line: [229, 231, 235] as const,
-  green: [14, 159, 110] as const,
-  dark: [22, 24, 27] as const,
-  soft: [244, 245, 247] as const,
   ink2: [55, 65, 81] as const,
+  muted: [107, 114, 128] as const,
+  line: [226, 232, 240] as const,
+  soft: [244, 248, 251] as const,
+  blue: [0, 144, 207] as const,
+  teal: [12, 123, 168] as const,
+  green: [39, 190, 130] as const,
+  gold: [227, 190, 60] as const,
+  goldSoft: [253, 248, 231] as const,
+  tealSoft: [234, 246, 251] as const,
 };
 
-/** Kalimat penghubung ke proteksi, per kalkulator. */
-const PROTECTION_BRIDGE: Record<string, string> = {
-  edu: "Dana pendidikan adalah perencanaan keuangan jangka panjang. Pastikan tujuan finansial ini terlindungi agar sekolah anak aman sesuai rencana, walau terjadi risiko pada orang tua sebagai pencari nafkah.",
-  rumah: "Rumah adalah komitmen jangka panjang dengan cicilan bertahun-tahun. Pastikan keluarga tetap bisa tinggal di rumah impian walau terjadi risiko pada pencari nafkah.",
-  pension: "Dana pensiun dibangun selama puluhan tahun. Pastikan rencana menabung tetap berjalan walau terjadi sakit kritis atau risiko lain di tengah jalan.",
-  haji: "Ibadah haji adalah impian yang butuh persiapan panjang. Pastikan tabungan haji tetap aman sampai tiba waktunya berangkat.",
-  invest: "Investasi butuh waktu untuk tumbuh. Pastikan setoran rutin tidak terhenti dan target tetap tercapai walau terjadi risiko.",
-  warisan: "Warisan adalah cara menjaga keluarga setelah kita tiada. Pastikan ada dana tunai yang siap dipakai agar pembagian berjalan lancar tanpa harus menjual aset.",
-  zakat: "Zakat dan wakaf adalah amal yang ingin terus kamu jalankan. Pastikan niat berbagi tetap terjaga walau kondisi keuangan berubah.",
-  insurance: "Hasil di atas menunjukkan berapa proteksi yang idealnya kamu miliki. Langkah berikutnya adalah memilih proteksi yang sesuai kebutuhan dan kemampuan.",
-  "debt-payoff": "Rencana pelunasan utang bergantung pada penghasilan yang stabil. Pastikan keluarga tidak menanggung sisa utang jika terjadi risiko pada pencari nafkah.",
-  checkup: "Keuangan yang sehat perlu dijaga. Pastikan satu risiko kesehatan atau kehilangan penghasilan tidak menghapus semua yang sudah kamu bangun.",
+/** Isi laporan per kalkulator: judul, kata mutiara, kalimat pembuka, dan penghubung ke proteksi. */
+interface ReportTemplate { title: string; quote: string; intro: string; bridge: string }
+const REPORT_TEMPLATES: Record<string, ReportTemplate> = {
+  edu: {
+    title: "Perencanaan Dana Pendidikan Anak",
+    quote: "Pendidikan adalah aset paling berharga yang bisa kita wariskan untuk anak. Dana pendidikan perlu direncanakan dengan matang sehingga impian anak terwujud.",
+    intro: "Berikut ini adalah perhitungan perencanaan dana pendidikan sesuai data yang telah diisi.",
+    bridge: "Dana pendidikan adalah perencanaan keuangan jangka panjang. Pastikan tujuan finansial ini terlindungi agar sekolah anak aman sesuai rencana, walau terjadi risiko pada orang tua sebagai pencari nafkah.",
+  },
 };
+function templateFor(report: ReportData): ReportTemplate {
+  return REPORT_TEMPLATES[report.calculatorId] || {
+    title: `Perencanaan ${report.calculatorTitle}`,
+    quote: "Setiap impian besar dimulai dari rencana yang matang. Hitung kebutuhanmu hari ini agar langkah ke depan lebih pasti.",
+    intro: `Berikut ini adalah perhitungan ${report.calculatorTitle.toLowerCase()} sesuai data yang telah diisi.`,
+    bridge: "Rencana finansial bisa terhenti kalau terjadi risiko di tengah jalan. Pastikan tujuan finansial ini terlindungi agar tetap tercapai sesuai rencana.",
+  };
+}
 
 const isNumericCell = (v: string) => /^[-–+]?\s*(Rp\s?)?[\d.,]+\s*(%|jt|rb|M|miliar|juta|\/bln|\/thn|tahun|bulan)?\*?$/i.test(v.trim());
+
+async function loadImage(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return await new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.onerror = () => resolve(null); r.readAsDataURL(blob); });
+  } catch { return null; }
+}
 
 export async function buildReportPdf(report: ReportData, lead: ReportLead, agent: Agent | null, origin = window.location.origin): Promise<jsPDF> {
   const { jsPDF: JsPDF } = await import("jspdf"); // dimuat saat dibutuhkan saja
   const doc = new JsPDF({ unit: "mm", format: "a4" });
+  const tpl = templateFor(report);
+  const logo = await loadImage(`${origin}/assets/logo-gri.jpg`);
   const W = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
-  const M = 16;
+  const M = 20;
   const contentW = W - M * 2;
-  const footerH = 24;
-  const bottom = H - footerH - 4;
+  const footerH = 22;
+  const top = 22;
+  const bottom = H - footerH - 6;
   let y = 0;
 
-  const firstName = lead.name.trim().split(/\s+/)[0] || lead.name;
-  const consultant = agent ? (agent.nickname || agent.name) : "konsultan GRI";
-  const wa = whatsappLink(agent, `Halo ${agent?.nickname || agent?.name || ""}, saya ${lead.name}. Saya sudah membaca laporan ${report.calculatorTitle} dan ingin Konsultasi Proteksi Impian.`);
+  const wa = whatsappLink(agent, `Halo ${agent?.nickname || agent?.name || ""}, saya ${lead.name}. Saya sudah membaca laporan ${tpl.title} dan ingin konsultasi proteksi.`);
   const konsultasi = origin + konsultasiHref(agent);
   const lineH = (size: number) => size * 0.42;
 
-  const newPage = () => { doc.addPage(); y = M + 2; };
+  // ===== Hiasan pinggir: lengkung lembut warna logo di sudut, tidak menutupi isi =====
+  const decorate = () => {
+    const G = (doc as any).GState;
+    const withOpacity = (o: number, fn: () => void) => { doc.saveGraphicsState(); doc.setGState(new G({ opacity: o })); fn(); doc.restoreGraphicsState(); };
+    withOpacity(0.10, () => { doc.setFillColor(...C.blue); doc.circle(W + 6, -8, 46, "F"); });
+    withOpacity(0.12, () => { doc.setFillColor(...C.green); doc.circle(W - 4, 6, 26, "F"); });
+    withOpacity(0.16, () => { doc.setFillColor(...C.gold); doc.circle(W - 30, -6, 12, "F"); });
+    withOpacity(0.08, () => { doc.setFillColor(...C.teal); doc.circle(-14, H + 10, 44, "F"); });
+    withOpacity(0.12, () => { doc.setFillColor(...C.gold); doc.circle(10, H + 4, 18, "F"); });
+    // Garis warna tipis di tepi kiri
+    const seg = H / 3;
+    doc.setFillColor(...C.blue); doc.rect(0, 0, 2.2, seg, "F");
+    doc.setFillColor(...C.green); doc.rect(0, seg, 2.2, seg, "F");
+    doc.setFillColor(...C.gold); doc.rect(0, seg * 2, 2.2, seg, "F");
+  };
+
+  const newPage = () => { doc.addPage(); decorate(); y = top; };
   const ensure = (h: number) => { if (y + h > bottom) newPage(); };
 
   const sectionTitle = (title: string, keepWith = 24) => {
     ensure(14 + keepWith);
-    y += 5;
-    doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(...C.ink);
+    y += 4;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(13.5); doc.setTextColor(...C.teal);
     doc.text(pdfText(title), M, y);
-    y += 2.4;
-    doc.setDrawColor(...C.green); doc.setLineWidth(0.7); doc.line(M, y, M + 14, y); doc.setLineWidth(0.2);
-    y += 6;
+    y += 2.6;
+    doc.setDrawColor(...C.gold); doc.setLineWidth(0.8); doc.line(M, y, M + 12, y); doc.setLineWidth(0.2);
+    y += 6.5;
   };
 
   const subTitle = (title: string) => {
-    ensure(16);
+    ensure(34); // jangan biarkan judul kecil sendirian di bawah halaman
     y += 2;
     doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor(...C.ink);
     const lines = doc.splitTextToSize(pdfText(title), contentW);
@@ -244,11 +285,11 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
     y += lines.length * lineH(10.5) + 2.5;
   };
 
-  const paragraph = (value: string, size = 9.5, color: readonly [number, number, number] = C.ink, style: "normal" | "bold" | "italic" = "normal") => {
+  const paragraph = (value: string, size = 9.5, color: readonly [number, number, number] = C.ink, style: "normal" | "bold" | "italic" = "normal", width = contentW, x = M) => {
     doc.setFont("helvetica", style); doc.setFontSize(size); doc.setTextColor(...color);
-    const lines = doc.splitTextToSize(pdfText(value), contentW);
-    lines.forEach((line: string) => { ensure(lineH(size) + 1); doc.text(line, M, y); y += lineH(size); });
-    y += 2;
+    const lines = doc.splitTextToSize(pdfText(value), width);
+    lines.forEach((line: string) => { ensure(lineH(size) + 1); doc.text(line, x, y); y += lineH(size) + 0.6; });
+    y += 1.6;
   };
 
   const kvTable = (rows: ReportRow[]) => {
@@ -284,9 +325,13 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
       doc.setFont("helvetica", kind === "body" ? "normal" : "bold"); doc.setFontSize(size);
       const wrapped = Array.from({ length: cols }, (_, i) => doc.splitTextToSize(pdfText(cells[i] || ""), widths[i] - pad * 2));
       const h = Math.max(...wrapped.map((l) => l.length)) * lineH(size) + 2.8;
-      if (y + h > bottom) { newPage(); if (kind === "body" && block.head.length) drawRow(block.head, "head", false); }
-      if (kind === "head") { doc.setFillColor(...C.dark); doc.rect(M, y, contentW, h, "F"); }
-      else if (kind === "foot") { doc.setFillColor(220, 239, 230); doc.rect(M, y, contentW, h, "F"); }
+      if (y + h > bottom) {
+        newPage();
+        if (kind === "body" && block.head.length) drawRow(block.head, "head", false);
+        doc.setFont("helvetica", kind === "body" ? "normal" : "bold"); doc.setFontSize(size);
+      }
+      if (kind === "head") { doc.setFillColor(...C.teal); doc.rect(M, y, contentW, h, "F"); }
+      else if (kind === "foot") { doc.setFillColor(...C.goldSoft); doc.rect(M, y, contentW, h, "F"); }
       else if (shade) { doc.setFillColor(...C.soft); doc.rect(M, y, contentW, h, "F"); }
       if (kind === "head") doc.setTextColor(255, 255, 255); else doc.setTextColor(...C.ink);
       wrapped.forEach((lines, i) => {
@@ -296,7 +341,9 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
       });
       y += h;
     };
-    ensure(20);
+    // Tabel pendek dijaga utuh di satu halaman.
+    const estimate = (block.rows.length + (block.foot ? 2 : 1)) * (lineH(size) + 3.2) + 6;
+    ensure(estimate < 120 ? estimate : 20);
     if (block.head.length) drawRow(block.head, "head", false);
     block.rows.forEach((r, i) => drawRow(r, "body", i % 2 === 1));
     if (block.foot) drawRow(block.foot, "foot", false);
@@ -306,32 +353,63 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
     y += 1;
   };
 
-  const footer = () => {
+  const footer = (p: number, pages: number) => {
     const fy = H - footerH;
     doc.setDrawColor(...C.line); doc.line(M, fy, W - M, fy);
-    doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...C.ink);
-    doc.text(pdfText(agent ? `${agent.name} · ${agent.title} · GRI` : "Gemah Ripah Indonesia (GRI)"), M, fy + 6);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(8.8); doc.setTextColor(...C.teal);
+    doc.text(pdfText(agent ? `${agent.name} · ${agent.title} · Gemah Ripah Indonesia` : "Gemah Ripah Indonesia (GRI)"), M, fy + 5.5);
     if (agent?.whatsapp) {
-      doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...C.green);
-      doc.textWithLink(`WhatsApp: +${String(agent.whatsapp).replace(/[^0-9]/g, "")} (klik untuk chat)`, M, fy + 11, { url: wa || "" });
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8.3); doc.setTextColor(...C.green);
+      doc.textWithLink(`WhatsApp +${String(agent.whatsapp).replace(/[^0-9]/g, "")}`, M, fy + 10, { url: wa || "" });
     }
-    doc.setFont("helvetica", "normal"); doc.setFontSize(7.3); doc.setTextColor(...C.muted);
-    doc.text(doc.splitTextToSize("Laporan ini adalah simulasi edukatif berdasarkan angka yang diisi, bukan penawaran produk, jaminan imbal hasil, atau ilustrasi resmi.", contentW - 12), M, fy + 16);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(...C.muted);
+    doc.text("Simulasi edukatif berdasarkan data yang diisi, bukan penawaran produk, jaminan imbal hasil, atau ilustrasi resmi.", M, fy + 14.5);
+    doc.text(`${p}/${pages}`, W - M, fy + 5.5, { align: "right" });
   };
 
-  // ===== Pembuka: sapaan dari financial planner =====
-  doc.setFillColor(...C.dark); doc.rect(0, 0, W, 64, "F");
-  doc.setTextColor(74, 222, 159); doc.setFont("helvetica", "bold"); doc.setFontSize(8.5);
-  doc.text("GRI · GEMAH RIPAH INDONESIA · LAPORAN SIMULASI KEUANGAN", M, 15);
-  doc.setTextColor(255, 255, 255); doc.setFontSize(24);
-  doc.text(pdfText(`Hi, ${firstName}!`), M, 30);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(12.5); doc.setTextColor(226, 230, 235);
-  doc.text(doc.splitTextToSize(pdfText(`Berikut hasil perhitungan kalkulator ${report.calculatorTitle}.`), contentW), M, 39);
+  // ===== Halaman 1: kop =====
+  decorate();
+  y = 16;
+  if (logo) doc.addImage(logo, "JPEG", M - 3, y - 3, 30, 30);
+  else { doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(...C.teal); doc.text("Gemah Ripah Indonesia", M, y + 8); }
   const date = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-  doc.setFontSize(9); doc.setTextColor(180, 186, 194);
-  doc.text(pdfText(`Disusun ${date}${agent ? ` oleh ${agent.name}, ${agent.title}` : ""}`), M, 54);
-  y = 74;
-  paragraph(`Laporan ini aku susun dari angka yang kamu isi di kalkulator. Di dalamnya ada ringkasan hasil, rincian perhitungan, dan asumsi yang dipakai, supaya kamu bisa melihat dengan jelas berapa yang dibutuhkan dan apa langkah berikutnya.`, 9.8, C.ink2);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...C.muted);
+  doc.text(pdfText(`Disiapkan untuk ${lead.name}`), W - M, y + 6, { align: "right" });
+  doc.text(pdfText(date), W - M, y + 10.5, { align: "right" });
+  if (agent) doc.text(pdfText(`oleh ${agent.name}`), W - M, y + 15, { align: "right" });
+  y += 34;
+
+  doc.setFont("helvetica", "bold"); doc.setFontSize(21); doc.setTextColor(...C.teal);
+  const titleLines = doc.splitTextToSize(pdfText(tpl.title), contentW);
+  doc.text(titleLines, M, y);
+  y += titleLines.length * 8.2 + 3;
+
+  // Kata mutiara: kotak lembut dengan aksen emas
+  doc.setFont("helvetica", "italic"); doc.setFontSize(10.5);
+  const quoteLines = doc.splitTextToSize(pdfText(`"${tpl.quote}"`), contentW - 14);
+  const qh = quoteLines.length * (lineH(10.5) + 0.8) + 8;
+  doc.setFillColor(...C.goldSoft); doc.rect(M, y, contentW, qh, "F");
+  doc.setFillColor(...C.gold); doc.rect(M, y, 1.4, qh, "F");
+  doc.setTextColor(...C.ink2);
+  quoteLines.forEach((line: string, i: number) => doc.text(line, M + 7, y + 6.2 + i * (lineH(10.5) + 0.8)));
+  y += qh + 7;
+
+  paragraph(tpl.intro, 10, C.ink);
+  if (report.identity.length) {
+    y += 1;
+    report.identity.forEach((row) => {
+      doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(...C.muted);
+      doc.text(pdfText(row.label), M, y);
+      doc.setTextColor(...C.ink);
+      doc.text(":", M + 32, y);
+      doc.setFont("helvetica", "bold");
+      doc.text(pdfText(row.value), M + 35, y);
+      y += 5.6;
+    });
+  }
+  y += 2;
+  doc.setDrawColor(...C.teal); doc.setLineWidth(0.4); doc.line(M, y, W - M, y); doc.setLineWidth(0.2);
+  y += 4;
 
   // ===== Ringkasan =====
   sectionTitle("Ringkasan hasil", 30);
@@ -340,11 +418,11 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
     const subLines = report.headline.sub ? doc.splitTextToSize(pdfText(report.headline.sub), contentW - 12) : [];
     const boxH = 22 + subLines.length * 3.8;
     ensure(boxH + 4);
-    doc.setFillColor(236, 248, 242); doc.setDrawColor(190, 230, 210);
+    doc.setFillColor(...C.tealSoft); doc.setDrawColor(190, 224, 240);
     doc.roundedRect(M, y, contentW, boxH, 3, 3, "FD");
     doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(...C.muted);
     doc.text(pdfText(report.headline.label), M + 6, y + 7.5);
-    doc.setFont("helvetica", "bold"); doc.setFontSize(19); doc.setTextColor(...C.ink);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(19); doc.setTextColor(...C.teal);
     doc.text(pdfText(report.headline.value), M + 6, y + 16, { maxWidth: contentW - 12 });
     if (subLines.length) { doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...C.muted); doc.text(subLines, M + 6, y + 21.5); }
     y += boxH + 5;
@@ -352,7 +430,7 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
   if (report.rows.length) kvTable(report.rows);
 
   // ===== Rincian perhitungan =====
-  if (report.details.length) {
+  if (report.details.length || report.inputs.length) {
     sectionTitle("Rincian perhitungan", 30);
     let pendingKv: ReportRow[] = [];
     const flush = () => { if (pendingKv.length) { kvTable(pendingKv); pendingKv = []; } };
@@ -364,35 +442,27 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
       else gridTable(b);
     });
     flush();
+    if (report.inputs.length) { subTitle("Asumsi yang dipakai"); kvTable(report.inputs); }
   }
 
-  if (report.inputs.length) { sectionTitle("Data dan asumsi yang kamu isi"); kvTable(report.inputs); }
-  if (report.nextSteps.length) {
-    sectionTitle("Langkah berikutnya");
-    report.nextSteps.forEach((step, i) => paragraph(`${i + 1}. ${step}`));
-  }
-
-  // ===== Bridging proteksi impian + CTA (dijaga satu halaman) =====
-  sectionTitle("Lindungi impianmu", 58);
-  paragraph(PROTECTION_BRIDGE[report.calculatorId] || "Rencana finansial bisa terhenti kalau terjadi risiko di tengah jalan. Pastikan tujuan finansial ini terlindungi agar tetap tercapai sesuai rencana.", 10.2, C.ink);
-  paragraph(`Yuk, diskusikan bersama ${consultant} proteksi yang pas untuk menjaga rencana ini, disesuaikan dengan kebutuhan dan kemampuanmu.`, 9.5, C.ink2);
+  // ===== Lindungi impianmu + CTA (dijaga satu halaman) =====
+  sectionTitle("Lindungi Impianmu", 46);
+  paragraph(tpl.bridge, 10.2, C.ink);
   ensure(18);
-  y += 2;
-  doc.setFillColor(...C.green); doc.roundedRect(M, y, 92, 12, 2.5, 2.5, "F");
+  y += 3;
+  const bw = (contentW - 6) / 2;
+  doc.setFillColor(...C.teal); doc.roundedRect(M, y, bw, 12, 2.5, 2.5, "F");
   doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(255, 255, 255);
-  doc.textWithLink("Konsultasi Proteksi Impian  >", M + 7, y + 7.8, { url: wa || konsultasi });
-  doc.setFillColor(...C.dark); doc.roundedRect(M + 98, y, 70, 12, 2.5, 2.5, "F");
-  doc.setFontSize(10);
-  doc.textWithLink("Hitung kebutuhan proteksi", M + 104, y + 7.6, { url: konsultasi });
+  doc.text("Konsultasi Proteksi", M + bw / 2, y + 7.8, { align: "center" });
+  doc.link(M, y, bw, 12, { url: wa || konsultasi });
+  doc.setFillColor(...C.gold); doc.roundedRect(M + bw + 6, y, bw, 12, 2.5, 2.5, "F");
+  doc.setTextColor(60, 45, 0);
+  doc.text("Hitung Kebutuhan Proteksi", M + bw + 6 + bw / 2, y + 7.8, { align: "center" });
+  doc.link(M + bw + 6, y, bw, 12, { url: konsultasi });
   y += 18;
 
   const pages = doc.getNumberOfPages();
-  for (let p = 1; p <= pages; p++) {
-    doc.setPage(p);
-    footer();
-    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...C.muted);
-    doc.text(`${p}/${pages}`, W - M, H - 6, { align: "right" });
-  }
+  for (let p = 1; p <= pages; p++) { doc.setPage(p); footer(p, pages); }
   return doc;
 }
 
