@@ -21,9 +21,14 @@ export interface ReportData {
   identity: ReportRow[]; // mis. Nama anak, Usia (dari input bertanda data-report-field)
   templateKey?: string; // mis. "zakat-waqf" untuk tab wakaf di kalkulator zakat
   /** Ringkasan hasil dalam SATU tabel (format baru untuk semua kalkulator). */
-  summary?: { rows: SummaryRow[]; note?: string };
+  summary?: { head?: string[]; rows: SummaryRow[]; note?: string };
 }
-export interface SummaryRow { label: string; value: string; strong?: boolean }
+/**
+ * Baris tabel ringkasan. Bentuk sederhana: label + value (2 kolom).
+ * Bentuk lebar: cells (sesuai summary.head). kind "group" = judul kelompok selebar tabel,
+ * "subtotal"/"total" = baris jumlah (tebal).
+ */
+export interface SummaryRow { label: string; value?: string; cells?: string[]; strong?: boolean; kind?: "group" | "subtotal" | "total"; sub?: string }
 export interface ReportLead { name: string; whatsapp: string; email: string }
 
 /**
@@ -340,10 +345,11 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
         if (kind === "body" && block.head.length) drawRow(block.head, "head", false);
         doc.setFont("helvetica", kind === "body" ? "normal" : "bold"); doc.setFontSize(size);
       }
-      if (kind === "head") { doc.setFillColor(...C.teal); doc.rect(M, y, contentW, h, "F"); }
-      else if (kind === "foot") { doc.setFillColor(...C.goldSoft); doc.rect(M, y, contentW, h, "F"); }
-      else if (shade) { doc.setFillColor(...C.soft); doc.rect(M, y, contentW, h, "F"); }
-      if (kind === "head") doc.setTextColor(255, 255, 255); else doc.setTextColor(...C.ink);
+      if (kind === "head") { doc.setFillColor(...C.soft); doc.rect(M, y, contentW, h, "F"); doc.setDrawColor(...C.ink2); doc.setLineWidth(0.35); doc.line(M, y + h, W - M, y + h); doc.setLineWidth(0.2); }
+      else if (kind === "foot") { doc.setDrawColor(...C.ink2); doc.line(M, y, W - M, y); }
+      else if (shade) { /* polos */ }
+      if (kind === "body") { doc.setDrawColor(...C.line); doc.line(M, y + h, W - M, y + h); }
+      if (kind === "head") doc.setTextColor(...C.ink2); else doc.setTextColor(...C.ink);
       wrapped.forEach((lines, i) => {
         const raw = cells[i] || "";
         const right = i > 0 && (kind === "head" ? block.rows.some((r) => isNumericCell(r[i] || "")) : isNumericCell(raw));
@@ -363,38 +369,58 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
     y += 1;
   };
 
-  // Ringkasan hasil: satu tabel Keterangan | Nilai, baris penting ditebalkan.
-  const summaryTable = (rows: SummaryRow[], note?: string) => {
-    const size = 9.6;
-    const valW = contentW * 0.34;
-    const labW = contentW - valW;
-    const pad = 3;
+  // Ringkasan hasil: satu tabel polos (tanpa warna-warni), baris penting ditebalkan.
+  const summaryTable = (head: string[] | undefined, rows: SummaryRow[], note?: string) => {
+    const header = head && head.length ? head : ["Keterangan", "Nilai"];
+    const cols = header.length;
+    const widths = cols === 2 ? [contentW * 0.64, contentW * 0.36] : (() => {
+      const first = contentW * 0.3; const rest = (contentW - first) / (cols - 1);
+      return [first, ...Array.from({ length: cols - 1 }, () => rest)];
+    })();
+    const xs = widths.map((_, i) => M + widths.slice(0, i).reduce((a, b) => a + b, 0));
+    const size = cols >= 5 ? 8.3 : 9.4;
+    const pad = 2.4;
     const drawHead = () => {
-      doc.setFillColor(...C.teal); doc.rect(M, y, contentW, 8, "F");
-      doc.setFont("helvetica", "bold"); doc.setFontSize(9.2); doc.setTextColor(255, 255, 255);
-      doc.text("Keterangan", M + pad, y + 5.3);
-      doc.text("Nilai", W - M - pad, y + 5.3, { align: "right" });
-      y += 8;
-    };
-    ensure(Math.min(rows.length * 7.6 + 14, 120));
-    drawHead();
-    rows.forEach((row, i) => {
-      doc.setFont("helvetica", row.strong ? "bold" : "normal"); doc.setFontSize(row.strong ? 10.4 : size);
-      const labelLines = doc.splitTextToSize(pdfText(row.label), labW - pad * 2);
-      const valueLines = doc.splitTextToSize(pdfText(row.value), valW - pad * 2);
-      const h = Math.max(labelLines.length, valueLines.length) * lineH(row.strong ? 10.4 : size) + 3.6;
-      if (y + h > bottom) { newPage(); drawHead(); }
-      if (row.strong) { doc.setFillColor(...C.goldSoft); doc.rect(M, y, contentW, h, "F"); doc.setFillColor(...C.gold); doc.rect(M, y, 1.2, h, "F"); }
-      else if (i % 2 === 1) { doc.setFillColor(...C.soft); doc.rect(M, y, contentW, h, "F"); }
-      doc.setFont("helvetica", row.strong ? "bold" : "normal"); doc.setFontSize(row.strong ? 10.4 : size);
-      doc.setTextColor(...C.ink);
-      const baseY = y + 1.8 + lineH(row.strong ? 10.4 : size) * 0.8;
-      doc.text(labelLines, M + pad, baseY);
-      doc.setFont("helvetica", "bold");
-      if (row.strong) doc.setTextColor(...C.teal);
-      doc.text(valueLines, W - M - pad, baseY, { align: "right" });
-      doc.setDrawColor(...C.line); doc.line(M, y + h, W - M, y + h);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(size - 0.4); doc.setTextColor(...C.ink2);
+      const wrapped = header.map((h, i) => doc.splitTextToSize(pdfText(h), widths[i] - pad * 2));
+      const h = Math.max(...wrapped.map((l) => l.length)) * lineH(size) + 4;
+      doc.setFillColor(...C.soft); doc.rect(M, y, contentW, h, "F");
+      doc.setDrawColor(...C.ink2); doc.setLineWidth(0.35); doc.line(M, y + h, W - M, y + h); doc.setLineWidth(0.2);
+      wrapped.forEach((l, i) => doc.text(l, i === 0 ? xs[i] + pad : xs[i] + widths[i] - pad, y + 2.4 + lineH(size) * 0.8, i === 0 ? undefined : { align: "right" }));
       y += h;
+    };
+    ensure(Math.min(rows.length * 7 + 14, 110));
+    drawHead();
+    rows.forEach((row) => {
+      if (row.kind === "group") {
+        doc.setFont("helvetica", "bold"); doc.setFontSize(size + 0.6);
+        const sub = row.sub ? doc.splitTextToSize(pdfText(row.sub), contentW - pad * 2) : [];
+        const h = 6.4 + sub.length * lineH(size - 0.8) + (sub.length ? 1.2 : 0);
+        if (y + h + 8 > bottom) { newPage(); drawHead(); }
+        y += 1.2;
+        doc.setTextColor(...C.ink); doc.setFont("helvetica", "bold"); doc.setFontSize(size + 0.6);
+        doc.text(pdfText(row.label), M + pad, y + 4.4);
+        if (sub.length) { doc.setFont("helvetica", "normal"); doc.setFontSize(size - 0.8); doc.setTextColor(...C.muted); doc.text(sub, M + pad, y + 4.4 + lineH(size) + 0.4); }
+        y += h;
+        doc.setDrawColor(...C.line); doc.line(M, y, W - M, y);
+        return;
+      }
+      const cells = row.cells || [row.label, row.value || ""];
+      const bold = row.strong || row.kind === "subtotal" || row.kind === "total";
+      const fs = row.strong ? size + 0.8 : size;
+      doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(fs);
+      const wrapped = cells.map((c, i) => doc.splitTextToSize(pdfText(c), widths[i] - pad * 2));
+      const h = Math.max(...wrapped.map((l) => l.length)) * lineH(fs) + 3.4;
+      if (y + h > bottom) { newPage(); drawHead(); doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(fs); }
+      if (row.kind === "total") { doc.setDrawColor(...C.ink2); doc.setLineWidth(0.35); doc.line(M, y, W - M, y); doc.setLineWidth(0.2); }
+      if (row.strong) { doc.setFillColor(...C.soft); doc.rect(M, y, contentW, h, "F"); }
+      doc.setTextColor(...C.ink);
+      wrapped.forEach((l, i) => {
+        const right = i > 0 && (cols > 2 || true);
+        doc.text(l, right ? xs[i] + widths[i] - pad : xs[i] + pad + (row.kind === undefined && cols > 2 ? 2 : 0), y + 1.7 + lineH(fs) * 0.8, right ? { align: "right" } : undefined);
+      });
+      y += h;
+      doc.setDrawColor(...C.line); doc.line(M, y, W - M, y);
     });
     y += 3;
     if (note) paragraph(note, 8, C.muted, "italic");
@@ -461,7 +487,7 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
 
   // ===== Ringkasan =====
   sectionTitle("Ringkasan hasil", 30);
-  if (report.summary?.rows.length) summaryTable(report.summary.rows, report.summary.note);
+  if (report.summary?.rows.length) summaryTable(report.summary.head, report.summary.rows, report.summary.note);
   else if (report.headline?.value) {
     doc.setFontSize(9);
     const subLines = report.headline.sub ? doc.splitTextToSize(pdfText(report.headline.sub), contentW - 12) : [];
