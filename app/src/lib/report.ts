@@ -390,7 +390,7 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
       wrapped.forEach((l, i) => doc.text(l, i === 0 ? xs[i] + pad : xs[i] + widths[i] - pad, y + vpad + lineH(size - 0.6) * 0.85, i === 0 ? undefined : { align: "right" }));
       y += h;
     };
-    ensure(Math.min(rows.length * 8 + 16, 110));
+    { const need = rows.length * 8 + 16; ensure(need <= 110 ? need : 50); } // tabel pendek utuh; tabel panjang boleh mulai di sisa halaman
     drawHead();
     let zebra = 0;
     rows.forEach((row) => {
@@ -510,7 +510,7 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
 
   // ===== Rincian perhitungan =====
   if (report.details.length || report.inputs.length) {
-    sectionTitle("Rincian perhitungan", 30);
+    sectionTitle("Rincian perhitungan", report.details[0]?.type === "summary" ? 56 : 30);
     let pendingKv: ReportRow[] = [];
     const flush = () => { if (pendingKv.length) { kvTable(pendingKv); pendingKv = []; } };
     report.details.forEach((b) => {
