@@ -7,7 +7,8 @@ export type DetailBlock =
   | { type: "heading"; text: string }
   | { type: "kv"; label: string; value: string; sub?: string }
   | { type: "text"; text: string }
-  | { type: "table"; head: string[]; rows: string[][]; foot?: string[]; note?: string };
+  | { type: "table"; head: string[]; rows: string[][]; foot?: string[]; note?: string }
+  | { type: "summary"; head?: string[]; rows: SummaryRow[]; note?: string; weights?: number[] };
 
 export interface ReportData {
   calculatorId: string;
@@ -21,7 +22,7 @@ export interface ReportData {
   identity: ReportRow[]; // mis. Nama anak, Usia (dari input bertanda data-report-field)
   templateKey?: string; // mis. "zakat-waqf" untuk tab wakaf di kalkulator zakat
   /** Ringkasan hasil dalam SATU tabel (format baru untuk semua kalkulator). */
-  summary?: { head?: string[]; rows: SummaryRow[]; note?: string };
+  summary?: { head?: string[]; rows: SummaryRow[]; note?: string; weights?: number[] };
 }
 /**
  * Baris tabel ringkasan. Bentuk sederhana: label + value (2 kolom).
@@ -369,38 +370,41 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
     y += 1;
   };
 
-  // Ringkasan hasil: satu tabel polos (tanpa warna-warni), baris penting ditebalkan.
-  const summaryTable = (head: string[] | undefined, rows: SummaryRow[], note?: string) => {
+  // Tabel polos (tanpa warna-warni): header abu muda, zebra netral, angka rata kanan, baris penting tebal.
+  const summaryTable = (head: string[] | undefined, rows: SummaryRow[], note?: string, colWeights?: number[]) => {
     const header = head && head.length ? head : ["Keterangan", "Nilai"];
     const cols = header.length;
-    const widths = cols === 2 ? [contentW * 0.64, contentW * 0.36] : (() => {
-      const first = contentW * 0.3; const rest = (contentW - first) / (cols - 1);
-      return [first, ...Array.from({ length: cols - 1 }, () => rest)];
-    })();
+    const weights = colWeights && colWeights.length === cols ? colWeights : cols === 2 ? [64, 36] : [40, ...Array.from({ length: cols - 1 }, () => 60 / (cols - 1))];
+    const wsum = weights.reduce((a, b) => a + b, 0);
+    const widths = weights.map((w) => (w / wsum) * contentW);
     const xs = widths.map((_, i) => M + widths.slice(0, i).reduce((a, b) => a + b, 0));
-    const size = cols >= 5 ? 8.3 : 9.4;
-    const pad = 2.4;
+    const size = cols >= 5 ? 8.4 : 9.4;
+    const pad = 3;
+    const vpad = 2.6;
     const drawHead = () => {
-      doc.setFont("helvetica", "bold"); doc.setFontSize(size - 0.4); doc.setTextColor(...C.ink2);
-      const wrapped = header.map((h, i) => doc.splitTextToSize(pdfText(h), widths[i] - pad * 2));
-      const h = Math.max(...wrapped.map((l) => l.length)) * lineH(size) + 4;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(size - 0.6); doc.setTextColor(...C.muted);
+      const wrapped = header.map((h, i) => doc.splitTextToSize(pdfText(h).toUpperCase(), widths[i] - pad * 2));
+      const h = Math.max(...wrapped.map((l) => l.length)) * lineH(size - 0.6) + vpad * 2 + 0.6;
       doc.setFillColor(...C.soft); doc.rect(M, y, contentW, h, "F");
-      doc.setDrawColor(...C.ink2); doc.setLineWidth(0.35); doc.line(M, y + h, W - M, y + h); doc.setLineWidth(0.2);
-      wrapped.forEach((l, i) => doc.text(l, i === 0 ? xs[i] + pad : xs[i] + widths[i] - pad, y + 2.4 + lineH(size) * 0.8, i === 0 ? undefined : { align: "right" }));
+      doc.setDrawColor(...C.ink2); doc.setLineWidth(0.3); doc.line(M, y + h, W - M, y + h); doc.setLineWidth(0.2);
+      wrapped.forEach((l, i) => doc.text(l, i === 0 ? xs[i] + pad : xs[i] + widths[i] - pad, y + vpad + lineH(size - 0.6) * 0.85, i === 0 ? undefined : { align: "right" }));
       y += h;
     };
-    ensure(Math.min(rows.length * 7 + 14, 110));
+    ensure(Math.min(rows.length * 8 + 16, 110));
     drawHead();
+    let zebra = 0;
     rows.forEach((row) => {
       if (row.kind === "group") {
-        doc.setFont("helvetica", "bold"); doc.setFontSize(size + 0.6);
+        zebra = 0;
+        doc.setFont("helvetica", "normal"); doc.setFontSize(size - 0.8);
         const sub = row.sub ? doc.splitTextToSize(pdfText(row.sub), contentW - pad * 2) : [];
-        const h = 6.4 + sub.length * lineH(size - 0.8) + (sub.length ? 1.2 : 0);
-        if (y + h + 8 > bottom) { newPage(); drawHead(); }
-        y += 1.2;
-        doc.setTextColor(...C.ink); doc.setFont("helvetica", "bold"); doc.setFontSize(size + 0.6);
-        doc.text(pdfText(row.label), M + pad, y + 4.4);
-        if (sub.length) { doc.setFont("helvetica", "normal"); doc.setFontSize(size - 0.8); doc.setTextColor(...C.muted); doc.text(sub, M + pad, y + 4.4 + lineH(size) + 0.4); }
+        const h = vpad * 2 + lineH(size + 0.8) + (sub.length ? sub.length * lineH(size - 0.8) + 1.6 : 0) + 0.6;
+        if (y + h + 10 > bottom) { newPage(); drawHead(); }
+        y += 2.5;
+        doc.setDrawColor(...C.line); doc.line(M, y, W - M, y);
+        doc.setTextColor(...C.teal); doc.setFont("helvetica", "bold"); doc.setFontSize(size + 0.8);
+        doc.text(pdfText(row.label), M + pad, y + vpad + lineH(size + 0.8) * 0.85);
+        if (sub.length) { doc.setFont("helvetica", "normal"); doc.setFontSize(size - 0.8); doc.setTextColor(...C.muted); doc.text(sub, M + pad, y + vpad + lineH(size + 0.8) * 0.85 + lineH(size - 0.8) + 1.4); }
         y += h;
         doc.setDrawColor(...C.line); doc.line(M, y, W - M, y);
         return;
@@ -409,15 +413,15 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
       const bold = row.strong || row.kind === "subtotal" || row.kind === "total";
       const fs = row.strong ? size + 0.8 : size;
       doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(fs);
-      const wrapped = cells.map((c, i) => doc.splitTextToSize(pdfText(c), widths[i] - pad * 2));
-      const h = Math.max(...wrapped.map((l) => l.length)) * lineH(fs) + 3.4;
+      const wrapped = cells.map((c, i) => doc.splitTextToSize(String(c || "").split("\n").map(pdfText).join("\n"), widths[i] - pad * 2));
+      const h = Math.max(...wrapped.map((l) => l.length)) * lineH(fs) + vpad * 2;
       if (y + h > bottom) { newPage(); drawHead(); doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(fs); }
-      if (row.kind === "total") { doc.setDrawColor(...C.ink2); doc.setLineWidth(0.35); doc.line(M, y, W - M, y); doc.setLineWidth(0.2); }
-      if (row.strong) { doc.setFillColor(...C.soft); doc.rect(M, y, contentW, h, "F"); }
-      doc.setTextColor(...C.ink);
+      if (row.kind === "total") { doc.setDrawColor(...C.ink2); doc.setLineWidth(0.3); doc.line(M, y, W - M, y); doc.setLineWidth(0.2); }
+      if (row.strong) { doc.setFillColor(...C.soft); doc.rect(M, y, contentW, h, "F"); doc.setFillColor(...C.teal); doc.rect(M, y, 1, h, "F"); }
+      else if (!bold && zebra++ % 2 === 1) { doc.setFillColor(250, 251, 252); doc.rect(M, y, contentW, h, "F"); }
       wrapped.forEach((l, i) => {
-        const right = i > 0 && (cols > 2 || true);
-        doc.text(l, right ? xs[i] + widths[i] - pad : xs[i] + pad + (row.kind === undefined && cols > 2 ? 2 : 0), y + 1.7 + lineH(fs) * 0.8, right ? { align: "right" } : undefined);
+        if (row.strong && i > 0) doc.setTextColor(...C.teal); else if (i === 0 && !bold) doc.setTextColor(...C.ink2); else doc.setTextColor(...C.ink);
+        doc.text(l, i > 0 ? xs[i] + widths[i] - pad : xs[i] + pad, y + vpad + lineH(fs) * 0.85, i > 0 ? { align: "right" } : undefined);
       });
       y += h;
       doc.setDrawColor(...C.line); doc.line(M, y, W - M, y);
@@ -487,7 +491,7 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
 
   // ===== Ringkasan =====
   sectionTitle("Ringkasan hasil", 30);
-  if (report.summary?.rows.length) summaryTable(report.summary.head, report.summary.rows, report.summary.note);
+  if (report.summary?.rows.length) summaryTable(report.summary.head, report.summary.rows, report.summary.note, report.summary.weights);
   else if (report.headline?.value) {
     doc.setFontSize(9);
     const subLines = report.headline.sub ? doc.splitTextToSize(pdfText(report.headline.sub), contentW - 12) : [];
@@ -514,6 +518,7 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
       flush();
       if (b.type === "heading") subTitle(b.text);
       else if (b.type === "text") paragraph(b.text, 8.6, C.muted);
+      else if (b.type === "summary") summaryTable(b.head, b.rows, b.note, b.weights);
       else gridTable(b);
     });
     flush();
