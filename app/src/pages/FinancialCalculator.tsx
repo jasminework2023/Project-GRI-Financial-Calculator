@@ -358,7 +358,7 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
         <h4 className="gri-table-title">Ringkasan hasil</h4>
         <div className="gri-table-wrap"><table className="gri-table">
           <thead><tr>{summaryHead.map((h, i) => <th key={h} className={i > 0 && i < 3 ? "num" : undefined}>{h}</th>)}</tr></thead>
-          <tbody>{summaryRows.map((row) => <tr key={row.label}><td>{row.cells[0]}</td><td className="num" style={{ whiteSpace: "pre-line" }}>{row.cells[1]}</td><td className="num">{row.cells[2]}</td><td><span className={statusClass(row.cells[3])}>{row.cells[3]}</span></td></tr>)}</tbody>
+          <tbody>{summaryRows.map((row) => <tr key={row.label}><td>{row.cells[0]}</td><td className="num" style={{ whiteSpace: "pre" }}>{row.cells[1]}</td><td className="num">{row.cells[2]}</td><td><span className={statusClass(row.cells[3])}>{row.cells[3]}</span></td></tr>)}</tbody>
         </table></div>
         <p className="gri-table-note">Ideal = patokan umum perencanaan keuangan, dihitung dari total pemasukan tahunan.</p>
       </div>
@@ -368,7 +368,7 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
           <thead><tr>{detailHead.map((h, i) => <th key={h} className={i > 0 ? "num" : undefined}>{h}</th>)}</tr></thead>
           <tbody>{detailRows.map((row) => row.kind === "group"
             ? <tr key={row.label} className="group"><td colSpan={3}><b>{row.label}</b></td></tr>
-            : <tr key={row.label} className={row.kind ? "subtotal" : undefined}><td style={{ whiteSpace: "pre-line" }}>{row.cells[0]}</td><td className="num" style={{ whiteSpace: "pre-line" }}>{row.cells[1]}</td><td className="num" style={{ whiteSpace: "pre-line" }}>{row.cells[2]}</td></tr>)}</tbody>
+            : <tr key={row.label} className={row.kind ? "subtotal" : undefined}><td style={{ whiteSpace: "pre-line" }}>{row.cells[0]}</td><td className="num" style={{ whiteSpace: "pre" }}>{row.cells[1]}</td><td className="num" style={{ whiteSpace: "pre" }}>{row.cells[2]}</td></tr>)}</tbody>
         </table></div>
         <p className="gri-table-note">{detailNote}</p>
       </div>
@@ -545,7 +545,7 @@ function GriTable({ title, table }) {
       <thead><tr>{head.map((h, i) => <th key={i} className={i > 0 ? "num" : undefined}>{h}</th>)}</tr></thead>
       <tbody>{table.rows.map((row, ri) => row.kind === "group"
         ? <tr key={ri} className="group"><td colSpan={head.length}><b>{row.label}</b>{row.sub && <small>{row.sub}</small>}</td></tr>
-        : <tr key={ri} className={row.strong || row.kind ? "subtotal" : undefined}>{(row.cells || [row.label, row.value ?? ""]).map((c, ci) => <td key={ci} className={[ci > 0 ? "num" : "", row.win?.includes(ci) ? "gri-win" : ""].filter(Boolean).join(" ") || undefined} style={{ whiteSpace: "pre-line" }}>{c}{ci === 0 && row.sub && <small className="gri-row-sub">{row.sub}</small>}</td>)}</tr>)}</tbody>
+        : <tr key={ri} className={row.strong || row.kind ? "subtotal" : undefined}>{(row.cells || [row.label, row.value ?? ""]).map((c, ci) => <td key={ci} className={[ci > 0 ? "num" : "", row.win?.includes(ci) ? "gri-win" : ""].filter(Boolean).join(" ") || undefined} style={{ whiteSpace: ci > 0 ? "pre" : "pre-line" }}>{c}{ci === 0 && row.sub && <small className="gri-row-sub">{row.sub}</small>}</td>)}</tr>)}</tbody>
     </table></div>
     {table.note && <p className="gri-table-note" style={{ whiteSpace: "pre-line" }}>{table.note}</p>}
   </div>;
@@ -2348,7 +2348,7 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
 .dark .wp-calc-hero{background:linear-gradient(150deg,#1F2124,#141516);border-color:#2B2D30;box-shadow:none}
 .wp-calc-hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,.68)}.wp-calc-live{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#4ADE9F;white-space:nowrap}.wp-calc-live:before{content:"";width:6px;height:6px;border-radius:50%;background:#4ADE9F}
 .wp-calc-hero-value{font-size:clamp(28px,3.2vw,38px);line-height:1.08;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:#fff}.wp-calc-hero-sub{margin:0;font-size:13.5px;line-height:1.5;color:rgba(255,255,255,.8)}
-.wp-calc-hero-rows{border-top:1px solid rgba(255,255,255,.12);padding-top:10px;margin-top:4px;display:grid;gap:10px}.wp-calc-hero-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;font-size:13px}.wp-calc-hero-row span{color:rgba(255,255,255,.66);min-width:0}.wp-calc-hero-row small{display:block;font-size:11.5px;color:rgba(255,255,255,.48);margin-top:2px}.wp-calc-hero-row b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;color:#fff;overflow-wrap:anywhere}
+.wp-calc-hero-rows{border-top:1px solid rgba(255,255,255,.12);padding-top:10px;margin-top:4px;display:grid;gap:10px}.wp-calc-hero-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;font-size:13px}.wp-calc-hero-row span{color:rgba(255,255,255,.66);min-width:0}.wp-calc-hero-row small{display:block;font-size:11.5px;color:rgba(255,255,255,.48);margin-top:2px}.wp-calc-hero-row b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap;flex-shrink:0}
 .wp-calc-hero--list{gap:6px;padding:22px 22px 10px}.wp-calc-hero-title{font-size:13px;font-weight:700;color:#fff}.wp-calc-hero--list .wp-calc-hero-value{font-size:clamp(22px,2.1vw,27px);font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
 .wp-calc-hero-list{display:flex;flex-direction:column}.wp-calc-hero-li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid rgba(255,255,255,.12);font-size:13px}.wp-calc-hero-li span{color:rgba(255,255,255,.78);min-width:0}.wp-calc-hero-li b{font-weight:700;color:#fff;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.wp-calc-hero-li.strong b{font-size:16px;font-weight:800}
 .wp-kpr-detail-grid{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}.wp-calculator .wp-kpr-card{padding:16px;min-width:0;margin:0}@media(min-width:1024px){.wp-kpr-detail-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wp-kpr-table-wrap{max-height:700px}}@media(max-width:640px){.wp-kpr-table td,.wp-kpr-table th{padding:7px 7px;font-size:11px}}
