@@ -56,3 +56,68 @@ html.dark .gri-portal-eyebrow { color: #3FCF95; }
 .gri-brand b, .gri-brand small { overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 520px) { .gri-brand b .gri-brand-long { display: none; } }
 .wp-calc-mobile-bar .gri-mobile-pdf { display: inline-flex; align-items: center; gap: 5px; background: transparent !important; color: #fff !important; border: 1px solid rgba(255,255,255,.35) !important; margin-left: auto; }
+
+/* Tabel polos & rapi (Dana Pendidikan, dipakai juga di laporan PDF) */
+.gri-table-title { margin: 0 0 8px; font-size: 15px; font-weight: 800; color: var(--wpm-ink); }
+.gri-table-wrap { overflow-x: auto; border: 1px solid var(--wpm-line2); border-radius: 14px; background: var(--wpm-card); }
+.gri-table { width: 100%; border-collapse: collapse; font-size: 12.5px; color: var(--wpm-ink); font-variant-numeric: tabular-nums; }
+.gri-table th { text-align: left; padding: 10px 12px; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--wpm-mut); background: rgba(127,127,127,.06); border-bottom: 1px solid var(--wpm-ink); white-space: nowrap; }
+.gri-table td { padding: 10px 12px; border-bottom: 1px solid var(--wpm-line2); vertical-align: top; }
+.gri-table .num { text-align: right; white-space: nowrap; }
+.gri-table td small { display: block; margin-top: 2px; font-size: 11px; color: var(--wpm-mut); white-space: normal; }
+.gri-table tbody tr:nth-child(even):not(.group):not(.subtotal) td { background: rgba(127,127,127,.03); }
+.gri-table tr.group td { padding-top: 14px; background: transparent; }
+.gri-table tr.group b { color: #0C7BA8; font-size: 13px; }
+html.dark .gri-table tr.group b { color: #4FB8E0; }
+.gri-table tr.subtotal td, .gri-table tfoot td { font-weight: 800; }
+.gri-table tfoot td { border-top: 1.5px solid var(--wpm-ink); border-bottom: 0; }
+.gri-table-note { margin: 6px 2px 0; font-size: 11px; line-height: 1.5; font-style: italic; color: var(--wpm-mut); }
+
+.gri-edu-grid2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; }
+.gri-edu-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.gri-edu-grid3 label { display: grid; gap: 5px; font-size: 11.5px; font-weight: 600; color: var(--wpm-mut); }
+.gri-edu-affix { display: flex; align-items: center; gap: 6px; }
+.gri-edu-affix em { font-style: normal; font-size: 11.5px; color: var(--wpm-mut); }
+.gri-edu-input { width: 100%; min-width: 0; box-sizing: border-box; height: 36px; padding: 0 10px; border: 1px solid var(--wpm-line2); border-radius: 10px; background: var(--wpm-card); color: var(--wpm-ink); font: inherit; font-size: 12.5px; }
+.gri-edu-money { text-align: right; font-variant-numeric: tabular-nums; min-width: 110px; }
+.gri-edu-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.gri-edu-chips button { min-width: 52px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--wpm-line2); background: var(--wpm-card); color: var(--wpm-ink); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.gri-edu-chips button.on { background: #0E9F6E; border-color: #0E9F6E; color: #fff; }
+.gri-edu-levels { display: grid; gap: 8px; }
+.gri-edu-level { border: 1px solid var(--wpm-line2); border-radius: 14px; background: var(--wpm-card); overflow: hidden; }
+.gri-edu-level-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 0; background: transparent; color: var(--wpm-ink); font: inherit; text-align: left; cursor: pointer; }
+.gri-edu-level-head b { display: block; font-size: 13.5px; }
+.gri-edu-level-head small { display: block; font-size: 11.5px; color: var(--wpm-mut); margin-top: 2px; }
+.gri-edu-level-total { font-weight: 800; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gri-edu-level.open .gri-edu-level-head { border-bottom: 1px solid var(--wpm-line2); }
+.gri-edu-level-body { padding: 12px 14px 14px; }
+.gri-edu-items td { padding: 6px 6px; vertical-align: middle; }
+.gri-edu-items th { padding: 8px 6px; }
+.gri-edu-items select.gri-edu-input { min-width: 110px; }
+.gri-table td { vertical-align: baseline; }
+.gri-edu-items td { vertical-align: middle; }
+.gri-edu-level-body, .gri-edu-levels, .gri-edu-level { min-width: 0; }
+@media (max-width: 640px) {
+  .gri-edu-grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .gri-edu-grid3 label { font-size: 10.5px; }
+  .gri-edu-affix em { display: none; }
+  .gri-edu-items thead { display: none; }
+  .gri-edu-items, .gri-edu-items tbody { display: block; width: 100%; }
+  .gri-edu-items tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--wpm-line2); }
+  .gri-edu-items td { display: block; padding: 0; border: 0; background: transparent !important; }
+  .gri-edu-items td:first-child { grid-column: 1 / -1; font-weight: 600; font-size: 12px; }
+  .gri-edu-items .gri-edu-money, .gri-edu-items select.gri-edu-input { min-width: 0; }
+  .gri-edu-items td.num:last-child { align-self: center; text-align: right; font-size: 11.5px; color: var(--wpm-mut); }
+  .gri-edu-items td.num:last-child::before { content: "x"; }
+  .gri-edu-level-head { padding: 11px 12px; }
+  .gri-edu-level-body { padding: 10px 12px 12px; }
+  .gri-edu-level-total { font-size: 12px; }
+}
+/* Tabel lebar tidak boleh mendorong layout melebihi layar HP */
+.wp-calc-layout, .calc-detail-top { min-width: 0; max-width: 100%; }
+.gri-table-wrap { max-width: 100%; }
+@media (max-width: 640px) {
+  .gri-table { font-size: 11.5px; }
+  .gri-table th, .gri-table td { padding: 8px 9px; }
+  .gri-table td:first-child { min-width: 140px; }
+}
