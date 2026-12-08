@@ -19,9 +19,10 @@ Perbedaan dari Personal Wealth Planner:
 
 ## Jalankan
 
-Butuh Node.js 18+.
+Butuh Node.js 18+. Aplikasi ada di folder `app/` (Root Directory di Vercel).
 
 ```bash
+cd app
 npm install
 npm run dev      # development
 npm run build    # build produksi ke dist/
@@ -29,8 +30,8 @@ npm run build    # build produksi ke dist/
 
 ## Sinkronisasi dengan Personal Wealth Planner
 
-`src/pages/FinancialCalculator.tsx`, `src/lib/{financialPlans,format,kprTiered}.ts`, `src/index.css`,
-`src/styles/mockup.css` dan `tailwind.config.js` disalin dari Personal Wealth Planner. Kalau rumus di sana
+`app/src/pages/FinancialCalculator.tsx`, `app/src/lib/{financialPlans,format,kprTiered}.ts`, `app/src/index.css`,
+`app/src/styles/mockup.css` dan `app/tailwind.config.js` disalin dari Personal Wealth Planner. Kalau rumus di sana
 berubah, salin ulang file tersebut, lalu terapkan lagi penyesuaian kecil yang ditandai di commit ini
 (teks Check-Up tanpa akun, link konsultasi ke `KONSULTASI_URL`, kartu Konsultasi Asuransi di hub).
 
