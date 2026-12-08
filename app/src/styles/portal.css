@@ -9,7 +9,7 @@ html.dark .gri-portal-eyebrow { color: #3FCF95; }
 .gri-agent-card { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 20px; background: var(--wpm-card); border: 1px solid var(--wpm-line2); box-shadow: var(--wpm-shadow); color: var(--wpm-ink); }
 .gri-agent-card small { display: block; font-size: 11.5px; color: var(--wpm-mut); }
 .gri-agent-card b { display: block; font-size: 15.5px; font-weight: 700; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gri-agent-card span { display: block; font-size: 12.5px; color: var(--wpm-mut); }
+.gri-agent-card span { display: block; font-size: 12.5px; color: var(--wpm-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gri-agent-avatar { flex: none; border-radius: 999px; object-fit: cover; background: var(--wpm-hero); }
 .gri-agent-initials { display: inline-flex; align-items: center; justify-content: center; color: #3FCF95; font-weight: 800; }
 .gri-agent-wa { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 13px; border-radius: 999px; background: #25D366; color: #06371C !important; font-size: 13px; font-weight: 700; text-decoration: none; }

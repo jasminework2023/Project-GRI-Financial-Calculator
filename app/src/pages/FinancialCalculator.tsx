@@ -2305,8 +2305,7 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
   const meta = CALCULATOR_META.find((x) => x.id === calcId);
   const getReport = React.useCallback(() => collectReportFromDom(layoutRef.current, {
     calculatorId: calcId,
-    calculatorTitle: calcId === "rumah" ? "KPR/KPA" : (meta?.title || "Kalkulator"),
-    question: HUB_QUESTIONS[calcId]?.id,
+    calculatorTitle: calcId === "rumah" ? "Rumah & KPR" : (meta?.title || "Kalkulator"),
   }), [calcId, meta]);
   const scrollToResults = () => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -2448,19 +2447,6 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
   );
 }
 
-// Pertanyaan per kalkulator untuk tampilan hub (mockup). Hanya teks; mesin kalkulator tidak berubah.
-const HUB_QUESTIONS = {
-  checkup: { id: "Seberapa sehat keuanganmu?", en: "How healthy are your finances?" },
-  rumah: { id: "Berapa cicilan rumah yang aman?", en: "How much home installment is safe?" },
-  edu: { id: "Berapa dana pendidikan anak?", en: "How much do you need for education?" },
-  pension: { id: "Berapa dana pensiunmu nanti?", en: "How much will you need to retire?" },
-  warisan: { id: "Bagaimana warisan dibagi?", en: "How is an inheritance divided?" },
-  haji: { id: "Berapa biaya Haji?", en: "How much does Hajj cost?" },
-  zakat: { id: "Berapa zakat & wakafmu?", en: "How much zakat & waqf?" },
-  invest: { id: "Investasimu jadi berapa nanti?", en: "How much will your investment grow?" },
-  insurance: { id: "Berapa uang pertanggungan yang kamu butuh?", en: "How much coverage do you need?" },
-  "debt-payoff": { id: "Kapan utangmu lunas?", en: "When will your debt be paid off?" },
-};
 const HUB_ORDER = ["rumah", "edu", "pension", "warisan", "haji", "zakat", "invest", "insurance", "debt-payoff"];
 const PLAN_TYPE_LABEL = { cashflow: "Cashflow", home: "Rumah", education: "Dana Pendidikan", retirement: "Dana Pensiun", hajj: "Haji", investment: "Investasi", income_protection: "Asuransi", inheritance: "Warisan" };
 
@@ -2483,8 +2469,7 @@ export function FinancialCalculator({ onOpen }: { onOpen: (id: string) => void }
 
       <section className="wpm-hero flex items-center justify-between gap-6 p-6 lg:p-9">
         <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-[#3FCF95]">Financial Check-Up</p>
-          <h2 className="mt-2 text-[26px] font-bold leading-tight tracking-[-0.03em] text-white lg:text-[38px]">{isId ? "Seberapa sehat keuanganmu?" : "How healthy are your finances?"}</h2>
+          <h2 className="text-[24px] font-bold leading-tight tracking-[-0.03em] text-white lg:text-[32px]">Financial Check-Up</h2>
           <p className="mt-3 max-w-[520px] text-[14px] leading-relaxed text-white/70 lg:text-[15px]">{isId ? "Cek cashflow, utang, dana darurat, dan likuiditas dalam satu kali jalan." : "Check cash flow, debt, emergency fund, and liquidity in one go."}</p>
           <button type="button" onClick={() => onOpen("checkup")} className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#3FCF95] px-5 text-[14px] font-semibold text-[#0B3B28]">{isId ? "Mulai check-up" : "Start check-up"} <ArrowRight size={16}/></button>
         </div>
@@ -2493,18 +2478,17 @@ export function FinancialCalculator({ onOpen }: { onOpen: (id: string) => void }
 
 
       <section data-tour="calculator-list" className="min-w-0">
-        <div className="mb-3 flex items-baseline justify-between"><h2 className="wpm-section">{isId ? "Pilih impian yang mau kamu hitung" : "Pick the goal you want to calculate"}</h2><span className="text-[13px] wpm-mut">{items.length} {isId ? "kalkulator" : "calculators"}</span></div>
+        <div className="mb-3 flex items-baseline justify-between"><h2 className="wpm-section">{isId ? "Pilih impian yang mau kamu hitung" : "Pick the goal you want to calculate"}</h2></div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
           {items.map((item, index) => {
             const Icon = item.icon;
             const text = item.text[isId ? "id" : "en"];
-            const question = HUB_QUESTIONS[item.id]?.[isId ? "id" : "en"] || text.title;
             return (
-              <button key={item.id} type="button" data-tour={index === 0 ? "calculator-first-item" : undefined} onClick={() => onOpen(item.id)} aria-label={`${text.title}: ${question}`} className="wpm-card flex min-w-0 items-center gap-4 p-4 text-left transition hover:-translate-y-0.5 sm:flex-col sm:items-start sm:p-6">
+              <button key={item.id} type="button" data-tour={index === 0 ? "calculator-first-item" : undefined} onClick={() => onOpen(item.id)} className="wpm-card flex min-w-0 items-center gap-4 p-4 text-left transition hover:-translate-y-0.5 sm:flex-col sm:items-start sm:p-6">
                 <span className="wpm-icon-tile"><Icon size={18} strokeWidth={1.9}/></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-semibold leading-snug wpm-ink sm:text-[17px]">{question}</span>
-                  <span className="mt-1 block text-[12.5px] wpm-mut sm:mt-3">{text.title} · {text.desc}</span>
+                  <span className="block text-[15px] font-semibold leading-snug wpm-ink sm:text-[17px]">{item.id === "rumah" ? (isId ? "Rumah & KPR" : "Home & Mortgage") : text.title}</span>
+                  <span className="mt-1 block text-[12.5px] wpm-mut sm:mt-2">{text.desc}</span>
                 </span>
                 <ChevronRight size={18} className="shrink-0 wpm-mut sm:hidden" aria-hidden="true"/>
               </button>
@@ -2561,8 +2545,7 @@ export function CalculatorDetail({ id, onBack, onSaveResult, onNavigate }) {
       <button type="button" className="calc-hint-button" onClick={() => setShowHint(v => !v)} aria-label={isId ? "Info kalkulator" : "Calculator information"} aria-expanded={showHint}><Info size={17} strokeWidth={2.2}/></button>
     </div>
     <header className="calc-detail-head">
-      <p className="calc-detail-eyebrow">{isId ? (id === "rumah" ? "KPR/KPA" : meta.title) : (id === "rumah" ? "Mortgage" : (meta.titleEn || meta.title))}</p>
-      <h1 className="calc-detail-title">{HUB_QUESTIONS[id]?.[isId ? "id" : "en"] || (isId ? meta.title : (meta.titleEn || meta.title))}</h1>
+            <h1 className="calc-detail-title">{id === "rumah" ? (isId ? "Rumah & KPR" : "Home & Mortgage") : (isId ? meta.title : (meta.titleEn || meta.title))}</h1>
       {showHint && <p className="calc-detail-subtitle">{!isId && meta.descEn ? meta.descEn : meta.desc}</p>}
     </header>
     <CalculatorBody id={id} onSaveResult={onSaveResult} onNavigate={onNavigate}/>
