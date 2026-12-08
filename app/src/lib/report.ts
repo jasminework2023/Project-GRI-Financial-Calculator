@@ -19,7 +19,11 @@ export interface ReportData {
   nextSteps: string[];
   details: DetailBlock[];
   identity: ReportRow[]; // mis. Nama anak, Usia (dari input bertanda data-report-field)
+  templateKey?: string; // mis. "zakat-waqf" untuk tab wakaf di kalkulator zakat
+  /** Ringkasan hasil dalam SATU tabel (format baru untuk semua kalkulator). */
+  summary?: { rows: SummaryRow[]; note?: string };
 }
+export interface SummaryRow { label: string; value: string; strong?: boolean }
 export interface ReportLead { name: string; whatsapp: string; email: string }
 
 /**
@@ -208,9 +212,15 @@ const REPORT_TEMPLATES: Record<string, ReportTemplate> = {
     intro: "Berikut ini adalah perhitungan perencanaan dana pendidikan sesuai data yang telah diisi.",
     bridge: "Dana pendidikan adalah perencanaan keuangan jangka panjang. Pastikan tujuan finansial ini terlindungi agar sekolah anak aman sesuai rencana, walau terjadi risiko pada orang tua sebagai pencari nafkah.",
   },
+  "zakat-waqf": {
+    title: "Perencanaan Wakaf",
+    quote: "Zakat membersihkan harta, dan wakaf menjadikannya amal yang terus bermanfaat. Dengan perhitungan yang jelas, kewajiban dan niat berbagi bisa dijalankan dengan tenang.",
+    intro: "Berikut perhitungan perencanaan wakaf sesuai data yang telah diisi.",
+    bridge: "Wakaf adalah amal yang manfaatnya terus berjalan. Rencanakan agar niat baik ini tetap terlaksana melalui solusi wakaf dan proteksi syariah.",
+  },
 };
 function templateFor(report: ReportData): ReportTemplate {
-  return REPORT_TEMPLATES[report.calculatorId] || {
+  return REPORT_TEMPLATES[report.templateKey || report.calculatorId] || {
     title: `Perencanaan ${report.calculatorTitle}`,
     quote: "Setiap impian besar dimulai dari rencana yang matang. Hitung kebutuhanmu hari ini agar langkah ke depan lebih pasti.",
     intro: `Berikut ini adalah perhitungan ${report.calculatorTitle.toLowerCase()} sesuai data yang telah diisi.`,
@@ -353,6 +363,44 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
     y += 1;
   };
 
+  // Ringkasan hasil: satu tabel Keterangan | Nilai, baris penting ditebalkan.
+  const summaryTable = (rows: SummaryRow[], note?: string) => {
+    const size = 9.6;
+    const valW = contentW * 0.34;
+    const labW = contentW - valW;
+    const pad = 3;
+    const drawHead = () => {
+      doc.setFillColor(...C.teal); doc.rect(M, y, contentW, 8, "F");
+      doc.setFont("helvetica", "bold"); doc.setFontSize(9.2); doc.setTextColor(255, 255, 255);
+      doc.text("Keterangan", M + pad, y + 5.3);
+      doc.text("Nilai", W - M - pad, y + 5.3, { align: "right" });
+      y += 8;
+    };
+    ensure(Math.min(rows.length * 7.6 + 14, 120));
+    drawHead();
+    rows.forEach((row, i) => {
+      doc.setFont("helvetica", row.strong ? "bold" : "normal"); doc.setFontSize(row.strong ? 10.4 : size);
+      const labelLines = doc.splitTextToSize(pdfText(row.label), labW - pad * 2);
+      const valueLines = doc.splitTextToSize(pdfText(row.value), valW - pad * 2);
+      const h = Math.max(labelLines.length, valueLines.length) * lineH(row.strong ? 10.4 : size) + 3.6;
+      if (y + h > bottom) { newPage(); drawHead(); }
+      if (row.strong) { doc.setFillColor(...C.goldSoft); doc.rect(M, y, contentW, h, "F"); doc.setFillColor(...C.gold); doc.rect(M, y, 1.2, h, "F"); }
+      else if (i % 2 === 1) { doc.setFillColor(...C.soft); doc.rect(M, y, contentW, h, "F"); }
+      doc.setFont("helvetica", row.strong ? "bold" : "normal"); doc.setFontSize(row.strong ? 10.4 : size);
+      doc.setTextColor(...C.ink);
+      const baseY = y + 1.8 + lineH(row.strong ? 10.4 : size) * 0.8;
+      doc.text(labelLines, M + pad, baseY);
+      doc.setFont("helvetica", "bold");
+      if (row.strong) doc.setTextColor(...C.teal);
+      doc.text(valueLines, W - M - pad, baseY, { align: "right" });
+      doc.setDrawColor(...C.line); doc.line(M, y + h, W - M, y + h);
+      y += h;
+    });
+    y += 3;
+    if (note) paragraph(note, 8, C.muted, "italic");
+    y += 1;
+  };
+
   const footer = (p: number, pages: number) => {
     const fy = H - footerH;
     doc.setDrawColor(...C.line); doc.line(M, fy, W - M, fy);
@@ -413,7 +461,8 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
 
   // ===== Ringkasan =====
   sectionTitle("Ringkasan hasil", 30);
-  if (report.headline?.value) {
+  if (report.summary?.rows.length) summaryTable(report.summary.rows, report.summary.note);
+  else if (report.headline?.value) {
     doc.setFontSize(9);
     const subLines = report.headline.sub ? doc.splitTextToSize(pdfText(report.headline.sub), contentW - 12) : [];
     const boxH = 22 + subLines.length * 3.8;
@@ -427,7 +476,7 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
     if (subLines.length) { doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...C.muted); doc.text(subLines, M + 6, y + 21.5); }
     y += boxH + 5;
   }
-  if (report.rows.length) kvTable(report.rows);
+  if (!report.summary?.rows.length && report.rows.length) kvTable(report.rows);
 
   // ===== Rincian perhitungan =====
   if (report.details.length || report.inputs.length) {
