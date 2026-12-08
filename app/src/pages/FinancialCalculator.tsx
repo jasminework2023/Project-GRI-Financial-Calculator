@@ -1147,7 +1147,7 @@ function EduCalc({ onSaveResult, onNavigate }) {
       note: summaryNote,
     },
     details: [{
-      type: "summary", head: ["Komponen biaya", "Biaya x frekuensi", "Total saat ini", "Total saat masuk"], weights: [34, 24, 21, 21], note: detailNote,
+      type: "summary", head: ["Komponen biaya", "Biaya x frekuensi", "Biaya Saat Ini", "Biaya Saat Masuk"], weights: [34, 24, 21, 21], note: detailNote,
       rows: plan.flatMap((p) => [
         { kind: "group", label: p.name, sub: groupSub(p) },
         ...p.items.filter((it) => it.now > 0).map((it) => ({ label: it.name, cells: [it.name, `${rp(it.amount)} x ${it.units}`, rp(it.now), rp(it.fut)] })),
@@ -1222,7 +1222,7 @@ function EduCalc({ onSaveResult, onNavigate }) {
       <div style={{ minWidth: 0 }}>
         <h4 className="gri-table-title">Rincian perhitungan</h4>
         <div className="gri-table-wrap"><table className="gri-table">
-          <thead><tr><th>Komponen biaya</th><th className="num">Biaya x frekuensi</th><th className="num">Total saat ini</th><th className="num">Total saat masuk</th></tr></thead>
+          <thead><tr><th>Komponen biaya</th><th className="num">Biaya x frekuensi</th><th className="num">Biaya Saat Ini</th><th className="num">Biaya Saat Masuk</th></tr></thead>
           {plan.map((p) => <tbody key={p.key}>
             <tr className="group"><td colSpan={4}><b>{p.name}</b><small>{groupSub(p)}</small></td></tr>
             {p.items.filter((it) => it.now > 0).map((it, i) => <tr key={i}><td>{it.name}</td><td className="num">{rp(it.amount)} x {it.units}</td><td className="num">{rp(it.now)}</td><td className="num">{rp(it.fut)}</td></tr>)}
