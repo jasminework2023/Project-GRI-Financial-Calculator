@@ -1426,90 +1426,63 @@ function NikahCalc({ onSaveResult, onNavigate }) {
 // 6. PENSION CALCULATOR
 // ============================================================
 function PensionCalc({ onSaveResult, onNavigate }) {
-  const [language, setLanguage] = React.useState(getAppLanguage());
-  React.useEffect(() => {
-    const updateLanguage = () => setLanguage(getAppLanguage());
-    window.addEventListener("wealthplanner:language-changed", updateLanguage);
-    return () => window.removeEventListener("wealthplanner:language-changed", updateLanguage);
-  }, []);
-  const isId = language === "id";
-
-  const [monthlyNeeded, setMonthlyNeeded] = React.useState(10000000);
-  const [retirementAge, setRetirementAge] = React.useState(60);
-  const [lifeExpectancy, setLifeExpectancy] = React.useState(85);
-  const [currentAge, setCurrentAge] = React.useState(35);
   const [personName, setPersonName] = React.useState("");
-  const [inflation, setInflation] = React.useState(3);
-  const [returnRate, setReturnRate] = React.useState(6);
-
-  const yearsToRetirement = Math.max(0, retirementAge - currentAge);
-  const yearsInRetirement = Math.max(1, lifeExpectancy - retirementAge);
-  const futureMonthly = monthlyNeeded * Math.pow(1 + inflation / 100, yearsToRetirement);
-  const monthlyInRetirement = futureMonthly * Math.pow(1 + inflation / 100, yearsInRetirement / 2);
-  const totalNeed = monthlyInRetirement * 12 * yearsInRetirement;
-  const monthlyRate = returnRate / 100 / 12;
-  const months = yearsToRetirement * 12;
-  const monthlyPayment = months <= 0
-    ? totalNeed
-    : monthlyRate === 0
-      ? totalNeed / months
-      : totalNeed * monthlyRate / (Math.pow(1 + monthlyRate, months) - 1);
-  const money = (value) => new Intl.NumberFormat(isId ? "id-ID" : "en-US", { maximumFractionDigits: 0 }).format(Number(value) || 0);
-  // Saran: setoran bila mulai 5 tahun lebih lambat (rumus setoran yang sama, waktu menabung 60 bulan lebih pendek).
-  const lateMonths = months - 60;
-  const lateMonthlyPayment = lateMonths <= 0 ? null : monthlyRate === 0 ? totalNeed / lateMonths : totalNeed * monthlyRate / (Math.pow(1 + monthlyRate, lateMonths) - 1);
-  const years = (value) => `${value} ${isId ? "tahun" : value === 1 ? "year" : "years"}`;
-  const age = (value) => `${isId ? "Usia" : "Age"} ${value}`;
+  const [personAge, setPersonAge] = React.useState("");
+  const [yrs, setYrs] = React.useState(25);
+  const [income, setIncome] = React.useState(120000000);
+  const [dur, setDur] = React.useState(20);
+  const [ret, setRet] = React.useState(7);
+  const [infl, setInfl] = React.useState(5);
+  const [owned, setOwned] = React.useState(50000000);
+  const safe = (v) => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
   const rp = (v) => "Rp " + formatIDR(Math.round(v || 0));
-  const pctY = (v) => `${String(v).replace(".", ",")}%/tahun`;
+  const pctFmt = (n) => `${Number(n).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
+  const n = Math.round(safe(yrs)), m = Math.round(safe(dur));
+  const r = safe(ret) / 100, g = safe(infl) / 100, rm = r / 12;
+  const nIncome = safe(income), nOwned = safe(owned);
+  // Penghasilan dinaikkan inflasi sampai pensiun; kebutuhan = nilai saat pensiun dari penghasilan yang terus naik
+  // mengikuti inflasi selama masa pensiun, didiskonto imbal hasil (diterima di awal tiap tahun).
+  const incomeAtRet = nIncome * Math.pow(1 + g, n);
+  const need = m <= 0 ? 0 : Math.abs(r - g) < 1e-9 ? incomeAtRet * m : incomeAtRet * (1 - Math.pow((1 + g) / (1 + r), m)) / ((r - g) / (1 + r));
+  const ownedFut = nOwned * Math.pow(1 + r, n);
+  const gap = Math.max(0, need - ownedFut);
+  const months = n * 12;
+  const monthly = gap <= 0 ? 0 : months <= 0 ? gap : rm === 0 ? gap / months : gap * rm / (Math.pow(1 + rm, months) - 1);
+  const ageNow = Number(personAge) || 0;
+
   const pSummary = { rows: [
-    { label: "Usia sekarang", value: `${currentAge} tahun` },
-    { label: "Target usia pensiun", value: `${retirementAge} tahun` },
-    { label: "Perkiraan usia harapan", value: `${lifeExpectancy} tahun` },
-    { label: "Lama menabung", value: `${yearsToRetirement} tahun` },
-    { label: "Lama masa pensiun", value: `${yearsInRetirement} tahun` },
-    { label: "Biaya hidup per bulan (harga hari ini)", value: rp(monthlyNeeded) },
-    { label: "Biaya hidup per bulan saat mulai pensiun", value: rp(futureMonthly) },
-    { label: "Rata-rata biaya hidup per bulan selama pensiun", value: rp(monthlyInRetirement) },
-    { label: "Total dana pensiun yang dibutuhkan", value: rp(totalNeed) },
-    { label: "Target Tabungan/Bulan", value: months > 0 ? rp(monthlyPayment) : "Siapkan sekarang", strong: true },
-    { kind: "group", label: "Asumsi" },
-    { label: "Inflasi biaya hidup", value: pctY(inflation) },
-    { label: "Imbal hasil investasi", value: pctY(returnRate) },
-  ] };
-  const pRows = [];
-  { let bal = 0; for (let m = 1; m <= months; m++) { bal = bal * (1 + monthlyRate) + monthlyPayment; if (m % 12 === 0) { const t = m / 12; if (t % 5 === 0 || t === yearsToRetirement || t === 1) pRows.push({ label: `Tahun ke-${t}`, cells: [`Tahun ke-${t}\nusia ${currentAge + t}`, rp(monthlyPayment * 12), rp(monthlyPayment * 12 * t), rp(bal)] }); } } }
-  const pDetail = { head: ["Tahun", "Setoran per tahun", "Total setoran", "Saldo dana pensiun"], weights: [25, 25, 25, 25], rows: pRows,
-    note: "Saldo di akhir tahun, ditampilkan tiap 5 tahun. Target saldo saat pensiun = total dana pensiun yang dibutuhkan. Imbal hasil adalah asumsi, bukan jaminan. Cek juga saldo JHT/BPJS Ketenagakerjaan atau dana pensiun kantor yang bisa mengurangi kebutuhan ini." };
+    { label: "Pensiun dalam", value: `${n} tahun lagi${ageNow ? ` (usia ${ageNow + n})` : ""}` },
+    { label: "Penghasilan per tahun yang diinginkan saat pensiun (nilai hari ini)", value: rp(nIncome) },
+    { label: "Lama masa pensiun", value: `${m} tahun` },
+    { label: "Asumsi imbal hasil investasi per tahun", value: pctFmt(safe(ret)) },
+    { label: "Asumsi inflasi per tahun", value: pctFmt(safe(infl)) },
+    { label: "Dana pensiun yang sudah dimiliki", value: rp(nOwned) },
+    { kind: "subtotal", label: "Total dana pensiun yang dibutuhkan", value: rp(need) },
+    { kind: "total", label: "Target tabungan/bulan", value: rp(monthly) },
+  ], note: `Penghasilan yang diinginkan naik mengikuti inflasi menjadi ${rp(incomeAtRet)} per tahun saat mulai pensiun, lalu tetap naik setiap tahun selama masa pensiun. Dana pensiun yang sudah dimiliki diasumsikan ikut berkembang menjadi ${rp(ownedFut)}. Target tabungan per bulan menutup selisihnya sampai waktu pensiun.` };
 
   return (
     <CalcLayout
-      inputs={
-        <>
-          <DataDiriStep n={1} idPrefix="pension" name={personName} setName={setPersonName} age={String(currentAge)} setAge={(v) => { const a = Math.min(79, Number(v) || 0); setCurrentAge(a); setRetirementAge((prev) => Math.max(prev, a + 1)); }} />
-          <FormStep n={2} title={isId ? "Rencana pensiun" : "Retirement plan"} desc={isId ? "Untuk menghitung berapa lama menabung dan berapa lama dana dipakai." : "To work out how long you save and how long the fund must last."}>
-          <Slider label={isId ? "Target usia pensiun" : "Target retirement age"} value={retirementAge} onChange={(value) => { setRetirementAge(value); setLifeExpectancy((prev) => Math.max(prev, value + 1)); }} min={Math.max(21, currentAge + 1)} max={80} format={(value) => years(value)} />
-          <Slider label={isId ? "Perkiraan usia harapan" : "Estimated life expectancy"} help={isId ? "Sampai usia berapa dana pensiun perlu cukup. Rencanakan sampai usia yang cukup panjang supaya dana tidak habis lebih dulu." : "The age your retirement fund needs to last until. Plan for a long enough life so the money doesn't run out first."} value={lifeExpectancy} onChange={setLifeExpectancy} min={retirementAge + 1} max={110} format={(value) => years(value)} />
-          </FormStep>
-          <FormStep n={3} title={isId ? "Gaya hidup saat pensiun" : "Lifestyle in retirement"} desc={isId ? "Pakai nilai uang hari ini; kenaikan harga dihitung otomatis." : "Use today's money; price increases are calculated automatically."}>
-          <NumberInput label={isId ? "Biaya hidup per bulan saat pensiun (harga hari ini)" : "Monthly living cost in retirement (today's prices)"} prefix="Rp" value={monthlyNeeded} onChange={setMonthlyNeeded} step={500000} />
-          </FormStep>
-          <FormStep n={4} title={isId ? "Asumsi" : "Assumptions"}>
-          <Slider label={isId ? "Inflasi biaya hidup" : "Living cost inflation"} help={isId ? "Perkiraan kenaikan harga kebutuhan hidup per tahun." : "Expected yearly increase in living costs."} value={inflation} onChange={setInflation} min={0} max={15} step={0.5} format={(value) => `${value}%`} />
-          <Slider label={isId ? "Return investasi" : "Investment return"} help={isId ? "Imbal hasil tahunan dari tempat tabungan pensiunmu disimpan. Tidak dijamin; pakai angka yang konservatif sesuai profil risikomu." : "Yearly return where your retirement savings are kept. Not guaranteed; use a conservative number that fits your risk profile."} value={returnRate} onChange={setReturnRate} min={0} max={20} step={0.5} format={(value) => `${value}%`} />
-          </FormStep>
-        </>
-      }
-      results={<GriReportTables summary={pSummary} detail={pDetail} />}
-      reportOverride={griReport("pension", pSummary, pDetail)}
-      onSave={() => onSaveResult({ id: "pension", title: isId ? "Dana Pensiun" : "Retirement Fund", value: money(Math.round(monthlyPayment)) + (isId ? "/bln" : "/mo"), plan: { type: "retirement", targetAmount: totalNeed, monthlyAmount: monthlyPayment, timeframe: yearsToRetirement } })}
+      inputs={<div style={{ display: "grid", gap: 16, minWidth: 0 }}>
+        <DataDiriStep n={1} idPrefix="pension" name={personName} setName={setPersonName} age={personAge} setAge={setPersonAge} />
+        <FormStep n={2} title="Rencana pensiun" desc="Isi rencana pensiun dan dana yang sudah kamu siapkan.">
+          <Slider label="Pensiun dalam" value={yrs} onChange={setYrs} min={1} max={45} step={1} format={(v) => `${v} tahun lagi`} />
+          <NumberInput label="Penghasilan per tahun yang diinginkan saat pensiun" prefix="Rp" value={income} onChange={setIncome} step={1000000} help="Isi dengan nilai hari ini. Kenaikan harga sampai waktu pensiun sudah dihitung otomatis." />
+          <Slider label="Lama masa pensiun" value={dur} onChange={setDur} min={1} max={40} step={1} format={(v) => `${v} tahun`} help="Perkiraan berapa lama kamu menjalani masa pensiun." />
+          <Slider label="Asumsi imbal hasil investasi per tahun" value={ret} onChange={setRet} min={0} max={15} step={0.5} format={pctFmt} help="Tidak dijamin." />
+          <Slider label="Asumsi inflasi per tahun" value={infl} onChange={setInfl} min={0} max={15} step={0.5} format={pctFmt} />
+          <NumberInput label="Dana pensiun yang sudah dimiliki" prefix="Rp" value={owned} onChange={setOwned} step={1000000} help="Tabungan atau investasi yang memang disiapkan untuk pensiun, mis. DPLK atau JHT." />
+        </FormStep>
+      </div>}
+      results={<GriReportTables summary={pSummary} detail={null} />}
+      reportOverride={griReport("pension", pSummary, null)}
+      onSave={() => onSaveResult({ id: "pension", title: "Dana Pensiun", value: rp(monthly) + "/bln", plan: { type: "retirement", targetAmount: need, monthlyAmount: monthly, timeframe: n } })}
       onNavigate={onNavigate}
       nextSteps={[
-        months > 0 ? (isId ? <>Atur setoran otomatis <b>Rp {money(Math.round(monthlyPayment))}/bulan</b> ke rekening atau reksa dana khusus pensiun.</> : <>Set up an automatic <b>Rp {money(Math.round(monthlyPayment))}/month</b> transfer to a dedicated retirement account or fund.</>) : (isId ? "Usia pensiun sudah tercapai: fokus menjaga dana yang ada cukup sampai usia harapan." : "You're at retirement age: focus on making existing funds last."),
-        lateMonthlyPayment !== null ? (isId ? <>Mulai sekarang paling berpengaruh: kalau baru mulai 5 tahun lagi, setorannya naik jadi <b>Rp {money(Math.round(lateMonthlyPayment))}/bulan</b>.</> : <>Starting now matters most: begin 5 years later and the deposit rises to <b>Rp {money(Math.round(lateMonthlyPayment))}/month</b>.</>) : null,
-        isId ? "Cek apakah sudah punya JHT/BPJS Ketenagakerjaan atau dana pensiun kantor; saldonya mengurangi kebutuhan ini." : "Check existing pension schemes (e.g. BPJS JHT or an employer plan); their balance reduces this need.",
+        gap > 0 ? <>Sisihkan <b>{rp(monthly)}/bulan</b> selama {n} tahun ke instrumen investasi jangka panjang.</> : "Dana pensiun yang sudah kamu miliki diperkirakan cukup. Pertahankan dan tinjau ulang setiap tahun.",
+        "Tinjau ulang rencana ini setiap tahun atau saat penghasilan berubah.",
       ]}
-      primaryResults={[{label:isId?"TOTAL KEBUTUHAN DANA PENSIUN":"TOTAL RETIREMENT FUND NEEDED",value:money(Math.round(totalNeed)),sub:isId?"Untuk seluruh masa pensiun":"For the full retirement period"},{label:isId?"TABUNGAN BULANAN":"MONTHLY SAVING",value:money(Math.round(monthlyPayment)),sub:isId?"Mulai sekarang hingga usia pensiun":"From now until retirement"}]}
+      primaryResults={[{ label: "TOTAL DANA PENSIUN YANG DIBUTUHKAN", value: rp(need), sub: `Saat mulai pensiun, ${n} tahun lagi` }, { label: "TARGET TABUNGAN/BULAN", value: rp(monthly), sub: `Selama ${n} tahun` }]}
       calcId="pension"
       relatedId="pension"
     />
