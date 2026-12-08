@@ -1068,311 +1068,185 @@ function BreakdownRow({ label, value, sub, highlight, muted }) {
 // ============================================================
 // 5. EDUCATION FUND CALCULATOR
 // ============================================================
+function EduMoney({ value, onChange, label }) {
+  const [raw, setRaw] = React.useState(null);
+  const display = raw !== null ? raw : (value ? formatThousands(value) : "");
+  return <input className="gri-edu-input gri-edu-money" aria-label={label} inputMode="numeric" placeholder="0" value={display}
+    onChange={(e) => { const d = e.target.value.replace(/[^0-9]/g, ""); setRaw(d); onChange(d === "" ? 0 : Number(d)); }}
+    onBlur={() => setRaw(null)} />;
+}
+
+const EDU_FREQS = [
+  { value: "once", label: "Sekali bayar", per: () => 1 },
+  { value: "monthly", label: "Bulanan", per: (y) => 12 * y },
+  { value: "semester", label: "Semester", per: (y) => 2 * y },
+  { value: "annual", label: "Tahunan", per: (y) => y },
+];
+const eduItems = (list) => list.map(([name, amount, freq]) => ({ name, amount, freq }));
+const EDU_DEFAULT_LEVELS = [
+  { key: "TK", name: "Taman Kanak-kanak (TK)", short: "TK", enabled: false, entryAge: 5, years: 2, inflation: 10, items: eduItems([["Uang pangkal", 5000000, "once"], ["SPP sekolah", 750000, "monthly"], ["Daftar ulang / kenaikan kelas", 1500000, "annual"], ["Seragam, buku, alat tulis", 1000000, "annual"], ["Biaya lainnya", 0, "monthly"]]) },
+  { key: "SD", name: "Sekolah Dasar (SD)", short: "SD", enabled: true, entryAge: 7, years: 6, inflation: 10, items: eduItems([["Uang pangkal", 15000000, "once"], ["SPP sekolah", 1500000, "monthly"], ["Daftar ulang / kenaikan kelas", 3000000, "annual"], ["Seragam, buku, alat tulis", 2000000, "annual"], ["Biaya lainnya (ekskul, transport)", 300000, "monthly"]]) },
+  { key: "SMP", name: "Sekolah Menengah Pertama (SMP)", short: "SMP", enabled: true, entryAge: 13, years: 3, inflation: 10, items: eduItems([["Uang pangkal", 20000000, "once"], ["SPP sekolah", 2000000, "monthly"], ["Daftar ulang / kenaikan kelas", 4000000, "annual"], ["Seragam, buku, alat tulis", 2500000, "annual"], ["Biaya lainnya (ekskul, transport)", 400000, "monthly"]]) },
+  { key: "SMA", name: "Sekolah Menengah Atas (SMA)", short: "SMA", enabled: true, entryAge: 16, years: 3, inflation: 10, items: eduItems([["Uang pangkal", 25000000, "once"], ["SPP sekolah", 2500000, "monthly"], ["Daftar ulang / kenaikan kelas", 5000000, "annual"], ["Seragam, buku, alat tulis", 3000000, "annual"], ["Biaya lainnya (ekskul, transport)", 500000, "monthly"]]) },
+  { key: "S1", name: "Sarjana (S1)", short: "S1", enabled: true, entryAge: 19, years: 4, inflation: 5, items: eduItems([["Uang pangkal", 40000000, "once"], ["UKT / SPP kuliah", 10000000, "semester"], ["Buku dan perlengkapan", 3000000, "annual"], ["Biaya lainnya (kos, transport)", 1500000, "monthly"]]) },
+  { key: "S2", name: "Magister (S2)", short: "S2", enabled: false, entryAge: 23, years: 2, inflation: 5, items: eduItems([["Uang pangkal", 30000000, "once"], ["UKT / SPP kuliah", 20000000, "semester"], ["Buku dan perlengkapan", 3000000, "annual"], ["Biaya lainnya (kos, transport)", 2000000, "monthly"]]) },
+];
+
 function EduCalc({ onSaveResult, onNavigate }) {
   const currentYear = new Date().getFullYear();
-  const [language, setLanguage] = React.useState(getAppLanguage());
-  const isId = language === "id";
-  React.useEffect(() => {
-    const change = () => setLanguage(getAppLanguage());
-    window.addEventListener("wealthplanner:language-changed", change);
-    return () => window.removeEventListener("wealthplanner:language-changed", change);
-  }, []);
-  const levelDurations = { TK: 2, SD: 6, SMP: 3, SMA: 3, Kuliah: 4 };
-  const levelOrder = ["TK", "SD", "SMP", "SMA", "Kuliah"];
-  const levelLabel = (level) => ({ TK: isId ? "TK" : "Kindergarten", SD: isId ? "SD" : "Elementary School", SMP: isId ? "SMP" : "Junior High School", SMA: isId ? "SMA" : "Senior High School", Kuliah: isId ? "Kuliah" : "College / University" }[level] || level);
-  const frequencyOptions = [
-    { value: "once", label: isId ? "Sekali bayar" : "One-time", payments: 1 },
-    { value: "monthly", label: isId ? "Bulanan" : "Monthly", payments: 12 },
-    { value: "quarterly", label: isId ? "Kuartalan" : "Quarterly", payments: 4 },
-    { value: "semester", label: isId ? "Semesteran" : "Per semester", payments: 2 },
-    { value: "annual", label: isId ? "Tahunan" : "Annual", payments: 1 },
-  ];
-
-  const [educationLevel, setEducationLevel] = React.useState("SD");
-  const [startYear, setStartYear] = React.useState(currentYear + 1);
-  const [inflation, setInflation] = React.useState(6);
-  const [returnRate, setReturnRate] = React.useState(6);
-  const [duration, setDuration] = React.useState(levelDurations.SD);
-  const [costItems, setCostItems] = React.useState([
-    { id: "pangkal", name: "Uang Pangkal", amount: 50000000, frequency: "once" },
-    { id: "spp", name: "SPP", amount: 1500000, frequency: "monthly" },
-    { id: "lainnya", name: "Lainnya", amount: 0, frequency: "annual" },
-  ]);
-  const [educationPlans, setEducationPlans] = React.useState([]);
+  const [parentName, setParentName] = React.useState("");
+  const [parentAge, setParentAge] = React.useState("");
   const [childName, setChildName] = React.useState("");
-  const [childAge, setChildAge] = React.useState("");
+  const [childAge, setChildAge] = React.useState("4");
+  const [returnRate, setReturnRate] = React.useState(6);
+  const [levels, setLevels] = React.useState(EDU_DEFAULT_LEVELS);
+  const [openKey, setOpenKey] = React.useState("SD");
 
-  const safeStartYear = Math.floor(Number(startYear) || currentYear);
-  const safeDuration = Math.max(1, Math.floor(Number(duration) || 1));
-  const yearsUntilStart = Math.max(0, safeStartYear - currentYear);
-  const inflationRate = Math.max(0, Number(inflation) || 0) / 100;
-  const annualReturn = Math.max(0, Number(returnRate) || 0) / 100;
-  const paymentCount = (frequency) => frequencyOptions.find((x) => x.value === frequency)?.payments ?? 1;
-  const frequencyLabel = (frequency) => frequencyOptions.find((x) => x.value === frequency)?.label ?? frequency;
-  const costNameLabel = (name) => isId ? name : ({ "Uang Pangkal": "Entrance Fee", "SPP": "Tuition Fee", "Lainnya": "Other Costs", "Biaya Lainnya": "Other Costs" }[name] || name);
-  const rupiah = (amount) => `Rp ${formatIDR(Math.round(Number.isFinite(Number(amount)) ? Number(amount) : 0))}`;
+  const rp = (n) => `Rp ${formatIDR(Math.round(Number.isFinite(n) ? n : 0))}`;
+  const pctTxt = (n) => `${Number(n).toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`;
+  const ageNow = Math.max(0, Math.floor(Number(String(childAge).replace(",", ".")) || 0));
+  const updateLevel = (key, patch) => setLevels((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+  const updateItem = (key, idx, patch) => setLevels((ls) => ls.map((l) => (l.key === key ? { ...l, items: l.items.map((it, i) => (i === idx ? { ...it, ...patch } : it)) } : l)));
 
-  const calculateStage = ({ level, year, years, inflationPct, returnPct, items }) => {
-    const safeYear = Math.floor(Number(year) || currentYear);
-    const safeYears = Math.max(1, Math.floor(Number(years) || 1));
-    const infl = Math.max(0, Number(inflationPct) || 0) / 100;
-    const ret = Math.max(0, Number(returnPct) || 0) / 100;
-    const monthsUntilStart = Math.max(0, safeYear - currentYear) * 12;
-
-    const yearlyCosts = Array.from({ length: safeYears }, (_, i) => {
-      const targetYear = safeYear + i;
-      const yearsFromNow = Math.max(0, targetYear - currentYear);
-      const cost = items.reduce((sum, item) => {
-        const nominal = Math.max(0, Number(item.amount) || 0);
-        const inflated = nominal * Math.pow(1 + infl, yearsFromNow);
-        const payments = item.frequency === "once" ? (i === 0 ? 1 : 0) : paymentCount(item.frequency);
-        return sum + inflated * payments;
-      }, 0);
-      return { year: targetYear, cost };
+  // Hitungan per jenjang: biaya saat ini x unit, dinaikkan inflasi sampai tahun masuk,
+  // lalu target tabungan bulanan (imbal hasil investasi per bulan) sampai jenjang dimulai.
+  const rm = Math.max(0, Number(returnRate) || 0) / 100 / 12;
+  const plan = levels.filter((l) => l.enabled).map((l) => {
+    const years = Math.max(1, Math.floor(Number(l.years) || 1));
+    const n = Math.max(0, Math.floor(Number(l.entryAge) || 0) - ageNow);
+    const entry = currentYear + n;
+    const factor = Math.pow(1 + Math.max(0, Number(l.inflation) || 0) / 100, n);
+    const items = l.items.map((it) => {
+      const units = (EDU_FREQS.find((f) => f.value === it.freq) || EDU_FREQS[0]).per(years);
+      const now = (Number(it.amount) || 0) * units;
+      return { ...it, units, now, fut: now * factor };
     });
-
-    const total = yearlyCosts.reduce((sum, item) => sum + item.cost, 0);
-    const requiredAtStart = yearlyCosts.reduce((sum, item, i) => {
-      const discount = Math.pow(1 + ret, i);
-      return sum + (discount > 0 ? item.cost / discount : item.cost);
-    }, 0);
-
-    let monthlySaving;
-    if (monthsUntilStart === 0) {
-      monthlySaving = requiredAtStart;
-    } else if (ret === 0) {
-      monthlySaving = requiredAtStart / monthsUntilStart;
-    } else {
-      const im = Math.pow(1 + ret, 1 / 12) - 1;
-      const denominator = Math.pow(1 + im, monthsUntilStart) - 1;
-      monthlySaving = denominator > 0 ? requiredAtStart * im / denominator : requiredAtStart / monthsUntilStart;
-    }
-
-    return {
-      id: `${level}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      level,
-      startYear: safeYear,
-      duration: safeYears,
-      inflation: Number(inflationPct) || 0,
-      returnRate: Number(returnPct) || 0,
-      costItems: items.map((item) => ({ ...item, amount: Math.max(0, Number(item.amount) || 0) })),
-      yearlyCosts,
-      total,
-      requiredAtStart,
-      monthlySaving: Number.isFinite(monthlySaving) ? monthlySaving : requiredAtStart,
-      monthsUntilStart,
-    };
-  };
-
-  const currentStage = calculateStage({
-    level: educationLevel,
-    year: safeStartYear,
-    years: safeDuration,
-    inflationPct: inflation,
-    returnPct: returnRate,
-    items: costItems,
+    const now = items.reduce((a, b) => a + b.now, 0);
+    const fut = now * factor;
+    const m = n * 12;
+    const monthly = m === 0 ? 0 : rm > 0 ? fut * rm / (Math.pow(1 + rm, m) - 1) : fut / m;
+    return { ...l, years, n, entry, items, now, fut, m, monthly };
   });
-  const savedEducationNeed = educationPlans.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
-  const totalEducationNeed = savedEducationNeed + currentStage.total;
+  const totNow = plan.reduce((a, b) => a + b.now, 0);
+  const totFut = plan.reduce((a, b) => a + b.fut, 0);
+  const totMonthly = plan.reduce((a, b) => a + b.monthly, 0);
+  const nearest = plan.find((p) => p.n > 0) || plan[0];
+  const groupSub = (p) => `Masuk ${p.entry} (usia ${p.entryAge} tahun) · lama sekolah ${p.years} tahun · inflasi ${pctTxt(p.inflation)} per tahun · ${p.n > 0 ? `dana harus siap dalam ${p.n} tahun` : "dana dibutuhkan sekarang"}`;
+  const freqLabel = (v) => (EDU_FREQS.find((f) => f.value === v) || EDU_FREQS[0]).label;
+  const summaryNote = `*Biaya saat ini dinaikkan sesuai asumsi inflasi pendidikan sampai tahun masuk. Target tabungan memakai asumsi imbal hasil investasi ${pctTxt(returnRate)} per tahun; tabungan tiap jenjang berjalan bersamaan sejak sekarang.`;
+  const detailNote = "Frekuensi = berapa kali dibayar selama jenjang tersebut (mis. SPP bulanan 6 tahun = 72 kali).";
 
-  const applyLevel = (level) => {
-    setEducationLevel(level);
-    setDuration(levelDurations[level] ?? 4);
-  };
-  const updateCostItem = (id, patch) => setCostItems((prev) => prev.map((item) => item.id === id ? { ...item, ...patch } : item));
-  const addCostItem = () => setCostItems((prev) => [...prev, { id: `cost-${Date.now()}`, name: isId ? "Biaya Lainnya" : "Other Costs", amount: 0, frequency: "annual" }]);
-  const removeCostItem = (id) => setCostItems((prev) => prev.length <= 1 ? prev : prev.filter((item) => item.id !== id));
+  const eduReport = () => ({
+    inputs: [],
+    summary: {
+      head: ["Jenjang", "Biaya saat ini", "Dana harus siap*", "Target Tabungan/Bulan"], weights: [37, 21, 21, 21],
+      rows: [
+        ...plan.map((p) => ({ label: p.short, cells: [`${p.name}\nmasuk ${p.entry}, ${p.n > 0 ? `${p.n} tahun lagi` : "tahun ini"}`, rp(p.now), rp(p.fut), p.n > 0 ? rp(p.monthly) : "Siapkan sekarang"] })),
+        { kind: "total", label: "TOTAL", cells: ["TOTAL", rp(totNow), rp(totFut), rp(totMonthly)] },
+      ],
+      note: summaryNote,
+    },
+    details: [{
+      type: "summary", head: ["Komponen biaya", "Biaya x frekuensi", "Total saat ini", "Total saat masuk"], weights: [34, 24, 21, 21], note: detailNote,
+      rows: plan.flatMap((p) => [
+        { kind: "group", label: p.name, sub: groupSub(p) },
+        ...p.items.filter((it) => it.now > 0).map((it) => ({ label: it.name, cells: [it.name, `${rp(it.amount)} x ${it.units}`, rp(it.now), rp(it.fut)] })),
+        { kind: "subtotal", label: "Total", cells: [`Total biaya ${p.short}`, "", rp(p.now), rp(p.fut)] },
+      ]),
+    }],
+  });
 
-  const addEducationPlan = () => {
-    setEducationPlans((prev) => [...prev, { ...currentStage, id: `${educationLevel}-${Date.now()}` }]);
-    const nextLevel = levelOrder[levelOrder.indexOf(educationLevel) + 1];
-    if (nextLevel) {
-      setEducationLevel(nextLevel);
-      setDuration(levelDurations[nextLevel]);
-    }
-    setStartYear(safeStartYear + safeDuration);
-  };
-  const removeEducationPlan = (id) => setEducationPlans((prev) => prev.filter((item) => item.id !== id));
-
-  const infoText = isId ? "Uang yang harus sudah ada di hari pertama jenjang dimulai. Karena sisa dana tetap diinvestasikan dengan return yang kamu isi sambil dipakai membayar biaya tiap tahun, jumlahnya lebih kecil dari total biaya." : "The amount needed on the first day of this education stage. Because the remaining funds stay invested at your assumed return while annual costs are paid, this amount is lower than the total cost.";
-
-  // Rincian per komponen: memecah total jenjang per komponen biaya dengan rumus yang sama
-  // seperti calculateStage (nominal x (1+inflasi)^tahun dari sekarang x jumlah bayar per tahun).
-  // Jumlah semua komponen = total jenjang. Tidak ada rumus baru.
-  const componentBreakdown = (stage) => {
-    const infl = Math.max(0, Number(stage.inflation) || 0) / 100;
-    return stage.costItems.map((cost, idx) => {
-      const nominal = Math.max(0, Number(cost.amount) || 0);
-      let total = 0;
-      for (let i = 0; i < stage.duration; i++) {
-        const yearsFromNow = Math.max(0, stage.startYear + i - currentYear);
-        const payments = cost.frequency === "once" ? (i === 0 ? 1 : 0) : paymentCount(cost.frequency);
-        total += nominal * Math.pow(1 + infl, yearsFromNow) * payments;
-      }
-      return { key: `${cost.id}-${idx}`, name: costNameLabel(cost.name) || (isId ? "Biaya" : "Cost"), frequency: cost.frequency, nominal, total };
-    });
-  };
-  const frequencyNote = (cost, years) => cost.frequency === "once"
-    ? (isId ? "sekali, awal jenjang" : "once, at the start")
-    : `${frequencyLabel(cost.frequency).toLowerCase()} · ${paymentCount(cost.frequency)}x/${isId ? "thn" : "yr"} × ${years} ${isId ? "thn" : "yrs"}`;
-
-  const stageColor = (level) => ({ TK: "#6EE7B7", SD: "#34D399", SMP: "#0E9F6E", SMA: "#60A5FA", Kuliah: "#2563EB" }[level] || "#9CA3AF");
-  const renderStageBody = (item, isCurrent) => {
-    const parts = componentBreakdown(item);
-    let running = 0;
-    const years = item.yearlyCosts.map((y, i) => { running += y.cost; return { ...y, n: i + 1, cumulative: running }; });
-    return <div className="wp-edu-stage-body">
-      <div className="wp-kpr-detail-grid">
-        <div className="wp-edu-sub">
-          <h5>{isId ? "Per komponen biaya" : "By cost item"}</h5>
-          <div className="wp-edu-table-wrap"><table className="wp-edu-table">
-            <thead><tr><th>{isId ? "Komponen" : "Item"}</th><th>{isId ? "Harga hari ini" : "Today"}</th><th>{isId ? "Total jenjang" : "Stage total"}</th></tr></thead>
-            <tbody>{parts.map((c) => <tr key={c.key}>
-              <td>{c.name}<small>{frequencyNote(c, item.duration)}</small></td>
-              <td>{rupiah(c.nominal)}</td>
-              <td className="is-strong">{rupiah(c.total)}</td>
-            </tr>)}</tbody>
-            <tfoot><tr><td>Total</td><td></td><td className="is-accent">{rupiah(item.total)}</td></tr></tfoot>
-          </table></div>
-          <p className="wp-edu-p">{isId ? `Total jenjang sudah termasuk kenaikan biaya ${item.inflation}%/tahun.` : `Stage total includes ${item.inflation}%/year cost increases.`}</p>
-        </div>
-        <div className="wp-edu-sub">
-          <h5>{isId ? "Per tahun" : "Per year"}</h5>
-          <div className="wp-edu-table-wrap"><table className="wp-edu-table">
-            <thead><tr><th>{isId ? "Tahun" : "Year"}</th><th>{isId ? "Ke" : "No."}</th><th>{isId ? "Biaya" : "Cost"}</th><th>{isId ? "Kumulatif" : "Cumulative"}</th></tr></thead>
-            <tbody>{years.map((y) => <tr key={y.year}>
-              <td className="is-strong">{y.year}</td>
-              <td className="is-muted">{y.n}</td>
-              <td className="is-strong">{rupiah(y.cost)}</td>
-              <td className="is-muted">{rupiah(y.cumulative)}</td>
-            </tr>)}</tbody>
-          </table></div>
-          <p className="wp-edu-p">{isId ? `Dana siap saat mulai lebih kecil dari total karena sisa dana tetap tumbuh ${item.returnRate}%/tahun selama dipakai.` : `The fund needed at the start is lower than the total because the rest keeps growing ${item.returnRate}%/year while it is used.`}</p>
-        </div>
-      </div>
-      {!isCurrent && <div className="wp-edu-stage-actions"><button type="button" className="wp-edu-remove" onClick={() => removeEducationPlan(item.id)}><Trash2 size={13} />{isId ? "Hapus jenjang ini" : "Remove this stage"}</button></div>}
-    </div>;
-  };
-
-  const nearestStage = [...educationPlans, currentStage].sort((a, b) => a.startYear - b.startYear)[0];
-  const allStages = [...educationPlans, { ...currentStage, id: "current" }];
+  const field = (id, label, input) => <div className="wp-calc-field"><label htmlFor={id} className="wp-calc-label">{label}</label>{input}</div>;
+  const textInput = { width: "100%", boxSizing: "border-box", padding: "0 13px", fontSize: 13 };
 
   return <CalcLayout
     inputs={<>
-      <FormStep n={1} title={isId ? "Jenjang yang direncanakan" : "Planned education stage"} desc={isId ? "Hitung per jenjang, lalu tambahkan jenjang berikutnya." : "Calculate one stage at a time, then add the next one."} aside={educationPlans.length > 0 ? <Tag variant="accent">{educationPlans.length} {isId ? "jenjang ditambahkan" : "stages added"}</Tag> : null}>
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1fr)", gap: 10 }}>
-        <div className="wp-calc-field">
-          <label htmlFor="edu-child-name" className="wp-calc-label">{isId ? "Nama anak (opsional)" : "Child's name (optional)"}</label>
-          <input id="edu-child-name" data-report-field="Nama anak" type="text" value={childName} maxLength={40} onChange={(e) => setChildName(e.target.value)} placeholder={isId ? "mis. Aisyah" : "e.g. Aisyah"} style={{ width: "100%", boxSizing: "border-box", padding: "0 13px", fontSize: 13 }} />
+      <FormStep n={1} title="Data diri">
+        <div className="gri-edu-grid2">
+          {field("edu-parent-name", "Nama", <input id="edu-parent-name" data-report-field="Nama" type="text" value={parentName} maxLength={40} onChange={(e) => setParentName(e.target.value)} placeholder="Nama" style={textInput} />)}
+          {field("edu-parent-age", "Usia", <input id="edu-parent-age" data-report-field="Usia" data-report-suffix="tahun" type="text" inputMode="numeric" value={parentAge} maxLength={3} onChange={(e) => setParentAge(e.target.value.replace(/[^0-9]/g, ""))} placeholder="tahun" style={textInput} />)}
+          {field("edu-child-name", "Nama anak", <input id="edu-child-name" data-report-field="Nama anak" type="text" value={childName} maxLength={40} onChange={(e) => setChildName(e.target.value)} placeholder="mis. Aisyah" style={textInput} />)}
+          {field("edu-child-age", "Usia anak", <input id="edu-child-age" data-report-field="Usia anak" data-report-suffix="tahun" type="text" inputMode="numeric" value={childAge} maxLength={2} onChange={(e) => setChildAge(e.target.value.replace(/[^0-9]/g, ""))} placeholder="tahun" style={textInput} />)}
         </div>
-        <div className="wp-calc-field">
-          <label htmlFor="edu-child-age" className="wp-calc-label">{isId ? "Usia anak" : "Child's age"}</label>
-          <input id="edu-child-age" data-report-field="Usia" data-report-suffix="tahun" type="text" inputMode="decimal" value={childAge} maxLength={4} onChange={(e) => setChildAge(e.target.value.replace(/[^0-9,.]/g, ""))} placeholder={isId ? "tahun" : "years"} style={{ width: "100%", boxSizing: "border-box", padding: "0 13px", fontSize: 13 }} />
-        </div>
-      </div>
-      <div>
-        <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "rgb(var(--c-forest-800))", marginBottom: 7 }}>{isId ? "Jenjang pendidikan" : "Education stage"}</label>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
-          {levelOrder.map((level) => <button key={level} type="button" onClick={() => applyLevel(level)} style={{ minWidth: 0, padding: "9px 6px", borderRadius: 9, border: educationLevel === level ? "2px solid rgb(var(--c-accent-text))" : "1px solid rgb(var(--c-border))", background: educationLevel === level ? "rgb(var(--c-forest-50))" : "rgb(var(--c-surface))", color: "rgb(var(--c-charcoal))", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>{levelLabel(level)}</button>)}
-        </div>
-      </div>
-      <NumberInput label={isId ? "Tahun mulai pendidikan" : "Education start year"} value={startYear} onChange={setStartYear} min={currentYear} step={1} hint={yearsUntilStart === 0 ? (isId ? "Pendidikan dimulai tahun ini." : "Education starts this year.") : (isId ? `Sekitar ${yearsUntilStart} tahun lagi.` : `In about ${yearsUntilStart} years.`)} />
-      <Slider label={isId ? "Durasi pendidikan" : "Education duration"} value={duration} onChange={setDuration} min={1} max={12} step={1} format={(v) => `${v} ${isId ? "tahun" : "years"}`} />
       </FormStep>
-      <FormStep n={2} title={isId ? "Rincian biaya (harga hari ini)" : "Cost breakdown (today's prices)"} desc={isId ? "Atur komponen biaya dan frekuensi pembayaran sesuai kondisi sekolah/kampus." : "Set cost items and payment frequency based on your school or university."}>
-      <div className="wp-edu-costs">
-        <div className="wp-edu-list">
-        <div className="wp-edu-list-head" aria-hidden="true"><span>{isId ? "Komponen" : "Item"}</span><span>{isId ? "Nominal" : "Amount"}</span><span>{isId ? "Frekuensi" : "Frequency"}</span><span></span></div>
-        {costItems.map((item) => <div key={item.id} className="wp-edu-cost">
-          <input className="wp-edu-input wp-edu-name" aria-label={isId ? "Nama biaya" : "Cost name"} value={costNameLabel(item.name)} onChange={(e) => updateCostItem(item.id, { name: e.target.value })} placeholder={isId ? "Nama biaya" : "Cost name"} />
-          <div className="wp-edu-amount"><NumberInput label="" prefix="Rp" value={item.amount} onChange={(v) => updateCostItem(item.id, { amount: v })} step={100000} /></div>
-          <select className="wp-edu-input wp-edu-freq" aria-label={isId ? "Frekuensi bayar" : "Payment frequency"} value={item.frequency} onChange={(e) => updateCostItem(item.id, { frequency: e.target.value })}>
-            {frequencyOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-          <div className="wp-edu-delcell">{costItems.length > 1 && <button type="button" className="wp-edu-del" onClick={() => removeCostItem(item.id)} aria-label={(isId ? "Hapus " : "Remove ") + costNameLabel(item.name)} title={isId ? "Hapus" : "Remove"}><Trash2 size={15} /></button>}</div>
-          <div className="wp-edu-cost-hint">{item.frequency === "once" ? (isId ? "Dibayar satu kali pada awal jenjang." : "Paid once at the start of the stage.") : (isId ? `${paymentCount(item.frequency)}x per tahun selama ${safeDuration} tahun · ${rupiah((Number(item.amount) || 0) * paymentCount(item.frequency))}/tahun (harga hari ini)` : `${paymentCount(item.frequency)}x per year for ${safeDuration} years · ${rupiah((Number(item.amount) || 0) * paymentCount(item.frequency))}/year (today's price)`)}</div>
-        </div>)}
+      <FormStep n={2} title="Jenjang yang direncanakan" desc="Pilih jenjang, lalu isi usia masuk, lama sekolah, inflasi, dan biaya tiap komponen.">
+        <div className="gri-edu-chips">
+          {levels.map((l) => <button key={l.key} type="button" aria-pressed={l.enabled} className={l.enabled ? "on" : ""} onClick={() => { updateLevel(l.key, { enabled: !l.enabled }); if (!l.enabled) setOpenKey(l.key); }}>{l.short}</button>)}
         </div>
-        <button type="button" className="wp-edu-add" onClick={addCostItem}><Plus size={14} />{isId ? "Tambah komponen biaya" : "Add cost item"}</button>
-      </div>
-      </FormStep>
-      <FormStep n={3} title={isId ? "Asumsi" : "Assumptions"}>
-      <Slider label={isId ? "Inflasi / kenaikan biaya pendidikan" : "Education cost inflation"} help={isId ? "Perkiraan kenaikan biaya sekolah per tahun. Biaya pendidikan bisa naik lebih cepat dari inflasi umum; cek kenaikan uang sekolah beberapa tahun terakhir di sekolah tujuan." : "Expected yearly increase in school fees. Education costs can rise faster than general inflation; check the school's fee increases over recent years."} value={inflation} onChange={setInflation} min={0} max={15} step={0.5} format={(v) => `${v}%/${isId ? "tahun" : "year"}`} />
-      <Slider label={isId ? "Estimasi return investasi" : "Estimated investment return"} help={isId ? "Imbal hasil tahunan dari tempat dana pendidikan disimpan (tabungan, deposito, reksa dana). Tidak dijamin; pakai angka yang konservatif." : "Yearly return from where the education fund is kept (savings, deposits, mutual funds). Not guaranteed; use a conservative number."} value={returnRate} onChange={setReturnRate} min={0} max={15} step={0.5} format={(v) => `${v}%/tahun`} />
-      </FormStep>
-      <div className="wp-edu-sim">
-        <div style={{ fontSize: 11, color: "var(--calc-muted)", marginBottom: 5 }}>{isId ? "Simulasi saat ini" : "Current simulation"}</div>
-        <div style={{ fontSize: 14, fontWeight: 700, color: "rgb(var(--c-charcoal))" }}>{educationLevel} · {safeStartYear}–{safeStartYear + safeDuration - 1}</div>
-        <div style={{ fontSize: 14, fontWeight: 700, color: "rgb(var(--c-accent-text))", marginTop: 4 }}>{rupiah(currentStage.total)}</div>
-      </div>
-      <Button onClick={addEducationPlan} icon={<Plus size={15} />} iconRight={<ArrowRight size={14} />}>{isId ? "Tambahkan" : "Add"} {levelLabel(educationLevel)}</Button>
-    </>}
-    results={<>
-      <section className="wp-edu-recap" aria-label={isId ? "Rekap dana pendidikan" : "Education fund summary"}>
-        <div className="wp-edu-recap-top">
-          <div className="min-w-0">
-            <span>{isId ? "Total dana pendidikan" : "Total education fund"}{childName.trim() ? ` · ${childName.trim()}` : ""}</span>
-            <b>{rupiah(totalEducationNeed)}</b>
-            <small>{allStages.length} {isId ? "jenjang" : (allStages.length === 1 ? "stage" : "stages")} · {Math.min(...allStages.map((x) => x.startYear))}–{Math.max(...allStages.map((x) => x.startYear + x.duration - 1))}</small>
-          </div>
-          {nearestStage && <div className="wp-edu-recap-side">
-            <span>{isId ? "Mulai menabung" : "Start saving"}</span>
-            <b>{nearestStage.monthsUntilStart === 0 ? (isId ? "Siapkan sekarang" : "Prepare now") : `${rupiah(nearestStage.monthlySaving)}/${isId ? "bln" : "mo"}`}</b>
-            <small>{isId ? "untuk" : "for"} {levelLabel(nearestStage.level)} ({nearestStage.startYear})</small>
-          </div>}
-        </div>
-        <div className="wp-edu-bar" aria-hidden="true">{allStages.map((st) => <i key={st.id} style={{ flexGrow: Math.max(st.total, 1), background: stageColor(st.level) }} />)}</div>
-        <div className="wp-edu-legend">{allStages.map((st) => <span key={st.id}><i style={{ background: stageColor(st.level) }} />{levelLabel(st.level)} {totalEducationNeed > 0 ? Math.round(st.total / totalEducationNeed * 100) : 0}%</span>)}</div>
-      </section>
-      <div className="wp-edu-stages">
-        {allStages.map((st) => {
-          const isCurrent = st.id === "current";
-          return <details key={st.id} className="wp-edu-stage" open={isCurrent ? true : undefined}>
-            <summary>
-              <div className="wp-edu-stage-name">
-                <i style={{ background: stageColor(st.level) }} />
-                <div className="min-w-0">
-                  <b>{levelLabel(st.level)}</b>{isCurrent && <em>{isId ? "simulasi" : "simulation"}</em>}
-                  <small>{st.startYear}–{st.startYear + st.duration - 1} · {st.duration} {isId ? "tahun" : "years"}</small>
+        <div className="gri-edu-levels">
+          {levels.filter((l) => l.enabled).map((l) => {
+            const p = plan.find((x) => x.key === l.key);
+            const open = openKey === l.key;
+            return <div key={l.key} className={"gri-edu-level" + (open ? " open" : "")}>
+              <button type="button" className="gri-edu-level-head" aria-expanded={open} onClick={() => setOpenKey(open ? "" : l.key)}>
+                <span><b>{l.name}</b><small>Masuk {p.entry} · {p.n > 0 ? `dana siap dalam ${p.n} tahun` : "dibutuhkan sekarang"}</small></span>
+                <span className="gri-edu-level-total">{rp(p.fut)}</span>
+              </button>
+              {open && <div className="gri-edu-level-body">
+                <div className="gri-edu-grid3">
+                  <label>Usia masuk<span className="gri-edu-affix"><input className="gri-edu-input" inputMode="numeric" value={l.entryAge} onChange={(e) => updateLevel(l.key, { entryAge: Number(e.target.value.replace(/[^0-9]/g, "")) || 0 })} /><em>tahun</em></span></label>
+                  <label>Lama sekolah<span className="gri-edu-affix"><input className="gri-edu-input" inputMode="numeric" value={l.years} onChange={(e) => updateLevel(l.key, { years: Number(e.target.value.replace(/[^0-9]/g, "")) || 0 })} /><em>tahun</em></span></label>
+                  <label>Inflasi pendidikan<span className="gri-edu-affix"><input className="gri-edu-input" inputMode="decimal" value={l.inflation} onChange={(e) => updateLevel(l.key, { inflation: Number(e.target.value.replace(",", ".").replace(/[^0-9.]/g, "")) || 0 })} /><em>%</em></span></label>
                 </div>
-              </div>
-              <div className="wp-edu-stage-nums">
-                <div><span>{isId ? "Total biaya" : "Total cost"}</span><b>{rupiah(st.total)}</b></div>
-                <div><span className="wp-calc-label-row" onClick={(e) => e.preventDefault()}>{isId ? "Dana siap saat mulai" : "Fund at start"}<HelpTip label={isId ? "Dana siap saat mulai" : "Fund at start"} text={infoText} /></span><b>{rupiah(st.requiredAtStart)}</b></div>
-                <div><span>{isId ? "Tabungan/bulan" : "Saving/month"}</span><b className="is-accent">{st.monthsUntilStart === 0 ? (isId ? "Siapkan sekarang" : "Prepare now") : rupiah(st.monthlySaving)}</b></div>
-              </div>
-              <ChevronRight size={16} className="wp-edu-chev" aria-hidden="true" />
-            </summary>
-            {renderStageBody(st, isCurrent)}
-          </details>;
-        })}
-      </div>
-      <div className="wp-edu-note">{isId ? "Catatan: uang pangkal sekali bayar dihitung di tahun pertama. Biaya lain mengikuti frekuensi pembayaran × durasi. Inflasi dan return adalah asumsi, sesuaikan." : "Note: one-time entrance fees are counted in the first year. Other costs follow the selected payment frequency × duration. Inflation and returns are assumptions; adjust as needed."}</div>
-      <a className="wp-edu-cta" href={getKonsultasiUrl()}>{isId ? "Diskusikan rencana keuanganmu" : "Discuss Your Plan"} →</a>
+                <table className="gri-table gri-edu-items">
+                  <thead><tr><th>Komponen</th><th className="num">Biaya (Rp)</th><th>Periode bayar</th><th className="num">Unit</th></tr></thead>
+                  <tbody>{l.items.map((it, i) => <tr key={i}>
+                    <td>{it.name}</td>
+                    <td className="num"><EduMoney label={`${it.name} ${l.short}`} value={it.amount} onChange={(v) => updateItem(l.key, i, { amount: v })} /></td>
+                    <td><select className="gri-edu-input" value={it.freq} onChange={(e) => updateItem(l.key, i, { freq: e.target.value })}>{EDU_FREQS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}</select></td>
+                    <td className="num">{p.items[i].units}</td>
+                  </tr>)}</tbody>
+                </table>
+              </div>}
+            </div>;
+          })}
+        </div>
+      </FormStep>
+      <FormStep n={3} title="Asumsi investasi" help="Imbal hasil tabungan/investasi pendidikan per tahun. Dipakai untuk menghitung target tabungan bulanan.">
+        <Slider label="Imbal hasil investasi per tahun" value={returnRate} onChange={setReturnRate} min={0} max={15} step={0.5} format={pctTxt} />
+      </FormStep>
     </>}
+    results={<div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 14, minWidth: 0 }}>
+      <div style={{ minWidth: 0 }}>
+        <h4 className="gri-table-title">Ringkasan hasil</h4>
+        <div className="gri-table-wrap"><table className="gri-table">
+          <thead><tr><th>Jenjang</th><th className="num">Biaya saat ini</th><th className="num">Dana harus siap*</th><th className="num">Target Tabungan/Bulan</th></tr></thead>
+          <tbody>
+            {plan.map((p) => <tr key={p.key}><td>{p.name}<small>masuk {p.entry}, {p.n > 0 ? `${p.n} tahun lagi` : "tahun ini"}</small></td><td className="num">{rp(p.now)}</td><td className="num">{rp(p.fut)}</td><td className="num">{p.n > 0 ? rp(p.monthly) : "Siapkan sekarang"}</td></tr>)}
+            {plan.length === 0 && <tr><td colSpan={4}>Pilih minimal satu jenjang.</td></tr>}
+          </tbody>
+          <tfoot><tr><td>TOTAL</td><td className="num">{rp(totNow)}</td><td className="num">{rp(totFut)}</td><td className="num">{rp(totMonthly)}</td></tr></tfoot>
+        </table></div>
+        <p className="gri-table-note">{summaryNote}</p>
+      </div>
+      <div style={{ minWidth: 0 }}>
+        <h4 className="gri-table-title">Rincian perhitungan</h4>
+        <div className="gri-table-wrap"><table className="gri-table">
+          <thead><tr><th>Komponen biaya</th><th className="num">Biaya x frekuensi</th><th className="num">Total saat ini</th><th className="num">Total saat masuk</th></tr></thead>
+          {plan.map((p) => <tbody key={p.key}>
+            <tr className="group"><td colSpan={4}><b>{p.name}</b><small>{groupSub(p)}</small></td></tr>
+            {p.items.filter((it) => it.now > 0).map((it, i) => <tr key={i}><td>{it.name}</td><td className="num">{rp(it.amount)} x {it.units}</td><td className="num">{rp(it.now)}</td><td className="num">{rp(it.fut)}</td></tr>)}
+            <tr className="subtotal"><td>Total biaya {p.short}</td><td /><td className="num">{rp(p.now)}</td><td className="num">{rp(p.fut)}</td></tr>
+          </tbody>)}
+        </table></div>
+        <p className="gri-table-note">{detailNote}</p>
+      </div>
+    </div>}
     onSave={() => onSaveResult({
-      id: "edu",
-      title: "Dana Pendidikan",
-      value: formatIDR(Math.round(totalEducationNeed)),
-      plan: {
-        type: "education",
-        targetAmount: totalEducationNeed,
-        monthlyAmount: nearestStage?.monthlySaving ?? 0,
-        timeframe: nearestStage?.monthsUntilStart ? nearestStage.monthsUntilStart / 12 : 0,
-        targetYear: nearestStage?.startYear ?? safeStartYear,
-        stages: educationPlans,
-      },
+      id: "edu", title: "Dana Pendidikan", value: formatIDR(Math.round(totFut)),
+      plan: { type: "education", targetAmount: totFut, monthlyAmount: totMonthly, timeframe: nearest ? nearest.n : 0, targetYear: nearest ? nearest.entry : currentYear, stages: plan.map((p) => ({ level: p.key, startYear: p.entry, duration: p.years, total: p.now, requiredAtStart: p.fut, monthlySaving: p.monthly })) },
     })}
     onNavigate={onNavigate}
     nextSteps={[
-      !nearestStage ? null : nearestStage.monthsUntilStart === 0
-        ? (isId ? <>{levelLabel(nearestStage.level)} dimulai tahun ini: siapkan <b>{rupiah(nearestStage.requiredAtStart)}</b> sebelum jenjang dimulai.</> : <>{levelLabel(nearestStage.level)} starts this year: have <b>{rupiah(nearestStage.requiredAtStart)}</b> ready before it begins.</>)
-        : (isId ? <>Sisihkan <b>{rupiah(nearestStage.monthlySaving)}/bulan</b> selama {nearestStage.monthsUntilStart} bulan di pos tabungan khusus pendidikan{childName.trim() ? " " + childName.trim() : ""}, terpisah dari dana darurat.</> : <>Set aside <b>{rupiah(nearestStage.monthlySaving)}/month</b> for {nearestStage.monthsUntilStart} months in a dedicated education fund{childName.trim() ? " for " + childName.trim() : ""}, separate from your emergency fund.</>),
-      levelOrder.indexOf(educationLevel) < levelOrder.length - 1 ? (isId ? `Klik "Tambahkan ${levelLabel(educationLevel)}", lalu isi jenjang berikutnya untuk melihat total kebutuhan sampai lulus.` : `Click "Add ${levelLabel(educationLevel)}", then fill in the next stage to see the total until graduation.`) : null,
-      isId ? "Cek ulang biaya ke sekolah/kampus tujuan setiap tahun dan perbarui angkanya di sini." : "Check fees with the target school each year and update the numbers here.",
+      totMonthly > 0 ? <>Sisihkan <b>{rp(totMonthly)}/bulan</b> di pos tabungan khusus pendidikan{childName.trim() ? " " + childName.trim() : ""}, terpisah dari dana darurat.</> : null,
+      "Cek ulang biaya ke sekolah/kampus tujuan setiap tahun dan perbarui angkanya di sini.",
     ]}
-    primaryResults={[{label:isId?"TOTAL BIAYA PENDIDIKAN":"TOTAL EDUCATION COST",value:rupiah(totalEducationNeed),sub:(isId?"Gabungan rencana pendidikan":"Combined education plans")+(childName.trim()?(isId?" untuk ":" for ")+childName.trim():"")},{label:isId?"TABUNGAN BULANAN":"MONTHLY SAVING",value:rupiah(Math.round(nearestStage?.monthlySaving ?? 0)),sub:isId?"Untuk simulasi jenjang aktif":"For the active education stage"}]}
-      calcId="edu"
+    primaryResults={[
+      { label: "TARGET TABUNGAN/BULAN", value: rp(totMonthly), sub: `Untuk ${plan.length} jenjang` + (childName.trim() ? ` · ${childName.trim()}` : "") },
+      { label: "DANA HARUS SIAP", value: rp(totFut), sub: `Biaya saat ini ${rp(totNow)}` },
+    ]}
+    reportOverride={eduReport}
+    calcId="edu"
     relatedId="edu"
   />;
 }
