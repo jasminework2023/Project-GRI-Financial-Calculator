@@ -226,6 +226,12 @@ const REPORT_TEMPLATES: Record<string, ReportTemplate> = {
     intro: "Berikut ini adalah perhitungan perencanaan rumah dan KPR sesuai data yang telah diisi.",
     bridge: "KPR adalah komitmen jangka panjang. Pastikan cicilan tetap terbayar dan rumah tetap menjadi milik keluarga, walau terjadi risiko pada pencari nafkah.",
   },
+  nikah: {
+    title: "Perencanaan Dana Pernikahan",
+    quote: "Hari pernikahan adalah awal perjalanan baru bersama pasangan. Supaya momen ini berjalan sesuai harapan tanpa meninggalkan beban utang, biayanya perlu direncanakan sejak sekarang.",
+    intro: "Berikut perhitungan perencanaan dana pernikahan sesuai data yang telah diisi.",
+    bridge: "Dana pernikahan disiapkan sedikit demi sedikit dari penghasilanmu. Pastikan rencana ini tetap berjalan walau terjadi risiko kesehatan atau kehilangan penghasilan, agar hari bahagia tetap terwujud sesuai rencana.",
+  },
   "zakat-waqf": {
     title: "Perencanaan Wakaf",
     quote: "Zakat membersihkan harta, dan wakaf menjadikannya amal yang terus bermanfaat. Dengan perhitungan yang jelas, kewajiban dan niat berbagi bisa dijalankan dengan tenang.",
