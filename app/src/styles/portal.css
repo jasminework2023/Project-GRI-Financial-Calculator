@@ -129,3 +129,13 @@ html.dark .gri-table tr.group b { color: #4FB8E0; }
 .gri-edu-level-actions { display: flex; justify-content: flex-end; margin: -2px 0 8px; }
 .gri-edu-remove { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--wpm-line2); background: transparent; color: #C2410C; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
 .gri-edu-remove:hover { background: rgba(194,65,12,.06); }
+/* Financial Check-Up: sub-judul bagian rincian & label status */
+.gri-table-sub { margin: 14px 0 6px; font-size: 13px; font-weight: 800; color: #0C7BA8; }
+html.dark .gri-table-sub { color: #4FB8E0; }
+.gri-status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.gri-status.ok { background: rgba(63,207,149,.18); color: #0B6B45; }
+.gri-status.warn { background: rgba(227,190,60,.22); color: #7A5A00; }
+html.dark .gri-status.ok { color: #6EE7B7; }
+html.dark .gri-status.warn { color: #F5D76E; }
+.gri-table td.gri-win { color: #16965F; font-weight: 800; }
+.gri-table .gri-row-sub { display: block; color: rgb(var(--c-muted)); font-weight: 400; font-size: 11px; }

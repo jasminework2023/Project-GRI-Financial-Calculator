@@ -29,7 +29,7 @@ export interface ReportData {
  * Bentuk lebar: cells (sesuai summary.head). kind "group" = judul kelompok selebar tabel,
  * "subtotal"/"total" = baris jumlah (tebal).
  */
-export interface SummaryRow { label: string; value?: string; cells?: string[]; strong?: boolean; kind?: "group" | "subtotal" | "total"; sub?: string }
+export interface SummaryRow { label: string; value?: string; cells?: string[]; strong?: boolean; kind?: "group" | "subtotal" | "total"; sub?: string; win?: number[] }
 export interface ReportLead { name: string; whatsapp: string; email: string }
 
 /**
@@ -224,15 +224,69 @@ interface ReportTemplate { title: string; quote: string; intro: string; bridge: 
 const REPORT_TEMPLATES: Record<string, ReportTemplate> = {
   edu: {
     title: "Perencanaan Dana Pendidikan Anak",
-    quote: "Pendidikan adalah aset paling berharga yang bisa kita wariskan untuk anak. Dana pendidikan perlu direncanakan dengan matang sehingga impian anak terwujud.",
-    intro: "Berikut ini adalah perhitungan perencanaan dana pendidikan sesuai data yang telah diisi.",
-    bridge: "Dana pendidikan adalah perencanaan keuangan jangka panjang. Pastikan tujuan finansial ini terlindungi agar sekolah anak aman sesuai rencana, walau terjadi risiko pada orang tua sebagai pencari nafkah.",
+    quote: "Pendidikan adalah bekal terbaik yang bisa kita berikan untuk anak. Karena biayanya naik setiap tahun, dana pendidikan perlu direncanakan dengan matang agar impian anak bisa terwujud.",
+    intro: "Berikut perhitungan perencanaan dana pendidikan sesuai data yang telah diisi.",
+    bridge: "Dana pendidikan adalah perencanaan keuangan jangka panjang. Pastikan tujuan finansial ini terlindungi agar sekolah anak tetap aman sesuai rencana, walau terjadi risiko pada orang tua sebagai pencari nafkah.",
   },
   rumah: {
-    title: "Perencanaan Rumah & KPR",
-    quote: "Rumah adalah tempat keluarga bertumbuh. Dengan perhitungan yang matang, cicilan KPR bisa dijalani dengan tenang tanpa mengganggu tujuan keuangan lainnya.",
-    intro: "Berikut ini adalah perhitungan perencanaan rumah dan KPR sesuai data yang telah diisi.",
+    title: "Perencanaan Rumah dan KPR",
+    quote: "Punya rumah sendiri adalah impian banyak keluarga. Agar cicilan terasa ringan dan tidak mengganggu kebutuhan lain, perhitungannya perlu disiapkan sejak awal.",
+    intro: "Berikut perhitungan perencanaan rumah dan KPR sesuai data yang telah diisi.",
     bridge: "KPR adalah komitmen jangka panjang. Pastikan cicilan tetap terbayar dan rumah tetap menjadi milik keluarga, walau terjadi risiko pada pencari nafkah.",
+  },
+  checkup: {
+    title: "Hasil Check-Up Keuanganmu",
+    quote: "Seperti kesehatan, kondisi keuangan juga perlu diperiksa secara rutin. Dengan mengetahui posisi saat ini, kamu bisa menentukan langkah yang tepat untuk ke depannya.",
+    intro: "Berikut hasil check-up keuanganmu sesuai data yang telah diisi.",
+    bridge: "Keuangan yang sehat perlu dijaga dari risiko yang tidak terduga. Pastikan penghasilan dan aset keluarga terlindungi, agar rencana yang sudah disusun tetap berjalan.",
+  },
+  pension: {
+    title: "Perencanaan Dana Pensiun",
+    quote: "Masa pensiun yang nyaman tidak datang begitu saja. Semakin awal dipersiapkan, semakin ringan langkahnya dan semakin tenang menjalani hari tua.",
+    intro: "Berikut perhitungan perencanaan dana pensiun sesuai data yang telah diisi.",
+    bridge: "Dana pensiun dibangun bertahun-tahun dan butuh konsistensi. Pastikan rencana ini tetap berjalan, walau terjadi risiko kesehatan atau kehilangan penghasilan di tengah jalan.",
+  },
+  haji: {
+    title: "Perencanaan Ibadah Haji",
+    quote: "Menunaikan ibadah haji adalah impian setiap muslim. Dengan perencanaan yang baik, niat ini bisa terwujud tanpa membebani keuangan keluarga.",
+    intro: "Berikut perhitungan perencanaan biaya haji sesuai data yang telah diisi.",
+    bridge: "Masa tunggu dan masa menabung untuk haji cukup panjang. Pastikan dana ibadah ini tetap tersedia, walau terjadi risiko di tengah perjalanan.",
+  },
+  warisan: {
+    title: "Perencanaan Warisan Keluarga",
+    quote: "Warisan yang direncanakan dengan baik memberi ketenangan bagi keluarga. Selain pembagiannya jelas, keluarga juga terhindar dari beban di kemudian hari.",
+    intro: "Berikut perhitungan perencanaan warisan sesuai data yang telah diisi.",
+    bridge: "Saat waktunya tiba, keluarga membutuhkan dana yang siap digunakan. Pastikan warisan dapat diterima dengan adil tanpa harus menjual aset secara terburu-buru.",
+  },
+  invest: {
+    title: "Perencanaan Investasi",
+    quote: "Menabung saja sering kali kalah cepat dengan inflasi. Investasi yang terencana membantu dana kamu bertumbuh sesuai tujuan yang ingin dicapai.",
+    intro: "Berikut perhitungan perencanaan investasi sesuai data yang telah diisi.",
+    bridge: "Investasi butuh waktu untuk bertumbuh. Pastikan rencana ini tidak terhenti karena risiko kesehatan atau kehilangan penghasilan, sehingga target tetap tercapai.",
+  },
+  insurance: {
+    title: "Perencanaan Kebutuhan Proteksi",
+    quote: "Risiko bisa datang kapan saja dan tidak bisa kita prediksi. Mengetahui kebutuhan proteksi sejak awal membantu keluarga tetap terjaga dalam kondisi apa pun.",
+    intro: "Berikut perhitungan kebutuhan proteksi sesuai data yang telah diisi.",
+    bridge: "Angka di atas adalah perlindungan yang dibutuhkan keluargamu. Yuk, konsultasikan pilihan proteksi yang sesuai dengan kebutuhan dan kemampuan.",
+  },
+  "debt-payoff": {
+    title: "Perencanaan Manajemen Utang",
+    quote: "Utang yang terkelola dengan baik membuat keuangan lebih sehat dan pikiran lebih tenang. Dengan strategi yang tepat, pelunasan bisa dilakukan secara bertahap dan terarah.",
+    intro: "Berikut strategi pelunasan utang sesuai data yang telah diisi.",
+    bridge: "Sisa utang dapat menjadi beban bagi keluarga jika terjadi risiko. Pastikan utang tetap terlunasi tanpa membebani orang-orang tercinta.",
+  },
+  "zakat-income": {
+    title: "Perhitungan Zakat Penghasilan",
+    quote: "Zakat membersihkan harta, dan wakaf menjadikannya amal yang terus bermanfaat. Dengan perhitungan yang jelas, kewajiban dan niat berbagi bisa dijalankan dengan tenang.",
+    intro: "Berikut perhitungan zakat penghasilan sesuai data yang telah diisi.",
+    bridge: "Wakaf adalah amal yang manfaatnya terus berjalan. Rencanakan agar niat baik ini tetap terlaksana melalui solusi wakaf dan proteksi syariah.",
+  },
+  "zakat-maal": {
+    title: "Perhitungan Zakat Maal",
+    quote: "Zakat membersihkan harta, dan wakaf menjadikannya amal yang terus bermanfaat. Dengan perhitungan yang jelas, kewajiban dan niat berbagi bisa dijalankan dengan tenang.",
+    intro: "Berikut perhitungan zakat maal sesuai data yang telah diisi.",
+    bridge: "Wakaf adalah amal yang manfaatnya terus berjalan. Rencanakan agar niat baik ini tetap terlaksana melalui solusi wakaf dan proteksi syariah.",
   },
   nikah: {
     title: "Perencanaan Dana Pernikahan",
@@ -325,7 +379,7 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
 
   const paragraph = (value: string, size = 9.5, color: readonly [number, number, number] = C.ink, style: "normal" | "bold" | "italic" = "normal", width = contentW, x = M) => {
     doc.setFont("helvetica", style); doc.setFontSize(size); doc.setTextColor(...color);
-    const lines = doc.splitTextToSize(pdfText(value), width);
+    const lines = String(value).split("\n").flatMap((part) => doc.splitTextToSize(pdfText(part), width));
     lines.forEach((line: string) => { ensure(lineH(size) + 1); doc.text(line, x, y); y += lineH(size) + 0.6; });
     y += 1.6;
   };
@@ -403,8 +457,8 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
     const wsum = weights.reduce((a, b) => a + b, 0);
     const widths = weights.map((w) => (w / wsum) * contentW);
     const xs = widths.map((_, i) => M + widths.slice(0, i).reduce((a, b) => a + b, 0));
-    const size = cols >= 5 ? 8.4 : 9.4;
-    const pad = 3;
+    const size = cols >= 6 ? 7.8 : cols >= 5 ? 8.4 : 9.4;
+    const pad = cols >= 6 ? 2.2 : 3;
     const vpad = 2.6;
     const drawHead = () => {
       doc.setFont("helvetica", "bold"); doc.setFontSize(size - 0.6); doc.setTextColor(...C.mintInk);
@@ -444,7 +498,8 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
       if (row.strong) { doc.setFillColor(...C.soft); doc.rect(M, y, contentW, h, "F"); doc.setFillColor(...C.teal); doc.rect(M, y, 1, h, "F"); }
       else if (!bold && zebra++ % 2 === 1) { doc.setFillColor(250, 251, 252); doc.rect(M, y, contentW, h, "F"); }
       wrapped.forEach((l, i) => {
-        if (row.strong && i > 0) doc.setTextColor(...C.teal); else if (i === 0 && !bold) doc.setTextColor(...C.ink2); else doc.setTextColor(...C.ink);
+        if (row.win?.includes(i)) { doc.setFont("helvetica", "bold"); doc.setTextColor(...C.win); }
+        else { doc.setFont("helvetica", bold ? "bold" : "normal"); if (row.strong && i > 0) doc.setTextColor(...C.teal); else if (i === 0 && !bold) doc.setTextColor(...C.ink2); else doc.setTextColor(...C.ink); }
         doc.text(l, i > 0 ? xs[i] + widths[i] - pad : xs[i] + pad, y + vpad + lineH(fs) * 0.85, i > 0 ? { align: "right" } : undefined);
       });
       y += h;
