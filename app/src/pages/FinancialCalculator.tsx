@@ -2343,14 +2343,14 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
               </div>)}
             </div>}
           </section>}
-          {nextSteps.filter(Boolean).length > 0 && <section className="wp-calc-next" aria-label={copy.next}>
-            <h4>{copy.next}</h4>
-            <ol>{nextSteps.filter(Boolean).map((step, index) => <li key={index}><i>{index + 1}</i><span>{step}</span></li>)}</ol>
-          </section>}
           {first && <button type="button" className="gri-report-btn" onClick={() => setReportOpen(true)}>
             <Download size={17} />
             <span><b>{isId ? "Unduh Laporan PDF" : "Download PDF Report"}</b><small>{isId ? "Ringkasan hitungan + langkah berikutnya" : "Calculation summary + next steps"}</small></span>
           </button>}
+          {nextSteps.filter(Boolean).length > 0 && <section className="wp-calc-next" aria-label={copy.next}>
+            <h4>{copy.next}</h4>
+            <ol>{nextSteps.filter(Boolean).map((step, index) => <li key={index}><i>{index + 1}</i><span>{step}</span></li>)}</ol>
+          </section>}
           <div className="wp-calc-actions">
             <Button variant="secondary" size="sm" onClick={save} icon={saved ? <Check size={14} /> : <Plus size={14} />}>
               {saved ? copy.saved : copy.save}
@@ -2367,6 +2367,7 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
       <LeadReportModal open={reportOpen} onClose={() => setReportOpen(false)} getReport={getReport} />
       {first && <div className="wp-calc-mobile-bar">
         <div className="min-w-0"><span>{resultLabel(first.label)}</span><b>{first.value}</b></div>
+        <button type="button" className="gri-mobile-pdf" onClick={() => setReportOpen(true)}><Download size={14} /> PDF</button>
         <button type="button" onClick={scrollToResults}>{copy.seeResult}</button>
       </div>}
 
