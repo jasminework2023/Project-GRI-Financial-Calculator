@@ -170,174 +170,225 @@ function CalculatorBody({ id, onSaveResult, onNavigate }) {
 }
 
 // ============================================================
-// 1. FINANCIAL CHECKUP
+// 1. FINANCIAL CHECK-UP (laporan keuangan pribadi, versi umum)
 // ============================================================
+// Alur mengikuti format laporan keuangan pribadi: Data diri, pemasukan tahunan, pengeluaran
+// tahunan per pos, dana darurat, lalu kebutuhan asuransi jiwa. Patokan pos pengeluaran memakai
+// rasio umum perencana keuangan (persentase dari total pemasukan tahunan).
+const CHECKUP_POS = [
+  { key: "social", label: "Pos Sosial & Donasi", short: "Sosial & donasi", rule: "Disarankan", pct: 5 },
+  { key: "debtProd", label: "Cicilan Utang Produktif", short: "Cicilan utang produktif", rule: "Maksimal", pct: 20, sub: true },
+  { key: "debtCons", label: "Cicilan Utang Konsumtif", short: "Cicilan utang konsumtif", rule: "Maksimal", pct: 10, sub: true },
+  { key: "insurance", label: "Pos Premi Asuransi", short: "Premi asuransi", rule: "Minimal", pct: 10 },
+  { key: "saving", label: "Pos Tabungan & Investasi", short: "Tabungan & investasi", rule: "Minimal", pct: 10 },
+  { key: "living", label: "Pos Biaya Hidup", short: "Biaya hidup", rule: "Maksimal", pct: 45 },
+];
+const CHECKUP_POS_HELP = {
+  social: "Donasi, sumbangan, bantuan untuk keluarga, dan kegiatan sosial lainnya dalam setahun.",
+  debtProd: "Cicilan utang yang menghasilkan atau menambah nilai aset, mis. KPR, kredit usaha, atau kredit pendidikan.",
+  debtCons: "Cicilan utang untuk konsumsi, mis. kartu kredit, paylater, kredit kendaraan pribadi, dan kredit tanpa agunan.",
+  insurance: "Total premi asuransi jiwa, kesehatan, dan penyakit kritis dalam setahun.",
+  saving: "Uang yang disisihkan untuk tujuan masa depan: tabungan, deposito, reksa dana, saham, emas, dan dana pensiun.",
+  living: "Kebutuhan rumah tangga sehari-hari: makan, transportasi, listrik, pendidikan, hiburan, dan belanja lainnya.",
+};
+const CHECKUP_DEBTS = [
+  { key: "kpr", label: "Sisa utang KPR" },
+  { key: "vehicle", label: "Sisa utang kendaraan" },
+  { key: "business", label: "Sisa kredit usaha" },
+  { key: "card", label: "Sisa tagihan kartu kredit" },
+  { key: "other", label: "Sisa utang lainnya" },
+];
+
 function CheckupCalc({ onSaveResult, onNavigate }) {
-  const { totalIncome, totalExpense, assets, isRealData, month } = useFinanceData();
-  const [language, setLanguage] = React.useState(getAppLanguage());
-  // Mulai kosong: customer menambahkan pinjamannya sendiri. Dulu ada contoh
-  // KPR Rp5,5 jt + kendaraan Rp1,5 jt yang ikut dihitung ke skor.
-  const [loans, setLoans] = React.useState([]);
-  const [readiness, setReadiness] = React.useState(65);
-  const [protectionScore, setProtectionScore] = React.useState(0);
-  const [hasProtectionScore, setHasProtectionScore] = React.useState(false);
-  const [showGradeInfo, setShowGradeInfo] = React.useState(false);
-  const isId = language === "id";
-  const finite = (v) => Number.isFinite(Number(v)) ? Number(v) : 0;
-  const money = (v) => new Intl.NumberFormat(isId ? "id-ID" : "en-US", { maximumFractionDigits: 0 }).format(finite(v));
-  const decimal = (v) => new Intl.NumberFormat(isId ? "id-ID" : "en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(finite(v));
-  const percent = (v) => decimal(v) + "%";
+  const [personName, setPersonName] = React.useState("");
+  const [gender, setGender] = React.useState("");
+  const [personAge, setPersonAge] = React.useState("");
+  const [incomeFixed, setIncomeFixed] = React.useState(180000000);
+  const [incomeVar, setIncomeVar] = React.useState(20000000);
+  const [pos, setPos] = React.useState({ social: 5000000, debtProd: 0, debtCons: 24000000, insurance: 6000000, saving: 12000000, living: 110000000 });
+  const [emergency, setEmergency] = React.useState(15000000);
+  const [debts, setDebts] = React.useState({ kpr: 0, vehicle: 30000000, business: 0, card: 5000000, other: 0 });
+  const [years, setYears] = React.useState(10);
+  const [ret, setRet] = React.useState(6);
+  const [infl, setInfl] = React.useState(4);
+  const [finalCost, setFinalCost] = React.useState(50000000);
+  const [existingCover, setExistingCover] = React.useState(100000000);
 
-  React.useEffect(() => {
-    const updateLanguage = () => setLanguage(getAppLanguage());
-    window.addEventListener("wealthplanner:language-changed", updateLanguage);
-    return () => window.removeEventListener("wealthplanner:language-changed", updateLanguage);
-  }, []);
-  React.useEffect(() => {
-    try {
-      const stored = JSON.parse(window.localStorage.getItem("wp-calc-insurance") || "null");
-      const valid = stored && Number.isFinite(Number(stored.protectionScore));
-      setProtectionScore(valid ? Math.min(20, Math.max(0, Number(stored.protectionScore))) : 0);
-      setHasProtectionScore(!!valid);
-    } catch { setProtectionScore(0); setHasProtectionScore(false); }
-  }, []);
-
-  // Angka akun (sumber asli) + nilai simulasi "bagaimana kalau" yang bisa diubah customer.
-  // Simulasi hanya ada di halaman ini; data di akun/Sheet tidak berubah.
-  const accountIncome = Math.max(0, finite(isRealData ? totalIncome : 0));
-  const accountExpenses = Math.max(0, finite(isRealData ? totalExpense : 0));
-  const accountCash = isRealData ? (assets?.liquidAssets || []).reduce((s, x) => s + Math.max(0, finite(x?.value)), 0) : 0;
-  const [simIncome, setSimIncome] = React.useState(null);
-  const [simExpenses, setSimExpenses] = React.useState(null);
-  const [simCash, setSimCash] = React.useState(null);
-  const income = Math.max(0, finite(simIncome ?? accountIncome));
-  const expenses = Math.max(0, finite(simExpenses ?? accountExpenses));
-  const cash = Math.max(0, finite(simCash ?? accountCash));
-  const isSimulation = income !== accountIncome || expenses !== accountExpenses || cash !== accountCash;
-  const resetSimulation = () => { setSimIncome(null); setSimExpenses(null); setSimCash(null); };
-  // Tanpa pemasukan/pengeluaran, skor tidak bermakna: tampilkan keadaan kosong.
-  const hasBaseline = income > 0 || expenses > 0;
-  const investments = isRealData ? (assets?.investmentAssets || []).reduce((s, x) => s + Math.max(0, finite(x?.value)), 0) : 0;
-  const safeLoans = loans.map((l) => ({ ...l, payment: Math.max(0, finite(l.payment)), years: Math.min(50, Math.max(0, finite(l.years))), principal: Math.max(0, finite(l.principal)) }));
-  const totalPayments = safeLoans.reduce((s, l) => s + l.payment, 0);
-  const debtOutstanding = safeLoans.reduce((s, l) => s + l.principal, 0);
-  // Rumus skor (tidak diubah), dibungkus agar bisa dihitung untuk angka akun dan angka simulasi.
-  const scoreFor = (income, expenses, cash) => {
-    const dsr = income > 0 ? totalPayments / income * 100 : totalPayments > 0 ? 100 : 0;
-    const emergencyMonths = expenses > 0 ? cash / expenses : 0;
-    const savingRate = income > 0 ? Math.max(0, (income - expenses) / income * 100) : 0;
-    const emergencyPoints = Math.round(Math.min(1, emergencyMonths / 6) * 20);
-    const dsrPoints = Math.round(dsr <= 20 ? 20 : dsr <= 30 ? 20 - (dsr - 20) * .6 : dsr <= 40 ? 14 - (dsr - 30) * .6 : dsr < 50 ? 8 - (dsr - 40) * .8 : 0);
-    const savingPoints = Math.round(Math.min(1, savingRate / 25) * 20);
-    const insurancePoints = Math.round(protectionScore);
-    const readinessPoints = Math.round(Math.min(100, Math.max(0, finite(readiness))) / 100 * 20);
-    const score = [emergencyPoints, dsrPoints, savingPoints, insurancePoints, readinessPoints].reduce((s, v) => s + Math.min(20, Math.max(0, finite(v))), 0);
-    return { dsr, emergencyMonths, savingRate, emergencyPoints, dsrPoints, savingPoints, insurancePoints, readinessPoints, score };
+  const rp = (v) => (v < 0 ? "-Rp " : "Rp ") + formatIDR(Math.round(Math.abs(Number.isFinite(v) ? v : 0)));
+  const pctId = (n) => `${Number(n).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
+  const pctFmt = (n) => `${Number(n).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
+  const income = incomeFixed + incomeVar;
+  const share = (v) => (income > 0 ? (v / income) * 100 : 0);
+  const debtPay = pos.debtProd + pos.debtCons;
+  const totalOut = CHECKUP_POS.reduce((s, p) => s + pos[p.key], 0);
+  const surplus = income - totalOut;
+  const idealOf = (p) => income * p.pct / 100;
+  const idealTotal = CHECKUP_POS.reduce((s, p) => s + idealOf(p), 0);
+  const posStatus = (rule, actual, ideal) => {
+    if (income <= 0) return "-";
+    if (rule === "Maksimal") return actual <= ideal + 0.5 ? "Ideal" : "Terlalu besar";
+    if (rule === "Minimal") return actual + 0.5 >= ideal ? "Ideal" : "Masih kurang";
+    return actual + 0.5 >= ideal ? "Ideal" : "Bisa ditambah";
   };
-  const { dsr, emergencyMonths, savingRate, emergencyPoints, dsrPoints, savingPoints, insurancePoints, readinessPoints, score } = scoreFor(income, expenses, cash);
-  const accountScore = (accountIncome > 0 || accountExpenses > 0) ? scoreFor(accountIncome, accountExpenses, accountCash).score : null;
-  const grade = score >= 85 ? "A" : score >= 70 ? "B" : score >= 55 ? "C" : score >= 40 ? "D" : "E";
-  const gradeName = (isId ? { A: "Sangat Sehat", B: "Baik", C: "Sehat", D: "Waspada", E: "Kritis" } : { A: "Excellent", B: "Good", C: "Healthy", D: "Needs attention", E: "Critical" })[grade];
-  const nextThreshold = score < 70 ? 70 : score < 85 ? 85 : null;
-  const pointsToNext = nextThreshold === null ? 0 : nextThreshold - score;
-  const dsrStatus = dsr <= 30 ? (isId ? "Sehat" : "Healthy") : dsr <= 40 ? (isId ? "Waspada" : "Caution") : (isId ? "Tinggi" : "High");
+  const debtPct = share(debtPay);
+
+  // Dana darurat: 3 sampai 6 kali pengeluaran bulanan (tanpa pos tabungan & investasi).
+  const monthlyExp = Math.max(0, totalOut - pos.saving) / 12;
+  const efMin = monthlyExp * 3, efMax = monthlyExp * 6;
+  const efMonths = monthlyExp > 0 ? emergency / monthlyExp : 0;
+  const efStatus = emergency <= 0 ? "Belum tersedia" : emergency < efMin ? "Belum ideal" : emergency <= efMax ? "Ideal" : "Lebih dari cukup";
+  const monthsTxt = (m) => `${m.toLocaleString("id-ID", { maximumFractionDigits: 1 })} bulan`;
+
+  // Asuransi jiwa: nilai sekarang penghasilan tetap yang perlu digantikan selama masa perlindungan
+  // (naik sesuai inflasi, didiskonto dengan harapan imbal hasil investasi), ditambah utang dan biaya akhir.
+  const totalDebt = CHECKUP_DEBTS.reduce((s, d) => s + debts[d.key], 0);
+  const n = Math.max(0, Math.round(years));
+  const r = ret / 100, g = infl / 100;
+  const incomeNeed = n <= 0 || incomeFixed <= 0 ? 0 : Math.abs(r - g) < 1e-9 ? incomeFixed * n : incomeFixed * (1 - Math.pow((1 + g) / (1 + r), n)) / ((r - g) / (1 + r));
+  const coverNeed = incomeNeed + totalDebt + finalCost;
+  const coverGap = Math.max(0, coverNeed - existingCover);
 
   React.useEffect(() => {
-    try { window.localStorage.setItem("wp-calc-checkup", JSON.stringify({ debtOutstanding })); } catch { /* storage unavailable */ }
-  }, [debtOutstanding]);
+    try { window.localStorage.setItem("wp-calc-checkup", JSON.stringify({ debtOutstanding: totalDebt })); } catch { /* storage unavailable */ }
+  }, [totalDebt]);
 
-  const updateLoan = (id, key, value) => setLoans((prev) => prev.map((l) => l.id === id ? { ...l, [key]: value } : l));
-  const addLoan = () => setLoans((prev) => prev.length >= 10 ? prev : [...prev, { id: "loan-" + Date.now() + "-" + prev.length, name: "", payment: 0, years: 0, principal: 0 }]);
-  const inputStyle = { width: "100%", minWidth: 0, boxSizing: "border-box", padding: "10px", border: "1px solid rgb(var(--c-border))", borderRadius: 10, background: "rgb(var(--c-surface))", color: "rgb(var(--c-charcoal))", fontSize: 13 };
-  const labelStyle = { display: "block", fontSize: 11, fontWeight: 600, color: "rgb(var(--c-muted))", marginBottom: 5 };
-  const chipStyle = { border: "1px solid rgb(var(--c-border))", background: "rgb(var(--c-surface))", color: "rgb(var(--c-charcoal))", borderRadius: 999, padding: "5px 10px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
-  const rows = [
-    { key: "emergency", label: isId ? "Dana darurat" : "Emergency fund", value: decimal(emergencyMonths) + (isId ? " bulan" : " months"), points: emergencyPoints, hint: isId ? "Target 6 bulan pengeluaran" : "Target: 6 months of expenses" },
-    { key: "dsr", label: isId ? "Rasio cicilan (DSR)" : "Debt service ratio (DSR)", value: percent(dsr), points: dsrPoints, hint: isId ? "Idealnya maksimal 30% penghasilan" : "Ideally no more than 30% of income" },
-    { key: "saving", label: isId ? "Tingkat menabung" : "Savings rate", value: percent(savingRate), points: savingPoints, hint: isId ? "Target 25% atau lebih" : "Target: 25% or higher" },
-    { key: "insurance", label: isId ? "Proteksi asuransi" : "Insurance protection", value: insurancePoints + "/20", points: insurancePoints, hint: hasProtectionScore ? (isId ? "Berdasarkan skor proteksi tersimpan" : "Based on saved protection score") : (isId ? "Belum dihitung di kalkulator Proteksi" : "Not yet calculated in Protection calculator") },
-    { key: "readiness", label: isId ? "Kesiapan finansial" : "Financial readiness", value: Math.round(readiness) + "%", points: readinessPoints, hint: isId ? "Penilaian kesiapan finansialmu" : "Your self-assessed financial readiness" },
+  const ratio = (label, actual, rule, pct) => ({ label, cells: [label, pctId(actual), `${rule === "Maksimal" ? "Maks." : "Min."} ${pctId(pct)}`, posStatus(rule, actual, pct)] });
+  const summaryRows = [
+    { label: "Total pemasukan per tahun", cells: ["Total pemasukan per tahun", rp(income), "-", "-"] },
+    { label: "Total pengeluaran per tahun", cells: ["Total pengeluaran per tahun", rp(totalOut), rp(idealTotal), totalOut <= income ? "Ideal" : "Melebihi pemasukan"] },
+    { label: "Surplus (defisit) per tahun", cells: ["Surplus (defisit) per tahun", rp(surplus), "Min. Rp 0", surplus >= 0 ? "Ideal" : "Defisit"] },
+    ratio("Rasio tabungan & investasi", share(pos.saving), "Minimal", 10),
+    ratio("Rasio cicilan utang", debtPct, "Maksimal", 30),
+    ratio("Rasio premi asuransi", share(pos.insurance), "Minimal", 10),
+    ratio("Rasio biaya hidup", share(pos.living), "Maksimal", 45),
+    { label: "Dana darurat", cells: ["Dana darurat", `${rp(emergency)}\n${monthsTxt(efMonths)}`, "3 - 6 bulan", efStatus] },
+    { label: "Uang pertanggungan asuransi jiwa", cells: ["Uang pertanggungan asuransi jiwa", rp(existingCover), rp(coverNeed), coverGap > 0 ? `Kurang ${rp(coverGap)}` : "Ideal"] },
   ];
+  const summaryHead = ["Indikator", "Kondisimu", "Ideal", "Status"];
+  const summaryWeights = [34, 22, 20, 24];
 
-  // Saran langkah berikutnya: 2 komponen dengan poin terendah (di bawah 20), angka dari target yang sama dengan rincian skor.
-  const checkupNext = !hasBaseline ? [] : (() => {
-    const tips = [];
-    rows.map((row) => row).sort((a, b) => a.points - b.points).slice(0, 2).forEach((row) => {
-      if (row.points >= 20) return;
-      if (row.key === "emergency") tips.push(isId ? <>Tambah dana darurat <b>Rp {money(Math.max(0, 6 * expenses - cash))}</b> lagi supaya cukup untuk 6 bulan pengeluaran.</> : <>Add <b>Rp {money(Math.max(0, 6 * expenses - cash))}</b> to your emergency fund to cover 6 months of expenses.</>);
-      if (row.key === "dsr") tips.push(isId ? <>Jaga total cicilan di bawah <b>Rp {money(income * .3)}/bulan</b> (30% penghasilan). Sekarang Rp {money(totalPayments)}.</> : <>Keep total installments under <b>Rp {money(income * .3)}/month</b> (30% of income). Now Rp {money(totalPayments)}.</>);
-      if (row.key === "saving") tips.push(isId ? <>Supaya bisa menabung 25%, jaga pengeluaran maksimal <b>Rp {money(income * .75)}/bulan</b>. Sekarang Rp {money(expenses)}.</> : <>To save 25%, keep spending at most <b>Rp {money(income * .75)}/month</b>. Now Rp {money(expenses)}.</>);
-      if (row.key === "insurance") tips.push(hasProtectionScore ? (isId ? "Cek kekurangan uang pertanggungan di kalkulator Asuransi." : "Check your coverage gap in the Insurance calculator.") : (isId ? "Hitung skor proteksimu di kalkulator Asuransi; hasilnya otomatis masuk ke skor ini." : "Calculate your protection score in the Insurance calculator; it feeds into this score automatically."));
-      if (row.key === "readiness") tips.push(isId ? "Buat target dengan nominal dan tanggal di menu Target untuk menaikkan kesiapan." : "Create goals with an amount and date in Goals to raise your readiness.");
-    });
-    if (!tips.length) tips.push(isId ? "Semua komponen sudah penuh. Pertahankan dan cek ulang tiap bulan." : "Every component is full. Keep it up and check again each month.");
-    return tips;
-  })();
+  const detailHead = ["Keterangan", "Kondisimu", "Ideal"];
+  const withPct = (v) => `${rp(v)}\n${pctId(share(v))} pemasukan`;
+  const idealPos = (i, rule, pct) => `${rule} ${pctId(pct)}\n${rp(idealOf(CHECKUP_POS[i]))}`;
+  const detailRows = [
+    { kind: "group", label: "A. Catatan arus kas (tahunan)" },
+    { label: "Pemasukan tetap", cells: ["Pemasukan tetap", rp(incomeFixed), "-"] },
+    { label: "Pemasukan tidak tetap", cells: ["Pemasukan tidak tetap", rp(incomeVar), "-"] },
+    { kind: "subtotal", label: "Total pemasukan", cells: ["Total pemasukan", rp(income), "-"] },
+    { label: "1. Pos sosial & donasi", cells: ["1. Pos sosial & donasi", withPct(pos.social), idealPos(0, "Disarankan", 5)] },
+    { label: "2. Pos cicilan utang", cells: ["2. Pos cicilan utang\n    a. produktif " + rp(pos.debtProd) + "\n    b. konsumtif " + rp(pos.debtCons), withPct(debtPay), `Maks. ${pctId(30)}\n${rp(income * 0.3)}`] },
+    { label: "3. Pos premi asuransi", cells: ["3. Pos premi asuransi", withPct(pos.insurance), idealPos(3, "Min.", 10)] },
+    { label: "4. Pos tabungan & investasi", cells: ["4. Pos tabungan & investasi", withPct(pos.saving), idealPos(4, "Min.", 10)] },
+    { label: "5. Pos biaya hidup", cells: ["5. Pos biaya hidup", withPct(pos.living), idealPos(5, "Maks.", 45)] },
+    { kind: "subtotal", label: "Total pengeluaran", cells: ["Total pengeluaran", withPct(totalOut), rp(idealTotal)] },
+    { kind: "subtotal", label: "Surplus (defisit)", cells: ["Surplus (defisit)", rp(surplus), "Min. Rp 0"] },
+    { kind: "group", label: "B. Dana darurat" },
+    { label: "Pengeluaran per bulan", cells: ["Pengeluaran per bulan\n(tanpa tabungan & investasi)", rp(monthlyExp), "-"] },
+    { kind: "subtotal", label: "Dana darurat", cells: ["Dana darurat", `${rp(emergency)}\n${monthsTxt(efMonths)}`, `${rp(efMin)} -\n${rp(efMax)}\n(3 - 6 bulan)`] },
+    { kind: "group", label: "C. Rencana perlindungan asuransi jiwa" },
+    { label: "Pengganti penghasilan", cells: [`Pengganti penghasilan\n${n} tahun, inflasi ${pctId(infl)}, imbal hasil ${pctId(ret)}`, "-", rp(incomeNeed)] },
+    { label: "Pelunasan utang", cells: ["Pelunasan utang" + (CHECKUP_DEBTS.some((d) => debts[d.key] > 0) ? "\n" + CHECKUP_DEBTS.filter((d) => debts[d.key] > 0).map((d) => `${d.label.replace("Sisa ", "")} ${rp(debts[d.key])}`).join("\n") : ""), "-", rp(totalDebt)] },
+    { label: "Biaya akhir", cells: ["Biaya akhir (rumah sakit & pemakaman)", "-", rp(finalCost)] },
+    { kind: "subtotal", label: "Uang pertanggungan asuransi jiwa", cells: ["Uang pertanggungan asuransi jiwa", rp(existingCover), rp(coverNeed)] },
+    { kind: "total", label: "Kekurangan uang pertanggungan", cells: ["Kekurangan uang pertanggungan", rp(coverGap), ""] },
+  ];
+  const detailNote = "Ideal = patokan umum perencanaan keuangan dari total pemasukan tahunan. Dana darurat ideal 3 sampai 6 kali pengeluaran bulanan, disimpan di instrumen yang mudah dicairkan. Uang pertanggungan asuransi jiwa = pengganti penghasilan + pelunasan utang + biaya akhir.";
 
-  return <CalcLayout nextSteps={checkupNext} inputs={<div style={{ display: "grid", gap: 16 }}>
-    <FormStep n={1} title={isId ? "Data keuanganmu" : "Your financial data"} aside={<span style={{ fontSize: 11, fontWeight: 600, padding: "3px 9px", borderRadius: 999, background: isSimulation ? "rgb(var(--c-cream))" : "rgb(var(--c-forest-50))", color: isSimulation ? "rgb(var(--c-charcoal))" : "rgb(var(--c-accent-text))", border: "1px solid rgb(var(--c-border))" }}>{!isRealData ? (isId ? "Isi manual" : "Manual input") : isSimulation ? (isId ? "Mode simulasi" : "Simulation") : (isId ? "Dari akun · " : "From account · ") + month}</span>}>
-      <div style={{ fontSize: 11.5, color: "rgb(var(--c-muted))", lineHeight: 1.55 }}>{isId ? "Terisi otomatis dari Dashboard. Ubah angkanya untuk simulasi \u201cbagaimana kalau\u201d; data asli di akunmu tidak ikut berubah." : "Filled in from your Dashboard. Change the numbers for a \u201cwhat if\u201d simulation; your account data stays unchanged."}</div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
-        <div>
-          <NumberInput label={isId ? "Pemasukan per bulan" : "Monthly income"} prefix="Rp" value={income} onChange={(v) => setSimIncome(v)} />
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>{[10, 20].map((pct) => <button key={pct} type="button" onClick={() => setSimIncome(Math.round(income * (1 + pct / 100)))} style={chipStyle}>{isId ? "Naik " : "Up "}{pct}%</button>)}</div>
+  const report = () => ({
+    templateKey: "checkup",
+    inputs: [],
+    summary: { head: summaryHead, rows: summaryRows, weights: summaryWeights, note: "Ideal = patokan umum perencanaan keuangan, dihitung dari total pemasukan tahunan." },
+    details: [{ type: "summary", head: detailHead, rows: detailRows, weights: [46, 27, 27], note: detailNote }],
+  });
+
+  const textInput = { width: "100%", boxSizing: "border-box", padding: "0 13px", fontSize: 13 } as React.CSSProperties;
+  const calcBox = (label, value) => <div className="wp-calc-field" style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "10px 12px", borderRadius: 12, background: "rgb(var(--c-cream))", fontSize: 12 }}>
+    <span style={{ color: "rgb(var(--c-forest-800))", fontWeight: 600 }}>{label}</span>
+    <b style={{ fontVariantNumeric: "tabular-nums" }}>{value}</b>
+  </div>;
+  const statusClass = (s) => (s === "Ideal" ? "gri-status ok" : s === "-" ? "" : "gri-status warn");
+
+  return <CalcLayout
+    inputs={<>
+      <FormStep n={1} title="Data diri">
+        <div className="gri-edu-grid2">
+          <div className="wp-calc-field"><label htmlFor="checkup-person-name" className="wp-calc-label">Nama</label><input id="checkup-person-name" data-report-field="Nama" type="text" value={personName} maxLength={40} onChange={(e) => setPersonName(e.target.value)} placeholder="Nama" style={textInput} /></div>
+          <div className="wp-calc-field"><label htmlFor="checkup-person-age" className="wp-calc-label">Usia</label><input id="checkup-person-age" data-report-field="Usia" data-report-suffix="tahun" type="text" inputMode="numeric" value={personAge} maxLength={3} onChange={(e) => setPersonAge(e.target.value.replace(/[^0-9]/g, ""))} placeholder="tahun" style={textInput} /></div>
         </div>
-        <div>
-          <NumberInput label={isId ? "Pengeluaran per bulan" : "Monthly expenses"} prefix="Rp" value={expenses} onChange={(v) => setSimExpenses(v)} />
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>{[10, 20].map((pct) => <button key={pct} type="button" onClick={() => setSimExpenses(Math.round(expenses * (1 - pct / 100)))} style={chipStyle}>{isId ? "Hemat " : "Cut "}{pct}%</button>)}</div>
+        <div className="wp-calc-field"><label htmlFor="checkup-gender" className="wp-calc-label">Jenis kelamin</label>
+          <select id="checkup-gender" data-report-field="Jenis kelamin" value={gender} onChange={(e) => setGender(e.target.value)} style={{ ...textInput, height: 44 }}><option value="">Pilih</option><option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option></select>
         </div>
-      </div>
-      <NumberInput label={isId ? "Kas & tabungan (wallet likuid)" : "Cash & savings (liquid wallets)"} prefix="Rp" value={cash} onChange={(v) => setSimCash(v)} />
-      {isSimulation && <button type="button" onClick={resetSimulation} style={{ width: "100%", padding: 11, borderRadius: 11, border: "1px dashed rgb(var(--c-border))", background: "transparent", color: "rgb(var(--c-accent-text))", fontWeight: 700, cursor: "pointer" }}>↺ {isRealData ? (isId ? "Kembalikan ke data akun" : "Reset to account data") : (isId ? "Kosongkan angka" : "Clear numbers")}</button>}
-    </FormStep>
-    <FormStep n={2} title={isId ? "Cicilan dan utang" : "Loans and debt"} desc={isId ? "Masukkan semua cicilan yang rutin kamu bayar: KPR, kendaraan, paylater, kartu kredit. (" + loans.length + "/10)" : "Add every installment you pay regularly: mortgage, vehicle, paylater, credit card. (" + loans.length + "/10)"}>
-      <div>
-      {safeLoans.map((loan, index) => <div key={loan.id} style={{ padding: "12px 0", borderBottom: "1px dashed rgb(var(--c-border))" }}>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10 }}>
-          <input aria-label={isId ? "Nama pinjaman " + (index + 1) : "Loan name " + (index + 1)} value={loan.name} onChange={(e) => updateLoan(loan.id, "name", e.target.value)} placeholder={isId ? "Nama pinjaman" : "Loan name"} style={inputStyle}/>
-          <button type="button" onClick={() => setLoans((prev) => prev.filter((l) => l.id !== loan.id))} aria-label={isId ? "Hapus pinjaman" : "Remove loan"} style={{ border: "1px solid rgb(var(--c-border))", background: "rgb(var(--c-surface))", color: "rgb(var(--c-muted))", borderRadius: 9, padding: "9px 10px", cursor: "pointer", whiteSpace: "nowrap", fontSize: 11 }}>{isId ? "Hapus" : "Remove"}</button>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 9 }}>
-          <div><label style={labelStyle}>{isId ? "Cicilan/bulan" : "Monthly payment"}</label><NumberInput label="" prefix="Rp" value={loan.payment} onChange={(v) => updateLoan(loan.id, "payment", v)} step={100000}/></div>
-          <div><label style={labelStyle}>{isId ? "Sisa tenor" : "Remaining term"}</label><NumberInput label="" value={loan.years} onChange={(v) => updateLoan(loan.id, "years", Math.min(50, Math.max(0, v)))} suffix={isId ? "th" : "yrs"} step={1}/></div>
-          <div style={{ gridColumn: "1 / -1" }}><label style={labelStyle}>{isId ? "Sisa pokok utang" : "Outstanding principal"}</label><NumberInput label="" prefix="Rp" value={loan.principal} onChange={(v) => updateLoan(loan.id, "principal", v)} step={5000000}/></div>
-        </div>
-      </div>)}
-      <button type="button" onClick={addLoan} disabled={loans.length >= 10} style={{ marginTop: 12, width: "100%", padding: 11, borderRadius: 11, border: "1px dashed rgb(var(--c-border))", background: "transparent", color: "rgb(var(--c-accent-text))", fontWeight: 700, cursor: loans.length >= 10 ? "not-allowed" : "pointer", opacity: loans.length >= 10 ? .5 : 1 }}>+ {isId ? "Tambah pinjaman" : "Add loan"}</button>
-      <div style={{ marginTop: 14, padding: 14, borderRadius: 14, background: "rgb(var(--c-forest-50))", border: "1px solid rgb(var(--c-forest-100))" }}>
-        <div style={{ fontSize: 11, color: "rgb(var(--c-muted))" }}>{isId ? "Total cicilan per bulan" : "Total monthly payments"}</div><div style={{ fontSize: 22, fontWeight: 800, color: "rgb(var(--c-charcoal))", marginTop: 4 }}>Rp {money(totalPayments)}</div>
-        <div className="row-between" style={{ marginTop: 10, gap: 8, fontSize: 12 }}><span className="wp-calc-label-row">DSR · {percent(dsr)}<HelpTip label="DSR" text={isId ? "DSR (debt service ratio) = total cicilan per bulan dibagi penghasilan per bulan. Kalkulator ini memberi nilai penuh bila DSR 20% atau kurang, dan menandai di atas 30% sebagai batas yang perlu diwaspadai." : "DSR (debt service ratio) = total monthly installments divided by monthly income. This calculator gives full points at 20% or less and flags anything above 30% as a level to watch."}/></span><strong style={{ color: "rgb(var(--c-accent-text))" }}>{dsrStatus}</strong></div>
-        <div style={{ height: 8, background: "rgb(var(--c-border))", borderRadius: 99, position: "relative", marginTop: 9 }}><div style={{ height: "100%", width: Math.min(100, Math.max(0, dsr)) + "%", background: dsr <= 30 ? "rgb(var(--c-accent))" : dsr <= 40 ? "rgb(var(--c-muted))" : "rgb(var(--c-down))", borderRadius: 99 }}/><div aria-hidden="true" style={{ position: "absolute", left: "30%", top: -3, height: 14, borderLeft: "2px solid rgb(var(--c-charcoal))" }}/></div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "rgb(var(--c-muted))", marginTop: 5 }}><span>0%</span><span>30%</span><span>100%</span></div>
-      </div>
-      </div>
-    </FormStep>
-    <FormStep n={3} title={isId ? "Kesiapan finansial" : "Financial readiness"} desc={isId ? "Hal yang tidak terlihat di transaksi." : "Something your transactions don't show."}>
-    <div>
-      <div className="row-between" style={{ marginBottom: 8 }}><span className="wp-calc-label-row"><label htmlFor="checkup-readiness" style={{ fontWeight: 700, fontSize: 13 }}>{isId ? "Seberapa siap kamu mencapai tujuan finansial?" : "How ready are you to reach your financial goals?"}</label><HelpTip label={isId ? "Kesiapan finansial" : "Financial readiness"} text={isId ? "Penilaian pribadimu. 0% = belum punya rencana sama sekali, 100% = semua tujuan sudah punya dana dan jadwal." : "Your own assessment. 0% = no plan at all, 100% = every goal already has funding and a schedule."}/></span><strong style={{ color: "rgb(var(--c-accent-text))" }}>{Math.round(readiness)}%</strong></div>
-      <input id="checkup-readiness" aria-label={isId ? "Kesiapan finansial" : "Financial readiness"} type="range" min="0" max="100" step="5" value={readiness} onChange={(e) => setReadiness(Number(e.target.value))} style={{ width: "100%", accentColor: "rgb(var(--c-accent))" }}/>
-      <div style={{ fontSize: 11, color: "rgb(var(--c-muted))", lineHeight: 1.5 }}>{isId ? "Geser sesuai penilaianmu terhadap kesiapan mencapai tujuan finansial." : "Adjust based on how ready you feel to reach your financial goals."}</div>
-    </div>
-    </FormStep>
-  </div>} results={<div style={{ display: "grid", gap: 16, minWidth: 0 }}>
-    {!hasBaseline ? <div style={{ background: "rgb(var(--c-forest-50))", border: "1px solid rgb(var(--c-forest-100))", borderRadius: 24, padding: 20, textAlign: "center" }}>
-      <div style={{ fontSize: 11, letterSpacing: ".08em", fontWeight: 700, color: "rgb(var(--c-muted))" }}>{isId ? "SKOR KEUANGANMU" : "YOUR FINANCIAL SCORE"}</div>
-      <div style={{ marginTop: 8, fontSize: 18, fontWeight: 800, color: "rgb(var(--c-charcoal))" }}>{isId ? "Belum ada data" : "No data yet"}</div>
-      <p style={{ margin: "8px auto 14px", maxWidth: 420, fontSize: 12, lineHeight: 1.6, color: "rgb(var(--c-muted))" }}>{isId ? "Skor dihitung dari pemasukan, pengeluaran, dan saldo kas bulananmu. Isi angkanya di kolom input, lalu tambahkan cicilan jika ada." : "The score uses your monthly income, expenses, and cash balance. Fill them in the input panel, then add any loans."}</p>
-      
-    </div> : <>
-    <div style={{ background: "rgb(var(--c-forest-50))", border: "1px solid rgb(var(--c-forest-100))", borderRadius: 24, padding: 20, overflow: "hidden" }}>
-      <div className="row-between" style={{ alignItems: "flex-start", gap: 10 }}><div><div style={{ fontSize: 11, letterSpacing: ".08em", fontWeight: 700, color: "rgb(var(--c-muted))" }}>{isId ? "SKOR KEUANGANMU" : "YOUR FINANCIAL SCORE"}</div><div style={{ marginTop: 6, fontSize: 15, fontWeight: 700, color: "rgb(var(--c-charcoal))" }}>{gradeName}</div></div><div style={{ display: "flex", alignItems: "center", gap: 8 }}><div style={{ fontSize: 48, lineHeight: 1, fontWeight: 800, color: "rgb(var(--c-accent-text))" }}>{grade}</div><button type="button" aria-expanded={showGradeInfo} aria-label={isId ? "Penjelasan nilai" : "Grade explanation"} onClick={() => setShowGradeInfo((v) => !v)} style={{ width: 25, height: 25, borderRadius: "50%", border: "1px solid rgb(var(--c-border))", background: "rgb(var(--c-surface))", color: "rgb(var(--c-charcoal))", cursor: "pointer" }}>!</button></div></div>
-      {showGradeInfo && <p style={{ fontSize: 12, lineHeight: 1.6, color: "rgb(var(--c-muted))", margin: "10px 0 0" }}>{isId ? "A: sangat sehat (85–100); B: baik (70–84); C: sehat (55–69); D: perlu perhatian (40–54); E: kritis (di bawah 40)." : "A: excellent (85–100); B: good (70–84); C: healthy (55–69); D: needs attention (40–54); E: critical (below 40)."}</p>}
-      <div style={{ display: "flex", justifyContent: "center", margin: "16px auto 8px" }}><svg width="170" height="170" viewBox="0 0 170 170" role="img" aria-label={isId ? "Skor " + score + " dari 100" : "Score " + score + " out of 100"}><circle cx="85" cy="85" r="72" fill="none" stroke="rgb(var(--c-border))" strokeWidth="14"/><circle cx="85" cy="85" r="72" fill="none" stroke="rgb(var(--c-accent))" strokeWidth="14" strokeLinecap="round" strokeDasharray={(score / 100 * 452.4) + " 452.4"} transform="rotate(-90 85 85)"/><text x="85" y="82" textAnchor="middle" fontSize="38" fontWeight="800" fill="rgb(var(--c-accent-text))">{score}</text><text x="85" y="106" textAnchor="middle" fontSize="13" fill="rgb(var(--c-muted))">/100</text></svg></div>
-      <div style={{ textAlign: "center", fontSize: 12, color: "rgb(var(--c-muted))" }}>{nextThreshold === null ? (isId ? "Grade tertinggi — pertahankan!" : "Top grade — keep it up!") : (isId ? "Butuh " + pointsToNext + " poin lagi untuk grade " + (nextThreshold === 70 ? "B" : "A") + "." : pointsToNext + " more points to grade " + (nextThreshold === 70 ? "B" : "A") + ".")}</div>
-    </div>
-    <div style={{ border: "1px solid rgb(var(--c-border))", borderRadius: 18, padding: 16 }}><h4 style={{ margin: "0 0 14px", color: "rgb(var(--c-charcoal))" }}>{isId ? "Rincian skor" : "Score breakdown"}</h4><div style={{ display: "grid", gap: 15 }}>{rows.map((row) => <div key={row.key}><div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}><span style={{ fontSize: 12, fontWeight: 700, color: "rgb(var(--c-charcoal))" }}>{row.label}</span><span style={{ fontSize: 12, fontWeight: 800, color: "rgb(var(--c-accent-text))", whiteSpace: "nowrap" }}>{row.value} · {row.points}/20</span></div><div style={{ height: 7, borderRadius: 99, background: "rgb(var(--c-border))", marginTop: 7, overflow: "hidden" }}><div style={{ height: "100%", width: (row.points / 20 * 100) + "%", background: row.points / 20 >= .8 ? "rgb(var(--c-accent))" : row.points / 20 >= .5 ? "rgb(var(--c-muted))" : "rgb(var(--c-down))", borderRadius: 99 }}/></div><div style={{ marginTop: 4, fontSize: 10, color: "rgb(var(--c-muted))" }}>{row.hint}</div></div>)}</div></div>
+      </FormStep>
+      <FormStep n={2} title="Pemasukan tahunan" desc="Pemasukan dibedakan antara yang tetap dan tidak tetap, sebagai dasar menghitung pengeluaran yang ideal.">
+        <NumberInput label="Pemasukan tetap per tahun" prefix="Rp" value={incomeFixed} onChange={setIncomeFixed} step={1000000} help="Gaji pokok, tunjangan tetap, dan penghasilan rutin lainnya dalam setahun." />
+        <NumberInput label="Pemasukan tidak tetap per tahun" prefix="Rp" value={incomeVar} onChange={setIncomeVar} step={1000000} help="Bonus, THR, komisi, hasil usaha sampingan, dan penghasilan tidak rutin lainnya." />
+        {calcBox("Total pemasukan", rp(income))}
+      </FormStep>
+      <FormStep n={3} title="Pengeluaran tahunan" desc="Pengeluaran dibagi ke dalam pos sesuai prioritas keuangan.">
+        <NumberInput label="1. Pos sosial & donasi" prefix="Rp" value={pos.social} onChange={(v) => setPos({ ...pos, social: v })} step={500000} help={CHECKUP_POS_HELP.social} />
+        <div className="wp-calc-label" style={{ marginTop: 4 }}>2. Pos cicilan utang</div>
+        <NumberInput label="a. Cicilan utang produktif" prefix="Rp" value={pos.debtProd} onChange={(v) => setPos({ ...pos, debtProd: v })} step={500000} help={CHECKUP_POS_HELP.debtProd} />
+        <NumberInput label="b. Cicilan utang konsumtif" prefix="Rp" value={pos.debtCons} onChange={(v) => setPos({ ...pos, debtCons: v })} step={500000} help={CHECKUP_POS_HELP.debtCons} />
+        {calcBox("Total cicilan utang", rp(debtPay))}
+        <NumberInput label="3. Pos premi asuransi" prefix="Rp" value={pos.insurance} onChange={(v) => setPos({ ...pos, insurance: v })} step={500000} help={CHECKUP_POS_HELP.insurance} />
+        <NumberInput label="4. Pos tabungan & investasi" prefix="Rp" value={pos.saving} onChange={(v) => setPos({ ...pos, saving: v })} step={500000} help={CHECKUP_POS_HELP.saving} />
+        <NumberInput label="5. Pos biaya hidup" prefix="Rp" value={pos.living} onChange={(v) => setPos({ ...pos, living: v })} step={1000000} help={CHECKUP_POS_HELP.living} />
+        {calcBox("Total pengeluaran", rp(totalOut))}
+      </FormStep>
+      <FormStep n={4} title="Dana darurat" desc="Dana untuk kebutuhan mendadak yang tidak direncanakan. Idealnya 3 sampai 6 kali pengeluaran bulanan, disimpan di rekening bank, deposito, atau reksa dana pasar uang yang mudah dicairkan.">
+        <NumberInput label="Dana darurat yang dimiliki" prefix="Rp" value={emergency} onChange={setEmergency} step={1000000} />
+      </FormStep>
+      <FormStep n={5} title="Asuransi jiwa" desc="Asuransi jiwa menjadi sumber dana pengganti penghasilan dan pelunasan utang bila pencari nafkah meninggal dunia, supaya keluarga tetap bisa melanjutkan hidup dengan baik.">
+        <div className="wp-calc-label">Utang yang perlu dilunasi</div>
+        {CHECKUP_DEBTS.map((d) => <NumberInput key={d.key} label={d.label} prefix="Rp" value={debts[d.key]} onChange={(v) => setDebts({ ...debts, [d.key]: v })} step={1000000} />)}
+        {calcBox("Total kewajiban", rp(totalDebt))}
+        <div className="wp-calc-label" style={{ marginTop: 4 }}>Pengganti penghasilan</div>
+        {calcBox("Penghasilan tetap per tahun", rp(incomeFixed))}
+        <Slider label="Masa perlindungan" value={years} onChange={setYears} min={1} max={30} step={1} format={(v) => `${v} tahun`} help="Berapa lama keluarga perlu dibiayai bila penghasilanmu berhenti, mis. sampai anak bungsu mandiri." />
+        <Slider label="Harapan hasil investasi per tahun" value={ret} onChange={setRet} min={0} max={15} step={0.5} format={pctFmt} />
+        <Slider label="Perkiraan inflasi per tahun" value={infl} onChange={setInfl} min={0} max={15} step={0.5} format={pctFmt} />
+        {calcBox("Dana pengganti penghasilan", rp(incomeNeed))}
+        <NumberInput label="Perkiraan biaya akhir" prefix="Rp" value={finalCost} onChange={setFinalCost} step={1000000} help="Tagihan rumah sakit dan biaya pemakaman yang mungkin timbul." />
+        <NumberInput label="Manfaat asuransi jiwa yang sudah dimiliki" prefix="Rp" value={existingCover} onChange={setExistingCover} step={1000000} />
+        {calcBox("Kebutuhan uang pertanggungan", rp(coverNeed))}
+      </FormStep>
     </>}
-    <div style={{ padding: 15, borderRadius: 14, background: "rgb(var(--c-cream))", border: "1px solid rgb(var(--c-border))", fontSize: 12, lineHeight: 1.6, color: "rgb(var(--c-charcoal))" }}><strong>{isId ? "Tahukah kamu?" : "Did you know?"}</strong><div style={{ marginTop: 5 }}>{isId ? "Kesehatan finansial bukan hanya soal besarnya penghasilan, tetapi juga kemampuan mengelola cicilan, menyiapkan dana darurat, dan menjaga proteksi." : "Financial health is not just about income; it also depends on managing debt, building an emergency fund, and maintaining protection."}</div></div>
-    <a href={getKonsultasiUrl()} style={{ display: "block", textAlign: "center", padding: "14px 16px", borderRadius: 14, background: "rgb(var(--c-forest-800))", color: "#fff", fontWeight: 700, textDecoration: "none" }}>{isId ? "Diskusikan rencana keuanganmu" : "Discuss your financial plan"} →</a>
-  </div>} onSave={() => onSaveResult({ id: "checkup", title: isId ? "Pemeriksaan Kesehatan Keuangan" : "Financial Check-Up", value: !hasBaseline ? (isId ? "Belum ada data" : "No data yet") : (isId ? "Skor " + score + "/100 · " + grade : "Score " + score + "/100 · " + grade) + (isSimulation ? (isId ? " (simulasi)" : " (simulation)") : ""), plan: { type: "cashflow", targetAmount: 0, monthlyAmount: income, preparedAssets: cash + investments, timeframe: 1 } })} onNavigate={onNavigate} primaryResults={hasBaseline?[{label:isId?"SKOR KESEHATAN KEUANGAN":"FINANCIAL HEALTH SCORE",value:score+"/100",sub:"Grade "+grade+" · "+gradeName+(isSimulation&&accountScore!==null?(isId?" · simulasi (skor asli "+accountScore+")":" · simulation (actual score "+accountScore+")"):"")},{label:isId?"DANA DARURAT":"EMERGENCY FUND",value:decimal(emergencyMonths)+(isId?" bulan":" months"),sub:isId?"Cakupan pengeluaran bulanan":"Monthly expense coverage"}]:[{label:isId?"SKOR KESEHATAN KEUANGAN":"FINANCIAL HEALTH SCORE",value:"—",sub:isId?"Belum ada data bulan ini":"No data this month yet"}]}
-      calcId="checkup" relatedId="checkup"/>;
+    results={<>
+      <div className="gri-report-skip" style={{ minWidth: 0 }}>
+        <h4 className="gri-table-title">Ringkasan hasil</h4>
+        <div className="gri-table-wrap"><table className="gri-table">
+          <thead><tr>{summaryHead.map((h, i) => <th key={h} className={i > 0 && i < 3 ? "num" : undefined}>{h}</th>)}</tr></thead>
+          <tbody>{summaryRows.map((row) => <tr key={row.label}><td>{row.cells[0]}</td><td className="num" style={{ whiteSpace: "pre-line" }}>{row.cells[1]}</td><td className="num">{row.cells[2]}</td><td><span className={statusClass(row.cells[3])}>{row.cells[3]}</span></td></tr>)}</tbody>
+        </table></div>
+        <p className="gri-table-note">Ideal = patokan umum perencanaan keuangan, dihitung dari total pemasukan tahunan.</p>
+      </div>
+      <div className="gri-report-skip" style={{ minWidth: 0 }}>
+        <h4 className="gri-table-title">Rincian perhitungan</h4>
+        <div className="gri-table-wrap"><table className="gri-table">
+          <thead><tr>{detailHead.map((h, i) => <th key={h} className={i > 0 ? "num" : undefined}>{h}</th>)}</tr></thead>
+          <tbody>{detailRows.map((row) => row.kind === "group"
+            ? <tr key={row.label} className="group"><td colSpan={3}><b>{row.label}</b></td></tr>
+            : <tr key={row.label} className={row.kind ? "subtotal" : undefined}><td style={{ whiteSpace: "pre-line" }}>{row.cells[0]}</td><td className="num" style={{ whiteSpace: "pre-line" }}>{row.cells[1]}</td><td className="num" style={{ whiteSpace: "pre-line" }}>{row.cells[2]}</td></tr>)}</tbody>
+        </table></div>
+        <p className="gri-table-note">{detailNote}</p>
+      </div>
+    </>}
+    onSave={() => onSaveResult({ id: "checkup", title: "Financial Check-Up", value: `Surplus ${rp(surplus)}/thn · UP kurang ${rp(coverGap)}`, plan: { type: "cashflow", targetAmount: coverNeed, monthlyAmount: income / 12, preparedAssets: emergency, timeframe: 1 } })}
+    onNavigate={onNavigate}
+    primaryResults={[
+      { label: surplus >= 0 ? "SURPLUS PER TAHUN" : "DEFISIT PER TAHUN", value: rp(surplus), sub: `Pemasukan ${rp(income)} · pengeluaran ${rp(totalOut)}` },
+      { label: "KEKURANGAN UANG PERTANGGUNGAN", value: rp(coverGap), sub: `Kebutuhan ${rp(coverNeed)} · dana darurat ${monthsTxt(efMonths)}` },
+    ]}
+    nextSteps={[
+      surplus < 0 ? <>Pengeluaran melebihi pemasukan <b>{rp(-surplus)}</b> per tahun. Mulai dari pos yang melewati batas maksimal.</> : null,
+      share(pos.saving) < 10 ? <>Naikkan pos tabungan & investasi ke minimal <b>{rp(income * 0.1)}</b> per tahun (10% pemasukan).</> : null,
+      efStatus === "Belum tersedia" || efStatus === "Belum ideal" ? <>Lengkapi dana darurat sampai minimal <b>{rp(efMin)}</b> (3 bulan pengeluaran).</> : null,
+      coverGap > 0 ? <>Tambah uang pertanggungan asuransi jiwa sekitar <b>{rp(coverGap)}</b> agar keluarga tetap terlindungi.</> : null,
+    ].filter(Boolean).slice(0, 3)}
+    reportOverride={report}
+    calcId="checkup"
+    relatedId="checkup"
+  />;
 }
 
 // ============================================================
@@ -356,6 +407,8 @@ function DebtPayoffCalc({ onSaveResult, onNavigate }) {
   const [monthlyPayment, setMonthlyPayment] = React.useState(5503098);
   const [interestRate, setInterestRate] = React.useState(8);
   const [extraPayment, setExtraPayment] = React.useState(0);
+  const [personName, setPersonName] = React.useState("");
+  const [personAge, setPersonAge] = React.useState("");
 
   const finite = (v) => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
   const principal = finite(outstanding);
@@ -398,16 +451,42 @@ function DebtPayoffCalc({ onSaveResult, onNavigate }) {
     return years > 0 ? `${years} ${isId ? "thn" : "yr"} ${rem} ${isId ? "bln" : "mo"}` : `${rem} ${isId ? "bln" : "mo"}`;
   };
 
+  const rp = (v) => Number.isFinite(v) ? "Rp " + formatIDR(Math.round(v)) : "Tidak lunas";
+  const baseInterest = Number.isFinite(baseMonths) ? Math.max(0, baseMonths * payment - principal) : Infinity;
+  const dSummary = { rows: [
+    { label: "Sisa pokok utang", value: rp(principal) },
+    { label: "Bunga efektif per tahun", value: `${String(annualRate).replace(".", ",")}%` },
+    { label: "Cicilan per bulan saat ini", value: rp(payment) },
+    { label: "Tambahan pembayaran per bulan", value: rp(extra) },
+    { label: "Total pembayaran per bulan", value: rp(totalMonthly) },
+    ...(extra > 0 ? [{ label: "Lama pelunasan tanpa tambahan", value: duration(baseMonths) }, { label: "Total bunga tanpa tambahan", value: rp(baseInterest) }] : []),
+    { label: "Lama pelunasan", value: duration(payoffMonths) + (Number.isFinite(payoffMonths) && payoffMonths > 0 ? ` (lunas ${monthFromNow(payoffMonths, true)})` : ""), strong: true },
+    { label: "Total bunga", value: rp(interestTotal) },
+    ...(extra > 0 && savedMonths > 0 ? [{ label: "Lebih cepat lunas", value: duration(savedMonths) }, { label: "Bunga yang dihemat", value: rp(Math.max(0, baseInterest - interestTotal)) }] : []),
+  ] };
+  const dRows = [];
+  if (Number.isFinite(payoffMonths) && principal > 0) {
+    let bal = principal;
+    for (let y = 1; y <= 50 && bal > 0.5; y++) {
+      let paid = 0, interest = 0;
+      for (let m = 0; m < 12 && bal > 0.5; m++) { const i = bal * monthlyRate; const pay = Math.min(totalMonthly, bal + i); interest += i; paid += pay; bal = bal + i - pay; }
+      dRows.push({ label: `Tahun ke-${y}`, cells: [`Tahun ke-${y}`, rp(paid), rp(paid - interest), rp(interest), rp(Math.max(0, bal))] });
+    }
+  }
+  const dDetail = { head: ["Tahun", "Total bayar", "Pokok", "Bunga", "Sisa utang"], weights: [20, 20, 20, 20, 20], rows: dRows,
+    note: "Dihitung dengan amortisasi sederhana, bunga efektif tetap, dan pembayaran " + rp(totalMonthly) + " per bulan. Untuk pinjaman dengan bunga floating, hasil aktual dapat berbeda." };
+
   return (
     <CalcLayout
       inputs={
         <>
-          <FormStep n={1} title={isId ? "Utangmu sekarang" : "Your debt today"} desc={isId ? "Lihat angka ini di tagihan atau aplikasi bank." : "Find these numbers on your statement or banking app."}>
+          <DataDiriStep n={1} idPrefix="debt" name={personName} setName={setPersonName} age={personAge} setAge={setPersonAge} />
+          <FormStep n={2} title={isId ? "Utangmu sekarang" : "Your debt today"} desc={isId ? "Lihat angka ini di tagihan atau aplikasi bank." : "Find these numbers on your statement or banking app."}>
           <NumberInput label={isId ? "Sisa pokok utang" : "Outstanding debt"} prefix="Rp" value={outstanding} onChange={setOutstanding} step={1000000} hint={isId ? "Sisa pokok, bukan total tagihan awal" : "Remaining principal, not the original amount"} />
           <NumberInput label={isId ? "Cicilan bulanan saat ini" : "Current monthly payment"} prefix="Rp" value={monthlyPayment} onChange={setMonthlyPayment} step={100000} />
           <Slider label={isId ? "Bunga efektif tahunan" : "Effective annual interest rate"} help={isId ? "Bunga efektif dihitung dari sisa pokok yang belum dibayar, jadi porsi bunga mengecil seiring utang berkurang. Lihat angkanya di perjanjian kredit atau aplikasi bank. Kalau yang tertulis bunga per bulan, kalikan 12." : "Effective interest is charged on the remaining principal, so the interest portion shrinks as the debt goes down. Check your loan agreement or banking app. If only a monthly rate is shown, multiply it by 12."} value={interestRate} onChange={setInterestRate} min={0} max={30} step={0.1} format={(v) => `${Number(v).toLocaleString(isId ? "id-ID" : "en-US", { maximumFractionDigits: 1 })}%`} />
           </FormStep>
-          <FormStep n={2} title={isId ? "Mau bayar lebih?" : "Want to pay more?"} desc={isId ? "Tambahan kecil tiap bulan langsung memotong pokok utang." : "A small extra each month goes straight to the principal."}>
+          <FormStep n={3} title={isId ? "Mau bayar lebih?" : "Want to pay more?"} desc={isId ? "Tambahan kecil tiap bulan langsung memotong pokok utang." : "A small extra each month goes straight to the principal."}>
           <div>
           <NumberInput label={isId ? "Tambahan pembayaran per bulan" : "Extra monthly payment"} prefix="Rp" value={extraPayment} onChange={setExtraPayment} step={100000} hint={isId ? "Masukkan tambahan yang sanggup dialokasikan untuk mempercepat pelunasan." : "Enter the extra amount you can allocate to accelerate payoff."} />
           <QuickChips active={extra} items={[250000, 500000, 1000000, 2000000].map((v) => ({ value: v, label: "+" + (v >= 1000000 ? (v / 1000000) + (isId ? " jt" : "M") : (v / 1000) + (isId ? " rb" : "k")), onClick: () => setExtraPayment(v) }))} />
@@ -415,37 +494,8 @@ function DebtPayoffCalc({ onSaveResult, onNavigate }) {
           </FormStep>
         </>
       }
-      results={
-        <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginBottom: 10 }}>
-            <ResultTile label={isId ? "LAMA PELUNASAN" : "PAYOFF TIME"} value={duration(payoffMonths)} sub={isId ? "Dengan pembayaran saat ini" : "With current payment"} />
-            <ResultTile label={isId ? "TOTAL BUNGA" : "TOTAL INTEREST"} value={money(interestTotal)} sub={isId ? "Estimasi sepanjang periode" : "Estimated over the payoff period"} />
-          </div>
-          <Card style={{ marginTop: 10, padding: 14, gap: 10 }}>
-            <h4 style={{ margin: 0, color: "rgb(var(--c-forest-800))" }}>{isId ? "Dampak Pembayaran Tambahan" : "Impact of Extra Payment"}</h4>
-            <BreakdownRow label={isId ? "Cicilan + tambahan" : "Payment + extra"} value={money(totalMonthly)} highlight />
-            <BreakdownRow label={isId ? "Waktu lebih cepat" : "Time saved"} value={savedMonths ? duration(savedMonths) : "—"} />
-            {Number.isFinite(baseMonths) && Number.isFinite(payoffMonths) && baseMonths > payoffMonths && (
-              <BreakdownRow label={isId ? "Estimasi bunga yang dihemat" : "Estimated interest saved"} value={money(Math.max(0, (baseMonths * payment - principal) - interestTotal))} />
-            )}
-            {extra > 0 && Number.isFinite(payoffMonths) && <div style={{ display: "grid", gap: 12, marginTop: 6 }}>
-              {[
-                { label: (isId ? "Cicilan biasa · Rp " : "Regular payment · Rp ") + formatIDR(Math.round(payment)), months: baseMonths, interest: Number.isFinite(baseMonths) ? Math.max(0, baseMonths * payment - principal) : Infinity, color: "var(--calc-text)" },
-                { label: (isId ? "Dengan tambahan · Rp " : "With extra · Rp ") + formatIDR(Math.round(totalMonthly)), months: payoffMonths, interest: interestTotal, color: "var(--calc-emerald)" },
-              ].map((row) => <div key={row.label}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12 }}><span style={{ color: "var(--calc-muted)" }}>{row.label}</span><b style={{ whiteSpace: "nowrap" }}>{duration(row.months)}</b></div>
-                <div style={{ height: 8, borderRadius: 99, background: "var(--calc-surface)", marginTop: 6, overflow: "hidden" }}><div style={{ height: "100%", borderRadius: 99, background: row.color, width: (Number.isFinite(row.months) && Number.isFinite(baseMonths) && baseMonths > 0 ? Math.max(4, row.months / baseMonths * 100) : 100) + "%" }}/></div>
-                <div style={{ fontSize: 11, color: "var(--calc-muted)", marginTop: 4 }}>{isId ? "Total bunga ± Rp " : "Total interest ± Rp "}{money(row.interest)}</div>
-              </div>)}
-            </div>}
-          </Card>
-          <div style={{ marginTop: 10, padding: 12, background: "rgb(var(--c-forest-50))", borderRadius: 12, fontSize: 12, lineHeight: 1.55, color: "rgb(var(--c-forest-800))" }}>
-            {isId
-              ? "Kalkulator ini menggunakan metode amortisasi sederhana dengan asumsi bunga efektif tetap. Untuk KPR atau pinjaman dengan bunga floating, hasil aktual dapat berbeda."
-              : "This calculator uses a simple amortization model assuming a constant effective interest rate. Actual results may differ for floating-rate mortgages or loans."}
-          </div>
-        </>
-      }
+      results={<GriReportTables summary={dSummary} detail={dDetail} />}
+      reportOverride={griReport("debt-payoff", dSummary, dDetail)}
       onSave={() => onSaveResult({
         id: "debt-payoff",
         title: isId ? "Pelunasan Utang" : "Debt Payoff",
@@ -477,6 +527,41 @@ function DebtPayoffCalc({ onSaveResult, onNavigate }) {
 // 2. SIMULASI RUMAH (KPR vs Sewa Comparison)
 // ============================================================
 // Card "Data diri" di awal form (Nama, Usia); ikut tampil di laporan PDF.
+// Laporan seragam untuk semua kalkulator: Ringkasan hasil = 1 tabel, Rincian perhitungan = 1 tabel.
+// Data yang sama dipakai di web (GriReportTables) dan di PDF (griReport -> reportOverride).
+// Baris: { label, value } untuk 2 kolom, atau { cells: [...] } untuk banyak kolom;
+// kind "group" = judul kelompok, "subtotal"/"total" = tebal; strong = baris kunci; win = indeks sel hijau.
+function GriTable({ title, table }) {
+  if (!table || !table.rows?.length) return null;
+  const head = table.head && table.head.length ? table.head : ["Keterangan", "Nilai"];
+  return <div style={{ minWidth: 0 }}>
+    <h4 className="gri-table-title">{title}</h4>
+    <div className="gri-table-wrap"><table className="gri-table">
+      <thead><tr>{head.map((h, i) => <th key={i} className={i > 0 ? "num" : undefined}>{h}</th>)}</tr></thead>
+      <tbody>{table.rows.map((row, ri) => row.kind === "group"
+        ? <tr key={ri} className="group"><td colSpan={head.length}><b>{row.label}</b>{row.sub && <small>{row.sub}</small>}</td></tr>
+        : <tr key={ri} className={row.strong || row.kind ? "subtotal" : undefined}>{(row.cells || [row.label, row.value ?? ""]).map((c, ci) => <td key={ci} className={[ci > 0 ? "num" : "", row.win?.includes(ci) ? "gri-win" : ""].filter(Boolean).join(" ") || undefined} style={{ whiteSpace: "pre-line" }}>{c}{ci === 0 && row.sub && <small className="gri-row-sub">{row.sub}</small>}</td>)}</tr>)}</tbody>
+    </table></div>
+    {table.note && <p className="gri-table-note" style={{ whiteSpace: "pre-line" }}>{table.note}</p>}
+  </div>;
+}
+function GriReportTables({ summary, detail }) {
+  return <div className="gri-report-skip" style={{ display: "grid", gap: 16, minWidth: 0 }}>
+    <GriTable title="Ringkasan hasil" table={summary} />
+    <GriTable title="Rincian perhitungan" table={detail} />
+  </div>;
+}
+function griReport(templateKey, summary, detail) {
+  // sub (keterangan kecil) di baris biasa digabung ke sel label agar ikut tercetak di PDF.
+  const flat = (rows) => rows.map((r) => (r.kind !== "group" && r.sub && !r.cells ? { ...r, cells: [`${r.label}\n${r.sub}`, r.value ?? ""], sub: undefined } : r));
+  return () => ({
+    templateKey,
+    inputs: [],
+    summary: { head: summary.head || ["Keterangan", "Nilai"], rows: flat(summary.rows), note: summary.note, weights: summary.weights },
+    details: detail && detail.rows?.length ? [{ type: "summary", head: detail.head || ["Keterangan", "Nilai"], rows: flat(detail.rows), note: detail.note, weights: detail.weights }] : [],
+  });
+}
+
 function DataDiriStep({ n, idPrefix, name, setName, age, setAge }) {
   const textInput = { width: "100%", boxSizing: "border-box", padding: "0 13px", fontSize: 13 } as React.CSSProperties;
   return <FormStep n={n} title="Data diri">
@@ -678,7 +763,12 @@ function RumahCalc({ onSaveResult, onNavigate }) {
     {label:"Imbal hasil investasi per tahun",value:pctY(investmentReturn)},
     {label:"Kenaikan harga rumah per tahun",value:pctY(annualHomeAppreciation)},
   ];
-  const kprReport=()=>({inputs:[],summary:{head:["Keterangan","Nilai"],rows:[...kprSummary,{kind:"group",label:"Asumsi"},...kprAssumptions]}});
+  const kprSummaryTable={rows:[...kprSummary,{kind:"group",label:"Asumsi"},...kprAssumptions]};
+  const kprDetail={head:["Tahun","Sisa pinjaman","Bayar KPR","Bayar sewa","Nilai Rumah*","Hasil Investasi**"],weights:[8,18,18,18,19,19],
+    rows:yearlyComparison.map((r)=>{const bal=Math.max(0,fullSchedule[r.month-1]?.balance??0);const equity=Math.max(0,Number(homePrice||0)*Math.pow(1+Math.max(-99,Number(annualHomeAppreciation||0))/100,r.month/12)-bal);const buyerWealth=equity+r.buyerInvestment;const kprAhead=buyerWealth>=r.investmentBalance;
+      const yl=r.month%12===0?String(r.month/12):"Bln "+r.month;return {label:yl,cells:[yl,rpS(bal),rpS(r.kprCumulative),rpS(r.rentalCumulative),rpS(buyerWealth),rpS(r.investmentBalance)],win:[kprAhead?4:5]};}),
+    note:"Bayar KPR / Bayar Sewa: total yang sudah dibayarkan sampai akhir tahun tersebut.\nNilai Rumah*: nilai aset rumah yang kamu miliki dari KPR.\nHasil Investasi**: perkembangan dana jika kamu memilih menyewa, lalu menginvestasikan uang yang tidak dipakai untuk KPR.\nAngka hijau menandakan pilihan yang lebih menguntungkan di tahun tersebut.\nDisclaimer: Hasil ini adalah simulasi untuk edukasi, bukan penawaran pembiayaan. Biaya provisi, administrasi, asuransi, pajak, notaris, perawatan, dan biaya lainnya belum diperhitungkan."};
+  const kprReport=griReport("rumah",kprSummaryTable,kprDetail);
   // Saran langkah berikutnya, dari angka yang sudah dihitung di atas.
   const n3 = kprMode==="new" ? 5 : 4;
   const kprNext = [
@@ -711,52 +801,7 @@ function RumahCalc({ onSaveResult, onNavigate }) {
     </div>}
     </FormStep>
   </>} results={<>
-    <div className="gri-report-skip" style={{minWidth:0,marginBottom:14}}>
-      <h4 className="gri-table-title">Ringkasan hasil</h4>
-      <div className="gri-table-wrap"><table className="gri-table">
-        <thead><tr><th>Keterangan</th><th className="num">Nilai</th></tr></thead>
-        <tbody>
-          {kprSummary.map(r=><tr key={r.label} className={r.strong?"subtotal":undefined}><td>{r.label}</td><td className="num">{r.value}</td></tr>)}
-          <tr className="group"><td colSpan={2}><b>Asumsi</b></td></tr>
-          {kprAssumptions.map(r=><tr key={r.label}><td>{r.label}</td><td className="num">{r.value}</td></tr>)}
-        </tbody>
-      </table></div>
-    </div>
-    <div className="wp-kpr-detail-grid">
-    <div className="card wp-kpr-card">
-      <h4 style={{margin:"0 0 6px",fontSize:14,fontWeight:800,color:"rgb(var(--c-charcoal))"}}>{isId?"Tabel Angsuran":"Installment Schedule"}</h4>
-      <p style={{fontSize:11,lineHeight:1.5,color:"rgb(var(--c-muted))",margin:"0 0 12px"}}>{kprMode==="existing"?(isId?"Jadwal angsuran bulanan dari sisa pinjaman dan bunga saat ini.":"Monthly schedule from your outstanding loan and current rate."):isTiered?(isId?"Jadwal angsuran bulanan per tahap. Di awal tiap tahap, cicilan dihitung ulang dari sisa pokok dan sisa tenor.":"Monthly schedule per step. At the start of each step, the installment is recalculated from the remaining principal and tenor."):financingType==="conventional"?(isId?"Jadwal angsuran bulanan berdasarkan bunga tetap dan bunga mengambang yang kamu masukkan.":"Monthly schedule based on the fixed and floating rates you entered."):(isId?"Jadwal angsuran bulanan dengan margin murabahah tetap. Sisa = harga jual yang belum dibayar.":"Monthly schedule with a fixed murabaha margin. Remaining = unpaid selling price.")}</p>
-      <div className="wp-kpr-table-wrap"><table className="wp-kpr-table">
-        <thead><tr><th>{isId?"Bulan":"Month"}</th><th>{isId?"Cicilan":"Payment"}</th><th>{isId?"Pokok":"Principal"}</th><th>{kprMode==="new"&&financingType==="syariah"?"Margin":(isId?"Bunga":"Interest")}</th><th>{isId?"Sisa pinjaman":"Remaining"}</th></tr></thead>
-        <tbody>{fullSchedule.map((r,i)=><React.Fragment key={r.month}>
-          {isTiered&&i>0&&fullSchedule[i-1].tier!==r.tier&&<tr className="wp-kpr-sep"><td colSpan={5}>{isId?"Mulai tahap":"Step"} {r.tier+1}: {financingType==="syariah"?"margin":(isId?"bunga":"rate")} {String(r.rate).replace(".",isId?",":".")}%/{isId?"tahun":"year"}</td></tr>}
-          {kprMode==="new"&&!isTiered&&financingType==="conventional"&&i>0&&fullSchedule[i-1].fixed&&!r.fixed&&<tr className="wp-kpr-sep"><td colSpan={5}>{isId?"Mulai bunga mengambang":"Floating rate starts"} {String(floatingRate).replace(".",isId?",":".")}%/{isId?"tahun":"year"}</td></tr>}
-          <tr><td>{r.month}</td><td>{"Rp"+formatIDR(Math.round(r.payment))}</td><td>{"Rp"+formatIDR(Math.round(r.principal))}</td><td>{"Rp"+formatIDR(Math.round(r.interest))}</td><td>{"Rp"+formatIDR(Math.round(r.balance))}</td></tr>
-        </React.Fragment>)}</tbody>
-      </table></div>
-    </div>
-    <div className="card wp-kpr-card">
-      <h4 style={{margin:"0 0 6px",fontSize:14,fontWeight:800,color:"rgb(var(--c-charcoal))"}}>{isId?"Perbandingan KPR vs Sewa":"Mortgage vs Rent"}</h4>
-      <p style={{fontSize:11,lineHeight:1.5,color:"rgb(var(--c-muted))",margin:"0 0 12px"}}>{isId?"Perbandingan jika KPR vs Sewa (DP diinvestasikan dari selisih cicilan KPR dengan biaya sewa setiap bulan).":"Compare buying versus renting, investing the down payment and positive monthly difference."}</p>
-      <div className="wp-kpr-table-wrap wp-kpr-table-short"><table className="wp-kpr-table">
-        <thead><tr><th>{isId?"Tahun":"Year"}</th><th>{isId?"Bayar KPR":"Mortgage paid"}</th><th>{isId?"Bayar sewa":"Rent paid"}</th><th>{isId?"Nilai Rumah*":"Home value*"}</th><th>{isId?"Hasil Investasi**":"Investment result**"}</th></tr></thead>
-        <tbody>{yearlyComparison.map((r)=>{const equity=Math.max(0,Number(homePrice||0)*Math.pow(1+Math.max(-99,Number(annualHomeAppreciation||0))/100,r.month/12)-Math.max(0,fullSchedule[r.month-1]?.balance??0));const buyerWealth=equity+r.buyerInvestment;const kprAhead=buyerWealth>=r.investmentBalance;return <tr key={r.month}>
-          <td>{r.month%12===0?r.month/12:(isId?"Bln "+r.month:"Mo "+r.month)}</td><td>{"Rp "+formatIDR(Math.round(r.kprCumulative))}</td><td>{"Rp "+formatIDR(Math.round(r.rentalCumulative))}</td>
-          <td className={kprAhead?"wp-kpr-win":""}>{"Rp "+formatIDR(Math.round(buyerWealth))}</td><td className={kprAhead?"":"wp-kpr-win"}>{"Rp "+formatIDR(Math.round(r.investmentBalance))}</td>
-        </tr>})}</tbody>
-      </table></div>
-      {isId?<ul style={{fontSize:11,lineHeight:1.5,color:"rgb(var(--c-muted))",margin:"10px 0 0",paddingLeft:16}}>
-        <li>Bayar KPR / Bayar Sewa: total yang sudah dibayarkan sampai akhir tahun tersebut.</li>
-        <li>Nilai Rumah*: nilai aset rumah yang kamu miliki dari KPR.</li>
-        <li>Hasil Investasi**: perkembangan dana jika kamu memilih menyewa, lalu menginvestasikan uang yang tidak dipakai untuk KPR.</li>
-        <li>Angka hijau menandakan pilihan yang lebih menguntungkan di tahun tersebut.</li>
-      </ul>:<p style={{fontSize:11,lineHeight:1.5,color:"rgb(var(--c-muted))",margin:"10px 0 0"}}>Mortgage paid / Rent paid: total paid by the end of that year. Home value*: the home asset you own through the mortgage. Investment result**: how your money grows if you rent and invest what you would not spend on the mortgage. Green marks the better option that year.</p>}
-    </div>
-    </div>
-    {kprMode==="new"&&financingType==="syariah"&&<div className="card" style={{marginTop:14,background:"rgb(var(--c-cream))"}}><h4 style={{marginBottom:8}}>{isId?"Bagaimana KPR Syariah bekerja?":"How does Sharia mortgage work?"}</h4><p style={{fontSize:12,lineHeight:1.6,color:"rgb(var(--c-forest-800))",margin:0}}>{isTiered?(isId?"Pada skema margin berjenjang, margin per tahap disepakati di akad dan cicilan dihitung ulang di awal tiap tahap. Angka di sini adalah ilustrasi edukatif, bukan penawaran lembaga tertentu.":"In a tiered-margin scheme, the margin for each step is agreed in the contract and the installment is recalculated at each step. This is an educational illustration, not an offer from a specific provider."):isId?"Pada skenario murabahah, margin disepakati di awal dan pembayaran mengikuti struktur akad produk. Angka di sini adalah ilustrasi edukatif, bukan penawaran lembaga tertentu.":"In a murabaha scenario, the margin is agreed upfront and payments follow the product contract. This is an educational illustration, not an offer from a specific provider."}</p></div>}
-    <div style={{marginTop:16,padding:"12px 16px",background:"rgb(var(--c-cream))",borderRadius:14,fontSize:11,color:"rgb(var(--c-muted))",lineHeight:1.55}}> {isId?"Disclaimer: Hasil ini adalah simulasi untuk edukasi, bukan penawaran pembiayaan. Biaya provisi, administrasi, asuransi, pajak, notaris, perawatan, dan biaya lainnya belum diperhitungkan.":"Disclaimer: this is an educational estimate, not a financing offer. Provision, administration, insurance, tax, notary, and other costs are excluded."}</div>
-    <div style={{marginTop:14,padding:12,borderRadius:14,background:"rgb(var(--c-forest-50))",color:"rgb(var(--c-forest-800))",fontSize:12,lineHeight:1.55}}><strong style={{display:"block",marginBottom:5}}>{isId?"Tahukah kamu?":"Did you know?"}</strong>{" "}{isId?"Cicilan KPR tidak selalu otomatis lunas ketika pencari nafkah meninggal dunia. Siapkan strategi pelunasan KPR dan proteksi jiwa, agar keluarga tetap bisa mempertahankan rumahnya.":"Paying off a mortgage is not always automatic when the primary earner dies. Plan for mortgage repayment and life protection so your family can retain the option to keep their home."}</div>
-    <a href={getKonsultasiUrl()} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginTop:12,minHeight:46,padding:"12px 16px",borderRadius:12,background:"rgb(var(--c-forest-800))",color:"rgb(var(--c-surface))",fontSize:13,fontWeight:800,textDecoration:"none"}}>{isId?"Konsultasikan Rencana":"Discuss Your Plan"} <ArrowRight size={16}/></a>
+    <GriReportTables summary={kprSummaryTable} detail={kprDetail} />
   </>} onSave={()=>onSaveResult({id:"rumah",title:"KPR",value:`Rp ${formatIDR(Math.round(safeLoan))} · Rp ${formatIDR(Math.round(monthlyPayment))}/bln`,plan:{type:"home",targetAmount:kprMode==="existing"?safeLoan:homePrice,obligationAmount:safeLoan,monthlyAmount:monthlyPayment,timeframe:effectiveTenor,preparedAssets:kprMode==="new"?downPayment:0,financingType,kprMode,homePrice,downPayment,loanAmount,outstanding,remainingYears,currentRate,currentInstallment,fixedRate,fixedYears,floatingRate,tenor,syariahMargin,rentalPrice,annualRentIncrease,investmentReturn,annualHomeAppreciation,rateScheme,tiers}})} onNavigate={onNavigate} reportOverride={kprReport} primaryResults={[{label:"CICILAN PER BULAN",value:payTxt,sub:(hasRange?"Berubah sesuai periode bunga · ":"")+"Tenor "+effectiveTenor+" tahun"},{label:kprMode==="existing"?"SISA POKOK PINJAMAN":"TOTAL PINJAMAN",value:rpTight(safeLoan),sub:(kprMode==="existing"||isConv?"Total bunga ":"Total margin ")+rpTight(totalInterest)}]}
       calcId="rumah" relatedId="kpr"/>;
 }
@@ -788,6 +833,8 @@ function InvestCalc({ onSaveResult, onNavigate }) {
   const [returnHelpOpen, setReturnHelpOpen] = React.useState(false);
   const [allocationHelpOpen, setAllocationHelpOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState(1);
+  const [personName, setPersonName] = React.useState("");
+  const [personAge, setPersonAge] = React.useState("");
 
   const instrumentNames = {
     moneyMarket: isId ? "Pasar Uang" : "Money Market",
@@ -846,6 +893,22 @@ function InvestCalc({ onSaveResult, onNavigate }) {
     setInstruments((current) => current.map((item, index) => ({ ...item, weight: Math.max(0, rounded[index]) })));
   };
 
+  const rp = (v) => "Rp " + formatIDR(Math.round(v || 0));
+  const iSummary = { rows: [
+    { label: "Dana investasi saat ini", value: rp(safeStarting) },
+    { label: "Setoran per bulan", value: rp(safeMonthly) },
+    { label: "Jangka waktu", value: `${safeYears} tahun` },
+    { label: "Total modal disetor", value: rp(totalContributed) },
+    { label: "Potensi hasil investasi", value: rp(investmentReturn) },
+    { label: `Estimasi nilai investasi (${safeYears} tahun)`, value: rp(finalValue), strong: true },
+    { kind: "group", label: "Asumsi" },
+    { label: "Imbal hasil rata-rata tertimbang", value: `${formatPercent(weightedReturn)}/tahun` },
+    ...instruments.filter((it) => Number(it.weight) > 0).map((it) => ({ label: `Alokasi ${nameFor(it)}`, value: `${it.weight}% · return ${String(it.returnPct).replace(".", ",")}%` })),
+  ] };
+  const iAge = Number(personAge) || 0;
+  const iDetail = { head: ["Tahun", "Modal disetor", "Hasil investasi", "Nilai investasi"], weights: [22, 26, 26, 26],
+    rows: series.filter((pt) => pt.year > 0).map((pt) => ({ label: `Tahun ke-${pt.year}`, cells: [`Tahun ke-${pt.year}${iAge ? `\nusia ${iAge + pt.year}` : ""}`, rp(pt.contributed), rp(pt.value - pt.contributed), rp(pt.value)] })),
+    note: "Nilai di akhir tahun. Potensi return adalah asumsi ilustratif, bukan jaminan. Simulasi edukatif, bukan rekomendasi produk investasi." };
   const fieldStyle = {
     width: "100%", minWidth: 0, boxSizing: "border-box", border: "1px solid rgb(var(--c-border))",
     borderRadius: 8, background: "rgb(var(--c-cream))", color: "rgb(var(--c-charcoal))",
@@ -864,12 +927,13 @@ function InvestCalc({ onSaveResult, onNavigate }) {
     <CalcLayout
       inputs={
         <>
-          <FormStep n={1} title={isId ? "Modal & setoran" : "Capital & contributions"} desc={isId ? "Uang yang sudah diinvestasikan dan rencana setoran rutin." : "What you've invested so far and your regular deposit plan."}>
+          <DataDiriStep n={1} idPrefix="invest" name={personName} setName={setPersonName} age={personAge} setAge={setPersonAge} />
+          <FormStep n={2} title={isId ? "Modal & setoran" : "Capital & contributions"} desc={isId ? "Uang yang sudah diinvestasikan dan rencana setoran rutin." : "What you've invested so far and your regular deposit plan."}>
           <NumberInput label={isId ? "Total investasi saat ini" : "Current investment"} prefix="Rp" value={starting} onChange={setStarting} step={5000000} />
           <NumberInput label={isId ? "Setoran bulanan" : "Monthly contribution"} prefix="Rp" value={monthly} onChange={setMonthly} step={250000} />
           <Slider label={isId ? "Jangka waktu" : "Time horizon"} value={safeYears} onChange={setYears} min={1} max={30} step={1} format={(v) => isId ? v + " tahun" : v + " years"} />
           </FormStep>
-          <FormStep n={2} title={isId ? "Alokasi aset" : "Asset allocation"} desc={isId ? "Return dihitung dari bobot tiap instrumen." : "The return is calculated from each instrument's weight."}>
+          <FormStep n={3} title={isId ? "Alokasi aset" : "Asset allocation"} desc={isId ? "Return dihitung dari bobot tiap instrumen." : "The return is calculated from each instrument's weight."}>
           <div style={{ display: "grid", gap: 6 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
               <span style={{ fontSize: 12, fontWeight: 600, color: "rgb(var(--c-forest-800))" }}>{isId ? "Return (rata-rata tertimbang)" : "Return (weighted average)"}</span>
@@ -925,45 +989,8 @@ function InvestCalc({ onSaveResult, onNavigate }) {
           </FormStep>
         </>
       }
-      results={
-        <>
-          <ResultTile
-            label={(isId ? "Proyeksi nilai investasi" : "Projected investment value") + " (" + safeYears + " " + (isId ? "tahun" : "years") + ")"}
-            value={formatIDR(Math.round(finalValue))}
-            sub={(isId ? "Modal disetor" : "Capital contributed") + " " + formatIDR(Math.round(totalContributed)) + " · " + (isId ? "asumsi, bukan jaminan" : "assumption, not a guarantee")}
-          />
-          <Card style={{ marginTop: 10, padding: 14, minWidth: 0, overflow: "hidden" }}>
-            <h4 style={{ margin: "0 0 4px", fontSize: 14, color: "rgb(var(--c-charcoal))" }}>{isId ? "Grafik proyeksi" : "Projection chart"}</h4>
-            <svg viewBox="0 0 340 125" width="100%" height="auto" role="img" aria-label={isId ? "Grafik nilai investasi dan modal disetor per tahun" : "Chart of investment value and capital contributed by year"} style={{ display: "block", maxWidth: "100%", overflow: "hidden" }}>
-              <line x1="12" y1="104" x2="328" y2="104" stroke="rgb(var(--c-border))" strokeWidth="1" />
-              <polyline points={contributedPoints} fill="none" stroke="rgb(var(--c-muted))" strokeWidth="2" strokeDasharray="5 4" strokeLinejoin="round" />
-              <polyline points={valuePoints} fill="none" stroke="rgb(var(--c-accent-text))" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
-              <text x="12" y="121" fontSize="10" fill="rgb(var(--c-muted))">{isId ? "Tahun 0" : "Year 0"}</text>
-              <text x="328" y="121" textAnchor="end" fontSize="10" fill="rgb(var(--c-muted))">{isId ? "Tahun " + safeYears : "Year " + safeYears}</text>
-            </svg>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 16px", alignItems: "center", fontSize: 11, color: "rgb(var(--c-forest-800))", marginTop: 4 }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 99, background: "rgb(var(--c-accent-text))" }} />{isId ? "Nilai investasi" : "Investment value"}</span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 99, background: "rgb(var(--c-muted))" }} />{isId ? "Modal disetor" : "Capital contributed"}</span>
-            </div>
-          </Card>
-          <Card style={{ marginTop: 10, padding: 14, minWidth: 0 }}>
-            <h4 style={{ margin: "0 0 10px", fontSize: 14, color: "rgb(var(--c-charcoal))" }}>{isId ? "Ringkasan investasi" : "Investment summary"}</h4>
-            <div className="stack" style={{ gap: 0 }}>
-              <BreakdownRow label={isId ? "Dana awal" : "Starting amount"} value={formatIDR(Math.round(safeStarting))} />
-              <BreakdownRow label={isId ? "Total setoran" : "Total contributions"} value={formatIDR(Math.round(safeMonthly * months))} sub={months + " " + (isId ? "bulan" : "months") + " × " + formatIDR(Math.round(safeMonthly))} />
-              <BreakdownRow label={isId ? "Return dari investasi" : "Investment return"} value={formatIDR(Math.round(investmentReturn))} sub={formatPercent(weightedReturn) + " / " + (isId ? "tahun" : "year")} highlight />
-              <div className="divider" style={{ margin: "8px 0" }} />
-              <BreakdownRow label={isId ? "Total akhir" : "Final total"} value={formatIDR(Math.round(finalValue))} highlight />
-            </div>
-          </Card>
-          <p style={{ margin: "8px 0 0", fontSize: 10.5, lineHeight: 1.5, color: "rgb(var(--c-muted))" }}>{isId ? "Potensi return adalah asumsi ilustratif, bukan jaminan. Simulasi edukatif, bukan rekomendasi produk investasi." : "Potential returns are illustrative assumptions, not guarantees. This is an educational simulation, not an investment product recommendation."}</p>
-          <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 12, background: "rgb(var(--c-forest-50))", color: "rgb(var(--c-forest-800))", fontSize: 12, lineHeight: 1.55 }}>
-            {isId ? "Tahukah kamu? Investasi yang bagus bukan sekadar menghasilkan return tinggi. Susun target nominal dan waktunya, lalu sesuaikan strategi investasi dengan profil risiko serta kebutuhan likuiditasmu." : "Did you know? A good investment is not just about high returns. Set a target amount and timeline, then match your investment strategy to your risk profile and liquidity needs."}
-          </div>
-          <a href={getKonsultasiUrl()} style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: 10, textAlign: "center", textDecoration: "none", borderRadius: 12, padding: "12px 14px", fontSize: 13, fontWeight: 700, background: "rgb(var(--c-accent))", color: "rgb(var(--c-accent-ink))" }}>{isId ? "Konsultasikan Rencana" : "Consult Your Plan"}</a>
-
-        </>
-      }
+      results={<GriReportTables summary={iSummary} detail={iDetail} />}
+      reportOverride={griReport("invest", iSummary, iDetail)}
       onSave={() => onSaveResult({
         id: "invest",
         title: isId ? "Investasi" : "Investment",
@@ -1001,6 +1028,8 @@ function InsuranceCalc({ onSaveResult, onNavigate }) {
   const [premium, setPremium] = React.useState(1900000);
   const [hasHealth, setHasHealth] = React.useState(true);
   const [healthLimit, setHealthLimit] = React.useState(1000000000);
+  const [personName, setPersonName] = React.useState("");
+  const [personAge, setPersonAge] = React.useState("");
   const safe = (v) => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
   const nIncome = safe(income), nDebt = safe(debt), nGoals = safe(goals), nExpenses = safe(expenses);
   const nLife = safe(lifeCover), nCritical = safe(criticalCover), nPremium = safe(premium), nLimit = safe(healthLimit);
@@ -1055,6 +1084,35 @@ function InsuranceCalc({ onSaveResult, onNavigate }) {
   const status = (ratio) => ratio >= 1 ? { text: isId ? "Cukup" : "Adequate", kind: "ok" } : ratio >= .5 ? { text: isId ? "Kurang" : "Short", kind: "warn" } : { text: isId ? "Rendah" : "Low", kind: "bad" };
   const healthStatus = !hasHealth ? { text: isId ? "Belum ada" : "None", kind: "bad" } : nLimit >= 500000000 ? { text: isId ? "Cukup" : "Adequate", kind: "ok" } : { text: isId ? "Kurang" : "Short", kind: "warn" };
   const premiumStatus = premiumPct <= 10 ? { text: isId ? "Sehat" : "Healthy", kind: "ok" } : premiumPct <= 15 ? { text: isId ? "Waspada" : "Caution", kind: "warn" } : { text: isId ? "Tinggi" : "High", kind: "bad" };
+  const rp = (v) => "Rp " + formatIDR(Math.round(v || 0));
+  const pct1 = (v) => `${v.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
+  const insSummary = { rows: [
+    { label: "Penghasilan per bulan", value: rp(nIncome) },
+    { label: "Pengeluaran keluarga per bulan", value: rp(nExpenses) },
+    { label: "Utang tersisa", value: rp(nDebt) },
+    { label: "Dana pendidikan & tujuan keluarga", value: rp(nGoals) },
+    { label: "Kebutuhan uang pertanggungan jiwa", value: rp(needLife) },
+    { label: "Uang pertanggungan jiwa terpasang", value: rp(nLife) },
+    { label: "Kekurangan uang pertanggungan jiwa", value: rp(shortLife), strong: true },
+    { label: "Kebutuhan santunan sakit kritis", value: rp(needCritical) },
+    { label: "Santunan sakit kritis terpasang", value: rp(nCritical) },
+    { label: "Kekurangan santunan sakit kritis", value: rp(shortCritical), strong: true },
+    { label: "Asuransi kesehatan rawat inap", value: hasHealth ? `Ada · limit ${rp(nLimit)}/tahun` : "Belum ada" },
+    { label: "Premi per bulan", value: `${rp(nPremium)} (${nIncome > 0 ? pct1(premiumPct) : "-"} penghasilan)` },
+  ] };
+  const insDetail = { head: ["Keterangan", "Kebutuhan", "Terpasang", "Status"], weights: [37, 22, 21, 20], rows: [
+    { kind: "group", label: "Asuransi jiwa" },
+    { label: "Pelunasan utang", cells: ["Pelunasan utang", rp(nDebt), "", ""] },
+    { label: "Dana pendidikan & tujuan", cells: ["Dana pendidikan & tujuan keluarga", rp(nGoals), "", ""] },
+    { label: "Biaya hidup 5 tahun", cells: ["Biaya hidup keluarga 5 tahun", rp(nExpenses * 60), "", ""] },
+    { label: "Dana akhir hayat", cells: ["Dana akhir hayat", rp(50000000), "", ""] },
+    { kind: "subtotal", label: "Total jiwa", cells: ["Total uang pertanggungan jiwa", rp(needLife), rp(nLife), shortLife > 0 ? status(lifeRatio).text : "Cukup"] },
+    { kind: "group", label: "Sakit kritis" },
+    { kind: "subtotal", label: "Pengganti penghasilan 3 tahun", cells: ["Pengganti penghasilan 3 tahun", rp(needCritical), rp(nCritical), shortCritical > 0 ? status(criticalRatio).text : "Cukup"] },
+    { kind: "group", label: "Kesehatan & premi" },
+    { label: "Limit rawat inap per tahun", cells: ["Limit rawat inap per tahun", `Min. ${rp(500000000)}`, hasHealth ? rp(nLimit) : "Belum ada", healthStatus.text] },
+    { label: "Beban premi", cells: ["Premi per bulan dari penghasilan", "7 - 10%", nIncome > 0 ? pct1(premiumPct) : "-", premiumStatus.text] },
+  ], note: "Kebutuhan uang pertanggungan jiwa = utang + dana tujuan keluarga + biaya hidup 5 tahun + dana akhir hayat Rp 50 juta. Sakit kritis = 3 tahun penghasilan. Patokan umum untuk edukasi, bukan rekomendasi produk." };
   const small = { fontSize: 11, color: "rgb(var(--c-muted))", lineHeight: 1.5 };
   const cardStyle = { padding: 14, border: "1px solid rgb(var(--c-border))", borderRadius: 14, background: "rgb(var(--c-surface))", display: "grid", gap: 10, minWidth: 0 };
   const rowStyle = { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0 };
@@ -1064,15 +1122,16 @@ function InsuranceCalc({ onSaveResult, onNavigate }) {
   const choiceStyle = (active) => ({ flex: 1, border: "1px solid rgb(var(--c-border))", borderRadius: 10, padding: "10px 12px", background: active ? "rgb(var(--c-accent))" : "rgb(var(--c-surface))", color: active ? "rgb(var(--c-accent-ink))" : "rgb(var(--c-charcoal))", fontWeight: 700, cursor: "pointer" });
   return <CalcLayout
     inputs={<div style={{ display: "grid", gap: 16, minWidth: 0 }}>
-      <FormStep n={1} title={isId ? "Penghasilan & pengeluaran" : "Income & expenses"} desc={isId ? "Yang perlu digantikan jika terjadi risiko." : "What would need replacing if something happens."}>
+      <DataDiriStep n={1} idPrefix="insurance" name={personName} setName={setPersonName} age={personAge} setAge={setPersonAge} />
+      <FormStep n={2} title={isId ? "Penghasilan & pengeluaran" : "Income & expenses"} desc={isId ? "Yang perlu digantikan jika terjadi risiko." : "What would need replacing if something happens."}>
       <NumberInput label={isId ? "Penghasilan / bulan" : "Income / month"} prefix="Rp" value={income} onChange={setIncome} step={500000}/>
       <NumberInput label={isId ? "Pengeluaran bulanan keluarga" : "Family monthly expenses"} prefix="Rp" value={expenses} onChange={setExpenses} step={500000}/>
       </FormStep>
-      <FormStep n={2} title={isId ? "Kewajiban yang harus tetap jalan" : "Obligations that must continue"} desc={isId ? "Terisi otomatis dari kalkulator lain jika sudah dihitung." : "Filled in from other calculators if you've used them."}>
+      <FormStep n={3} title={isId ? "Kewajiban yang harus tetap jalan" : "Obligations that must continue"} desc={isId ? "Terisi otomatis dari kalkulator lain jika sudah dihitung." : "Filled in from other calculators if you've used them."}>
       <NumberInput label={inputLabel(isId ? "Utang tersisa" : "Outstanding debt", debtAuto)} prefix="Rp" value={debt} onChange={(v) => { setDebt(v); setDebtAuto(false); }} step={10000000}/>
       <NumberInput label={inputLabel(isId ? "Dana pendidikan & tujuan keluarga" : "Education & family goals fund", goalsAuto)} help={isId ? "Total target yang harus tetap tercapai walau pencari nafkah tidak ada, mis. dana pendidikan anak." : "Goals that must still be reached even without the breadwinner, e.g. children's education."} prefix="Rp" value={goals} onChange={(v) => { setGoals(v); setGoalsAuto(false); }} step={10000000}/>
       </FormStep>
-      <FormStep n={3} title={isId ? "Proteksi yang sudah kamu punya" : "Protection you already have"} desc={isId ? "Lihat di polis. Isi 0 kalau belum punya." : "Check your policies. Enter 0 if you have none."}>
+      <FormStep n={4} title={isId ? "Proteksi yang sudah kamu punya" : "Protection you already have"} desc={isId ? "Lihat di polis. Isi 0 kalau belum punya." : "Check your policies. Enter 0 if you have none."}>
       <NumberInput label={isId ? "Santunan jiwa terpasang" : "Life cover in force"} help={isId ? "Uang pertanggungan (UP) asuransi jiwa: uang yang dibayarkan ke ahli waris jika tertanggung meninggal dunia. Lihat di polis." : "Life insurance sum assured: the amount paid to beneficiaries if the insured dies. Check your policy."} prefix="Rp" value={lifeCover} onChange={setLifeCover} step={50000000}/>
       <NumberInput label={isId ? "Santunan sakit kritis terpasang" : "Critical illness cover in force"} help={isId ? "Santunan tunai saat didiagnosis penyakit kritis yang tercantum di polis (mis. kanker, stroke, serangan jantung)." : "A cash benefit paid on diagnosis of a critical illness listed in the policy (e.g. cancer, stroke, heart attack)."} prefix="Rp" value={criticalCover} onChange={setCriticalCover} step={25000000}/>
       <NumberInput label={isId ? "Premi / bulan terpasang" : "Premium / month in force"} help={isId ? "Total premi semua polis per bulan (jiwa, sakit kritis, kesehatan)." : "Total monthly premium across all policies (life, critical illness, health)."} prefix="Rp" value={premium} onChange={setPremium} step={100000}/>
@@ -1080,32 +1139,8 @@ function InsuranceCalc({ onSaveResult, onNavigate }) {
       {hasHealth && <NumberInput label={isId ? "Limit tahunan" : "Annual limit"} help={isId ? "Batas maksimal biaya rawat inap yang ditanggung polis dalam satu tahun." : "The maximum inpatient cost your policy covers in a year."} prefix="Rp" value={healthLimit} onChange={setHealthLimit} step={50000000}/>}
       </FormStep>
     </div>}
-    results={<div style={{ display: "grid", gap: 10, minWidth: 0 }}>
-      <ResultTile label={isId ? "Gap proteksi (jiwa + sakit kritis)" : "Protection gap (life + critical illness)"} value={fmtShort(gapTotal)} sub={isId ? "Masuk ke skor Proteksi di Financial Checkup" : "Feeds the Protection score in Financial Check-Up"}/>
-      <Card padding={14}><div style={{ fontWeight: 700, fontSize: 14, marginBottom: 2 }}>{isId ? "Jiwa" : "Life"}</div>
-        {line(isId ? "Utang" : "Debt", fmtShort(nDebt))}
-        {line(isId ? "Dana pendidikan & tujuan" : "Education & goals fund", fmtShort(nGoals))}
-        {line(isId ? "Biaya hidup keluarga 5 tahun" : "Family living costs, 5 years", fmtShort(nExpenses * 12 * 5))}
-        {line(isId ? "Dana akhir hayat" : "Final expenses", fmtShort(50000000))}
-        {line((isId ? "Kebutuhan − terpasang " : "Need − cover in force ") + fmtShort(nLife), shortLife > 0 ? (isId ? "Kurang " : "Shortfall ") + fmtShort(shortLife) : (isId ? "Tercukupi" : "Fully covered"), chip(shortLife > 0 ? status(lifeRatio) : { text: isId ? "Cukup" : "Adequate", kind: "ok" }))}
-      </Card>
-      <Card padding={14}><div style={{ fontWeight: 700, fontSize: 14 }}>{isId ? "Kesehatan" : "Health"}</div>
-        {line(isId ? "Rawat inap & limit tahunan" : "Inpatient & annual limit", hasHealth ? (isId ? "Ada · " : "Yes · ") + fmtShort(nLimit) : (isId ? "Tidak ada" : "None"), chip(healthStatus))}
-        <div style={small}>{isId ? "Patokan limit minimal Rp 500 jt/tahun adalah asumsi, sesuaikan." : "The Rp 500 million/year minimum limit benchmark is an assumption; adjust it."}</div>
-      </Card>
-      <Card padding={14}><div style={{ fontWeight: 700, fontSize: 14 }}>{isId ? "Sakit kritis" : "Critical illness"}</div>
-        {line(isId ? "Pengganti penghasilan 3 tahun" : "3-year income replacement", fmtShort(needCritical))}
-        {line((isId ? "Kebutuhan − terpasang " : "Need − cover in force ") + fmtShort(nCritical), shortCritical > 0 ? (isId ? "Kurang " : "Shortfall ") + fmtShort(shortCritical) : (isId ? "Tercukupi" : "Fully covered"), chip(shortCritical > 0 ? status(criticalRatio) : { text: isId ? "Cukup" : "Adequate", kind: "ok" }))}
-      </Card>
-      <Card padding={14}><div style={{ fontWeight: 700, fontSize: 14 }}>{isId ? "Beban premi" : "Premium burden"}</div>
-        <div style={{ height: 8, borderRadius: 99, background: "rgb(var(--c-border))", overflow: "hidden" }}><div style={{ height: "100%", width: Math.min(100, premiumPct / 20 * 100) + "%", background: premiumStatus.kind === "ok" ? "rgb(var(--c-accent-text))" : premiumStatus.kind === "warn" ? "rgb(var(--c-warn))" : "rgb(var(--c-down))" }}/></div>
-        {line((fmtShort(nPremium) + (isId ? "/bln dari penghasilan" : "/month of income")), nIncome > 0 ? premiumPct.toLocaleString(isId ? "id-ID" : "en-US", { maximumFractionDigits: 1 }) + "%" : "-", chip(premiumStatus))}
-        <div style={small}>{isId ? "Patokan umum 7–10% dari penghasilan." : "General benchmark: 7–10% of income."}</div>
-      </Card>
-      <div style={small}>{isId ? "Patokan umum untuk edukasi, bukan rekomendasi produk." : "General benchmarks for education, not a product recommendation."}</div>
-      <div style={{ background: "rgb(var(--c-forest-50))", borderRadius: 12, padding: 12, fontSize: 12, lineHeight: 1.55, color: "rgb(var(--c-forest-800))", overflowWrap: "anywhere" }}>{isId ? "Tahukah kamu? Besar proteksi ideal bukan sekadar mengikuti nominal polis orang lain. Hitung kebutuhan santunan berdasarkan penghasilan, tanggungan, utang, dan tujuan keluarga agar perlindungannya sesuai kebutuhan." : "Did you know? The ideal amount of protection is not about copying someone else's policy. Calculate the benefit you need based on income, dependents, debts, and family goals so your coverage fits your needs."}</div>
-      <a href={getKonsultasiUrl()} style={{ display: "block", width: "100%", boxSizing: "border-box", background: "rgb(var(--c-accent))", color: "rgb(var(--c-accent-ink))", borderRadius: 10, padding: "12px 14px", fontSize: 13, fontWeight: 700, textAlign: "center", textDecoration: "none" }}>{isId ? "Konsultasikan Rencana" : "Consult Your Plan"}</a>
-    </div>}
+    results={<GriReportTables summary={insSummary} detail={insDetail} />}
+    reportOverride={griReport("insurance", insSummary, insDetail)}
     onSave={() => onSaveResult({ id: "insurance", title: isId ? "Kebutuhan Asuransi" : "Insurance Needs", value: fmtShort(gapTotal) + " gap", plan: { type: "income_protection", targetAmount: gapTotal, income: nIncome, timeframe: 5, preparedAssets: nLife + nCritical } })}
     nextSteps={(() => {
       const tips = [];
@@ -1448,6 +1483,7 @@ function PensionCalc({ onSaveResult, onNavigate }) {
   const [retirementAge, setRetirementAge] = React.useState(60);
   const [lifeExpectancy, setLifeExpectancy] = React.useState(85);
   const [currentAge, setCurrentAge] = React.useState(35);
+  const [personName, setPersonName] = React.useState("");
   const [inflation, setInflation] = React.useState(3);
   const [returnRate, setReturnRate] = React.useState(6);
 
@@ -1469,57 +1505,48 @@ function PensionCalc({ onSaveResult, onNavigate }) {
   const lateMonthlyPayment = lateMonths <= 0 ? null : monthlyRate === 0 ? totalNeed / lateMonths : totalNeed * monthlyRate / (Math.pow(1 + monthlyRate, lateMonths) - 1);
   const years = (value) => `${value} ${isId ? "tahun" : value === 1 ? "year" : "years"}`;
   const age = (value) => `${isId ? "Usia" : "Age"} ${value}`;
+  const rp = (v) => "Rp " + formatIDR(Math.round(v || 0));
+  const pctY = (v) => `${String(v).replace(".", ",")}%/tahun`;
+  const pSummary = { rows: [
+    { label: "Usia sekarang", value: `${currentAge} tahun` },
+    { label: "Target usia pensiun", value: `${retirementAge} tahun` },
+    { label: "Perkiraan usia harapan", value: `${lifeExpectancy} tahun` },
+    { label: "Lama menabung", value: `${yearsToRetirement} tahun` },
+    { label: "Lama masa pensiun", value: `${yearsInRetirement} tahun` },
+    { label: "Biaya hidup per bulan (harga hari ini)", value: rp(monthlyNeeded) },
+    { label: "Biaya hidup per bulan saat mulai pensiun", value: rp(futureMonthly) },
+    { label: "Rata-rata biaya hidup per bulan selama pensiun", value: rp(monthlyInRetirement) },
+    { label: "Total dana pensiun yang dibutuhkan", value: rp(totalNeed) },
+    { label: "Target Tabungan/Bulan", value: months > 0 ? rp(monthlyPayment) : "Siapkan sekarang", strong: true },
+    { kind: "group", label: "Asumsi" },
+    { label: "Inflasi biaya hidup", value: pctY(inflation) },
+    { label: "Imbal hasil investasi", value: pctY(returnRate) },
+  ] };
+  const pRows = [];
+  { let bal = 0; for (let m = 1; m <= months; m++) { bal = bal * (1 + monthlyRate) + monthlyPayment; if (m % 12 === 0) { const t = m / 12; if (t % 5 === 0 || t === yearsToRetirement || t === 1) pRows.push({ label: `Tahun ke-${t}`, cells: [`Tahun ke-${t}\nusia ${currentAge + t}`, rp(monthlyPayment * 12), rp(monthlyPayment * 12 * t), rp(bal)] }); } } }
+  const pDetail = { head: ["Tahun", "Setoran per tahun", "Total setoran", "Saldo dana pensiun"], weights: [25, 25, 25, 25], rows: pRows,
+    note: "Saldo di akhir tahun, ditampilkan tiap 5 tahun. Target saldo saat pensiun = total dana pensiun yang dibutuhkan. Imbal hasil adalah asumsi, bukan jaminan. Cek juga saldo JHT/BPJS Ketenagakerjaan atau dana pensiun kantor yang bisa mengurangi kebutuhan ini." };
 
   return (
     <CalcLayout
       inputs={
         <>
-          <FormStep n={1} title={isId ? "Tentang kamu" : "About you"} desc={isId ? "Untuk menghitung berapa lama menabung dan berapa lama dana dipakai." : "To work out how long you save and how long the fund must last."}>
-          <Slider label={isId ? "Usia sekarang" : "Current age"} value={currentAge} onChange={(value) => { setCurrentAge(value); setRetirementAge((prev) => Math.max(prev, value + 1)); }} min={20} max={70} format={(value) => years(value)} />
+          <DataDiriStep n={1} idPrefix="pension" name={personName} setName={setPersonName} age={String(currentAge)} setAge={(v) => { const a = Math.min(79, Number(v) || 0); setCurrentAge(a); setRetirementAge((prev) => Math.max(prev, a + 1)); }} />
+          <FormStep n={2} title={isId ? "Rencana pensiun" : "Retirement plan"} desc={isId ? "Untuk menghitung berapa lama menabung dan berapa lama dana dipakai." : "To work out how long you save and how long the fund must last."}>
           <Slider label={isId ? "Target usia pensiun" : "Target retirement age"} value={retirementAge} onChange={(value) => { setRetirementAge(value); setLifeExpectancy((prev) => Math.max(prev, value + 1)); }} min={Math.max(21, currentAge + 1)} max={80} format={(value) => years(value)} />
           <Slider label={isId ? "Perkiraan usia harapan" : "Estimated life expectancy"} help={isId ? "Sampai usia berapa dana pensiun perlu cukup. Rencanakan sampai usia yang cukup panjang supaya dana tidak habis lebih dulu." : "The age your retirement fund needs to last until. Plan for a long enough life so the money doesn't run out first."} value={lifeExpectancy} onChange={setLifeExpectancy} min={retirementAge + 1} max={110} format={(value) => years(value)} />
           </FormStep>
-          <FormStep n={2} title={isId ? "Gaya hidup saat pensiun" : "Lifestyle in retirement"} desc={isId ? "Pakai nilai uang hari ini; kenaikan harga dihitung otomatis." : "Use today's money; price increases are calculated automatically."}>
+          <FormStep n={3} title={isId ? "Gaya hidup saat pensiun" : "Lifestyle in retirement"} desc={isId ? "Pakai nilai uang hari ini; kenaikan harga dihitung otomatis." : "Use today's money; price increases are calculated automatically."}>
           <NumberInput label={isId ? "Biaya hidup per bulan saat pensiun (harga hari ini)" : "Monthly living cost in retirement (today's prices)"} prefix="Rp" value={monthlyNeeded} onChange={setMonthlyNeeded} step={500000} />
           </FormStep>
-          <FormStep n={3} title={isId ? "Asumsi" : "Assumptions"}>
+          <FormStep n={4} title={isId ? "Asumsi" : "Assumptions"}>
           <Slider label={isId ? "Inflasi biaya hidup" : "Living cost inflation"} help={isId ? "Perkiraan kenaikan harga kebutuhan hidup per tahun." : "Expected yearly increase in living costs."} value={inflation} onChange={setInflation} min={0} max={15} step={0.5} format={(value) => `${value}%`} />
           <Slider label={isId ? "Return investasi" : "Investment return"} help={isId ? "Imbal hasil tahunan dari tempat tabungan pensiunmu disimpan. Tidak dijamin; pakai angka yang konservatif sesuai profil risikomu." : "Yearly return where your retirement savings are kept. Not guaranteed; use a conservative number that fits your risk profile."} value={returnRate} onChange={setReturnRate} min={0} max={20} step={0.5} format={(value) => `${value}%`} />
           </FormStep>
         </>
       }
-      results={
-        <>
-          <ResultTile
-            label={isId ? "Tabungan Bulanan Dibutuhkan" : "Required Monthly Savings"}
-            value={money(Math.round(monthlyPayment))}
-            sub={isId ? `Mulai sekarang hingga umur ${retirementAge}` : `From now until age ${retirementAge}`}
-          />
-          <Card style={{ marginTop: 16 }}>
-            <h4 style={{ marginTop: 0, marginBottom: 16 }}>{isId ? "Simulasi Pensiun" : "Retirement Simulation"}</h4>
-            <BreakdownRow label={isId ? "Tahun hingga pensiun" : "Years until retirement"} value={years(yearsToRetirement)} />
-            <BreakdownRow
-              label={isId ? "Estimasi kebutuhan bulanan saat pensiun" : "Estimated monthly needs in retirement"}
-              value={money(Math.round(monthlyInRetirement))}
-              sub={isId
-                ? `Dari ${money(Math.round(futureMonthly))} setelah penyesuaian inflasi selama ${yearsToRetirement} tahun menuju pensiun.`
-                : `From ${money(Math.round(futureMonthly))}, adjusted for inflation over ${yearsToRetirement} years until retirement.`}
-            />
-            <BreakdownRow label={isId ? "Lama masa pensiun" : "Retirement duration"} value={years(yearsInRetirement)} sub={`${age(retirementAge)}–${lifeExpectancy}`} />
-            <BreakdownRow label={isId ? "Total dana yang dibutuhkan" : "Total retirement fund needed"} value={money(Math.round(totalNeed))} highlight />
-            <BreakdownRow label={isId ? "Asumsi inflasi biaya hidup" : "Assumed living cost inflation"} value={`${inflation}% / ${isId ? "tahun" : "year"}`} />
-            <BreakdownRow label={isId ? "Asumsi return investasi" : "Assumed investment return"} value={`${returnRate}% / ${isId ? "tahun" : "year"}`} />
-          </Card>
-          <div style={{ marginTop: 10, padding: "11px 13px", background: "rgb(var(--c-cream))", border: "1px solid rgb(var(--c-border))", borderRadius: 12, fontSize: 11.5, lineHeight: 1.55, color: "rgb(var(--c-forest-800))" }}>
-            {isId
-              ? "Simulasi ini merupakan estimasi edukatif berdasarkan asumsi inflasi dan return investasi, bukan jaminan hasil investasi. Sesuaikan asumsi dengan kondisi dan profil risiko kamu."
-              : "This is an educational estimate based on assumed inflation and investment returns, not a guarantee of investment results. Adjust the assumptions to your circumstances and risk profile."}
-          </div>
-          <a href={getKonsultasiUrl()} style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: 10, textAlign: "center", padding: "12px 14px", borderRadius: 10, background: "rgb(var(--c-accent))", color: "rgb(var(--c-accent-ink))", textDecoration: "none", fontSize: 13, fontWeight: 700 }}>
-            {isId ? "Diskusikan rencana pensiunmu" : "Discuss your retirement plan"}
-          </a>
-        </>
-      }
+      results={<GriReportTables summary={pSummary} detail={pDetail} />}
+      reportOverride={griReport("pension", pSummary, pDetail)}
       onSave={() => onSaveResult({ id: "pension", title: isId ? "Dana Pensiun" : "Retirement Fund", value: money(Math.round(monthlyPayment)) + (isId ? "/bln" : "/mo"), plan: { type: "retirement", targetAmount: totalNeed, monthlyAmount: monthlyPayment, timeframe: yearsToRetirement } })}
       onNavigate={onNavigate}
       nextSteps={[
@@ -1553,6 +1580,8 @@ function HajiCalc({ onSaveResult, onNavigate }) {
   const [dpSetoran, setDpSetoran] = React.useState(10000000);
   const [inflasi, setInflasi] = React.useState(5);
   const [returnInvestasi, setReturnInvestasi] = React.useState(0);
+  const [personName, setPersonName] = React.useState("");
+  const [personAge, setPersonAge] = React.useState("");
 
   const finite = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
   const targetParsed = targetTahunInput.trim() === "" ? tahunSaatIni : Number(targetTahunInput);
@@ -1590,6 +1619,26 @@ function HajiCalc({ onSaveResult, onNavigate }) {
     setTargetTahunInput(String(Math.min(tahunSaatIni + 30, Math.max(tahunSaatIni, safeYear))));
   };
 
+  const rp = (v) => "Rp " + formatIDR(Math.round(v || 0));
+  const pctY = (v) => `${String(v).replace(".", ",")}%/tahun`;
+  const ageNow = Number(personAge) || 0;
+  const hSummary = { rows: [
+    { label: "Biaya haji saat ini (acuan)", value: rp(biayaHaji) },
+    { label: "Target tahun keberangkatan", value: `${targetBerangkat} (${tahunMenuju > 0 ? `${tahunMenuju} tahun lagi` : "tahun ini"})` },
+    { label: "Biaya haji saat berangkat", value: rp(totalBiayaDenganInflasi) },
+    { label: "Perkiraan nilai manfaat & subsidi", value: rp(estimasiBantuan) },
+    { label: "Biaya yang dibayar jemaah", value: rp(estimasiBiayaJemaah) },
+    { label: "DP / setoran awal", value: rp(dp) },
+    { label: "Kekurangan dana haji", value: rp(sisaDana) },
+    { label: "Target Tabungan/Bulan", value: sisaDana <= 0 ? "Sudah cukup" : totalBulan > 0 ? rp(budgetBulanan) : "Siapkan sekarang", strong: true },
+    { kind: "group", label: "Asumsi" },
+    { label: "Inflasi biaya haji", value: pctY(inflasiRate) },
+    { label: "Imbal hasil tabungan haji", value: pctY(returnRate) },
+  ] };
+  const hRows = [];
+  { let bal = dp; for (let t = 1; t <= Math.min(tahunMenuju, 30); t++) { for (let m = 0; m < 12; m++) bal = bal * (1 + returnBulanan) + budgetBulanan; hRows.push({ label: `Tahun ke-${t}`, cells: [`${tahunSaatIni + t}${ageNow ? `\nusia ${ageNow + t}` : ""}`, rp(budgetBulanan * 12), rp(bal), rp(Math.max(0, biayaHaji * Math.pow(1 + inflasiRate / 100, t) - bantuanAwal * Math.pow(1 + inflasiRate / 100, t)))] }); } }
+  const hDetail = { head: ["Tahun", "Setoran per tahun", "Saldo dana haji", "Biaya jemaah"], weights: [22, 26, 26, 26], rows: hRows,
+    note: "Saldo di akhir tahun, termasuk DP / setoran awal. Untuk haji reguler, biaya yang dibayar jemaah (Bipih) lebih kecil dari total biaya penyelenggaraan (BPIH) karena ada nilai manfaat dan subsidi; nilainya dapat berubah setiap tahun." };
   const labelStyle = { display: "block", fontSize: 12, fontWeight: 600, color: "rgb(var(--c-forest-800))", marginBottom: 6 };
   const yearInputStyle = {
     width: "100%", boxSizing: "border-box", border: "1px solid rgb(var(--c-border))",
@@ -1612,7 +1661,8 @@ function HajiCalc({ onSaveResult, onNavigate }) {
     <CalcLayout
       inputs={
         <>
-          <FormStep n={1} title={isId ? "Biaya & rencana berangkat" : "Cost & departure plan"}>
+          <DataDiriStep n={1} idPrefix="haji" name={personName} setName={setPersonName} age={personAge} setAge={setPersonAge} />
+          <FormStep n={2} title={isId ? "Biaya & rencana berangkat" : "Cost & departure plan"}>
           <NumberInput label={isId ? "Biaya haji saat ini (acuan)" : "Current Hajj cost (reference)"} help={isId ? "Biaya per orang yang berlaku tahun ini: dari pengumuman resmi pemerintah untuk haji reguler, atau dari travel pilihanmu untuk haji khusus/umroh." : "This year's cost per person: from the official government announcement for regular Hajj, or from your chosen travel agent for special Hajj/Umrah."} prefix="Rp" value={daftarHaji} onChange={setDaftarHaji} step={1000000} />
           <NumberInput
             help={isId ? "Nilai manfaat adalah hasil pengelolaan dana setoran haji yang dipakai menutup sebagian biaya haji reguler, sehingga yang dibayar jemaah (Bipih) lebih kecil dari total biaya penyelenggaraan (BPIH)." : "The benefit value comes from managing pilgrims' Hajj deposits and covers part of the regular Hajj cost, so what the pilgrim pays (Bipih) is less than the total operating cost (BPIH)."}
@@ -1633,55 +1683,17 @@ function HajiCalc({ onSaveResult, onNavigate }) {
             />
           </div>
           </FormStep>
-          <FormStep n={2} title={isId ? "Dana yang sudah ada" : "Funds you already have"}>
+          <FormStep n={3} title={isId ? "Dana yang sudah ada" : "Funds you already have"}>
           <NumberInput label={isId ? "DP / Setoran awal" : "Down payment / Initial deposit"} prefix="Rp" value={dpSetoran} onChange={setDpSetoran} step={1000000} />
           </FormStep>
-          <FormStep n={3} title={isId ? "Asumsi" : "Assumptions"}>
+          <FormStep n={4} title={isId ? "Asumsi" : "Assumptions"}>
           <Slider label={isId ? "Estimasi inflasi biaya haji" : "Estimated Hajj cost inflation"} help={isId ? "Perkiraan kenaikan biaya haji per tahun sampai tahun keberangkatan." : "Expected yearly increase in Hajj cost until your departure year."} value={inflasi} onChange={setInflasi} min={0} max={10} step={0.5} format={percent} />
           <Slider label={isId ? "Estimasi return investasi tahunan" : "Estimated annual investment return"} help={isId ? "Isi 0 kalau ditabung biasa. Isi di atas 0 kalau disimpan di instrumen syariah yang memberi imbal hasil. Tidak dijamin." : "Use 0 for a plain savings account. Above 0 if kept in a sharia instrument that pays a return. Not guaranteed."} value={returnInvestasi} onChange={setReturnInvestasi} min={0} max={20} step={0.5} format={percent} />
           </FormStep>
         </>
       }
-      results={
-        <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginBottom: 10 }}>
-            <div style={resultCardStyle}>
-              <div style={resultLabelStyle}>{isId ? "Target berangkat" : "Target departure"}</div>
-              <div style={resultValueStyle}>{targetBerangkat}</div>
-              <div style={subStyle}>
-                {tahunMenuju === 0 ? (isId ? "Tahun ini" : "This year") : (isId ? `Dalam ${tahunMenuju} tahun` : `In ${tahunMenuju} ${tahunMenuju === 1 ? "year" : "years"}`)}
-              </div>
-            </div>
-            <div style={resultCardStyle}>
-              <div style={resultLabelStyle}>{isId ? "Estimasi biaya jemaah (setelah bantuan)" : "Estimated pilgrim cost (after assistance)"}</div>
-              <div style={resultValueStyle}>{formatIDR(Math.round(estimasiBiayaJemaah))}</div>
-              <div style={subStyle}>
-                {isId ? "Estimasi total biaya" : "Estimated total cost"} {formatIDR(Math.round(totalBiayaDenganInflasi))} − {isId ? "bantuan" : "assistance"} {formatIDR(Math.round(estimasiBantuan))}
-              </div>
-            </div>
-          </div>
-          <Card style={{ marginTop: 10, padding: 14, gap: 10 }}>
-            <h4 style={{ margin: 0, color: "rgb(var(--c-forest-800))" }}>{isId ? "Rencana Pelunasan" : "Payoff Plan"}</h4>
-            <BreakdownRow label={isId ? "DP / Setoran awal" : "Down payment / Initial deposit"} value={formatIDR(Math.round(dp))} />
-            <BreakdownRow label={isId ? "Sisa dana dibutuhkan" : "Remaining funds needed"} value={formatIDR(Math.round(sisaDana))} />
-            <BreakdownRow label={isId ? "Budget bulanan yang diperlukan" : "Required monthly budget"} value={formatIDR(Math.round(budgetBulanan))} highlight />
-            {returnRate > 0 && hemat > 0 && <BreakdownRow label={isId ? `Lebih hemat berkat investasi ${percent(returnRate)}/thn` : `Saved thanks to ${percent(returnRate)}/yr investment return`} value={`−${formatIDR(Math.round(hemat))}/${isId ? "bln" : "mo"}`} muted />}
-          </Card>
-          <div style={{ marginTop: 10, padding: "10px 12px", background: "rgb(var(--c-cream))", border: "1px solid rgb(var(--c-border))", borderRadius: 12, fontSize: 11.5, lineHeight: 1.5, color: "rgb(var(--c-forest-800))" }}>
-            {isId
-              ? "Untuk Haji Reguler, total biaya penyelenggaraan (BPIH) tidak selalu sama dengan biaya yang dibayar jemaah (Bipih). Masukkan perkiraan gabungan Nilai Manfaat Haji dan subsidi pemerintah jika ingin memperhitungkan bantuan tersebut. Nilai aktual dapat berubah setiap tahun; proyeksi bantuan di kalkulator ini hanya asumsi, bukan angka resmi untuk tahun keberangkatan mendatang."
-              : "For Regular Hajj, the total operating cost (BPIH) is not always the same as the amount paid by the pilgrim (Bipih). Enter a combined estimate of Hajj Benefit Value and government subsidy if you want to include that assistance. Actual values may change every year; the assistance projection in this calculator is only an assumption, not an official figure for a future departure year."}
-          </div>
-          <div style={{ marginTop: 10, padding: 12, background: "rgb(var(--c-forest-50))", borderRadius: 12, fontSize: 12, lineHeight: 1.55, color: "rgb(var(--c-forest-800))" }}>
-            {isId
-              ? "Tahukah kamu? Persiapan haji bukan hanya soal biaya pelunasan, tetapi juga kesiapan menghadapi risiko kesehatan dan meninggal dunia. Rencanakan dana haji sekaligus pelajari opsi proteksi dan skema badal haji sesuai ketentuan yang berlaku."
-              : "Did you know? Hajj preparation is not only about the final payment, but also readiness for health risks and death. Plan your Hajj funds while learning about protection options and badal Hajj arrangements, subject to applicable rules."}
-          </div>
-          <a href={getKonsultasiUrl()} aria-label={isId ? "Konsultasikan Rencana" : "Consult Your Plan"} style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: 10, textAlign: "center", background: "rgb(var(--c-accent))", color: "rgb(var(--c-accent-ink))", borderRadius: 10, padding: "12px 14px", fontSize: 13, fontWeight: 700, textDecoration: "none" }}>
-            {isId ? "Konsultasikan Rencana" : "Consult Your Plan"}
-          </a>
-        </>
-      }
+      results={<GriReportTables summary={hSummary} detail={hDetail} />}
+      reportOverride={griReport("haji", hSummary, hDetail)}
       onSave={() => onSaveResult({
         id: "haji",
         title: isId ? "Haji & Umroh" : "Hajj & Umrah",
@@ -1724,6 +1736,8 @@ function WarisanCalc({ onSaveResult, onNavigate }) {
   const [ibuHidup, setIbuHidup] = React.useState(true);
   const [modeWarisan, setModeWarisan] = React.useState("syariah");
   const [targetWarisan, setTargetWarisan] = React.useState(1000000000);
+  const [personName, setPersonName] = React.useState("");
+  const [personAge, setPersonAge] = React.useState("");
 
   // CALCULATIONS
   const hartaBersih = Math.max(0, totalAset - hutang - biayaPemakaman);
@@ -1913,6 +1927,25 @@ function WarisanCalc({ onSaveResult, onNavigate }) {
   const pctTarget = targetWarisan > 0 ? Math.min(100, Math.round((Math.max(0, hartaBersih) / targetWarisan) * 100)) : 0;
   const kurangTarget = Math.max(0, targetWarisan - Math.max(0, hartaBersih));
   const totalNominalBagi = ahliWaris.reduce((sum, aw) => sum + aw.nominal, 0);
+  const rp = (v) => "Rp " + formatIDR(Math.round(v || 0));
+  const wSummary = { rows: [
+    { label: "Metode pembagian", value: modeWarisan === "syariah" ? "Syariah (faraidh)" : "Umum" },
+    { label: "Total aset", value: rp(totalAset) },
+    { label: "Utang", value: rp(hutang) },
+    { label: "Biaya pemakaman & kewajiban lain", value: rp(biayaPemakaman) },
+    { label: "Harta bersih yang dibagi", value: rp(Math.max(0, hartaBersih)), strong: modeWarisan === "syariah" },
+    { label: "Target warisan", value: rp(targetWarisan) },
+    { label: kurangTarget > 0 ? "Kekurangan dari target" : "Target warisan tercapai", value: rp(kurangTarget), strong: modeWarisan !== "syariah" },
+    ...(modeWarisan === "syariah" ? [{ label: "Jumlah ahli waris", value: `${ahliWaris.length} kelompok` }] : []),
+  ] };
+  const wDetail = modeWarisan === "syariah" && ahliWaris.length > 0 ? {
+    head: ["Ahli waris", "Bagian", "Persentase", "Nominal"], weights: [34, 22, 18, 26],
+    rows: [
+      ...ahliWaris.map((aw) => ({ label: aw.nama, cells: [`${aw.nama}\n${aw.status}`, aw.fraksiText, `${(aw.fraksi * 100).toFixed(1).replace(".", ",")}%`, rp(aw.nominal)] })),
+      { kind: "total", label: "Total dibagikan", cells: ["Total dibagikan", "", `${(totalNominalBagi / Math.max(1, hartaBersih) * 100).toFixed(1).replace(".", ",")}%`, rp(totalNominalBagi)] },
+    ],
+    note: (adaAul ? "Terjadi 'aul: bagian tiap ahli waris dikurangi secara proporsional. " : "") + "Simulasi edukatif; hasil dapat berbeda tergantung kondisi ahli waris. Untuk kasus lebih lengkap (saudara, kakek/nenek, wasiat), konsultasikan ke ahli faraidh atau Pengadilan Agama.",
+  } : null;
   const modeBtn = (active) => ({
     flex: 1, minWidth: 0, padding: "8px 6px", borderRadius: 10, border: 0, cursor: "pointer",
     font: "inherit", fontSize: 12, fontWeight: 700,
@@ -1942,22 +1975,23 @@ function WarisanCalc({ onSaveResult, onNavigate }) {
       })}
       inputs={
         <>
-          <FormStep n={1} title="Metode pembagian" help="Faraidh: pembagian warisan menurut hukum Islam, dengan bagian yang sudah ditentukan untuk tiap ahli waris. Umum: hanya menghitung harta bersih dan kecukupannya terhadap target.">
+          <DataDiriStep n={1} idPrefix="warisan" name={personName} setName={setPersonName} age={personAge} setAge={setPersonAge} />
+          <FormStep n={2} title="Metode pembagian" help="Faraidh: pembagian warisan menurut hukum Islam, dengan bagian yang sudah ditentukan untuk tiap ahli waris. Umum: hanya menghitung harta bersih dan kecukupannya terhadap target.">
           <div style={{ display: "flex", gap: 8 }}>
             <button type="button" onClick={() => setModeWarisan("umum")} style={modeBtn(modeWarisan === "umum")}>Umum</button>
             <button type="button" onClick={() => setModeWarisan("syariah")} style={modeBtn(modeWarisan === "syariah")}>Syariah (Faraidh)</button>
           </div>
           </FormStep>
-          <FormStep n={2} title="Harta yang ditinggalkan" desc="Utang dan biaya dibayar lebih dulu sebelum harta dibagi.">
+          <FormStep n={3} title="Harta yang ditinggalkan" desc="Utang dan biaya dibayar lebih dulu sebelum harta dibagi.">
           <NumberInput label="Total Aset" prefix="Rp" value={totalAset} onChange={setTotalAset} step={50000000} />
           <NumberInput label="Hutang" prefix="Rp" value={hutang} onChange={setHutang} step={10000000} />
           <NumberInput label="Biaya Pemakaman & Kewajiban" help="Biaya pengurusan jenazah dan kewajiban lain yang harus diselesaikan lebih dulu sebelum harta dibagi ke ahli waris." prefix="Rp" value={biayaPemakaman} onChange={setBiayaPemakaman} step={5000000} />
           </FormStep>
-          <FormStep n={3} title="Target warisan">
+          <FormStep n={4} title="Target warisan">
           <NumberInput label="Target Warisan" prefix="Rp" value={targetWarisan} onChange={setTargetWarisan} step={50000000} hint="Target digunakan untuk melihat kecukupan harta bersih." />
           </FormStep>
           {modeWarisan === "syariah" && (
-            <FormStep n={4} title="Ahli waris yang masih hidup" desc="Kalkulator ini mencakup pasangan, anak, ayah, dan ibu.">
+            <FormStep n={5} title="Ahli waris yang masih hidup" desc="Kalkulator ini mencakup pasangan, anak, ayah, dan ibu.">
               <div>
                 <div style={{ fontSize: 12, fontWeight: 600, color: "rgb(var(--c-forest-800))", marginBottom: 7 }}>Jenis Kelamin Pewaris</div>
                 <div style={{ display: "flex", gap: 8 }}>
@@ -1989,77 +2023,8 @@ function WarisanCalc({ onSaveResult, onNavigate }) {
           )}
         </>
       }
-      results={
-        <div style={{ display: "grid", gap: 10 }}>
-          <ResultTile
-            label="Total harta bersih"
-            value={formatIDR(Math.round(Math.max(0, hartaBersih)))}
-            sub={`Aset ${formatIDR(totalAset)} − Hutang ${formatIDR(hutang)} − Pemakaman ${formatIDR(biayaPemakaman)}`}
-          />
-          {modeWarisan === "umum" && (
-            <Card style={{ padding: 14 }}>
-              <h4 style={{ margin: "0 0 8px", fontSize: 14 }}>Target Warisan</h4>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 5 }}>
-                <span style={{ color: "rgb(var(--c-muted))" }}>Harta bersih vs target</span><b>{pctTarget}%</b>
-              </div>
-              <div style={{ height: 8, borderRadius: 8, background: "rgb(var(--c-border))", overflow: "hidden", marginBottom: 8 }}>
-                <div style={{ width: `${pctTarget}%`, height: "100%", background: "rgb(var(--c-accent))" }} />
-              </div>
-              <BreakdownRow label="Target warisan" value={formatIDR(targetWarisan)} />
-              <BreakdownRow label="Total harta bersih" value={formatIDR(Math.round(Math.max(0, hartaBersih)))} />
-              <BreakdownRow label={kurangTarget > 0 ? "Kekurangan dari target" : "Target tercapai"} value={formatIDR(Math.round(kurangTarget))} highlight />
-              <div style={{ fontSize: 11, marginTop: 8, color: "rgb(var(--c-muted))" }}>Pembagian ke ahli waris (faraidh) hanya ditampilkan pada mode Syariah.</div>
-            </Card>
-          )}
-          {modeWarisan === "syariah" && (
-            <Card style={{ padding: 14, overflow: "auto" }}>
-              <h4 style={{ margin: "0 0 6px", fontSize: 14 }}>Pembagian Warisan (Faraidh)</h4>
-              {ahliWaris.length > 0 ? (
-                <>
-                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                    <thead>
-                      <tr style={{ borderBottom: "1px solid rgb(var(--c-border))" }}>
-                        <th style={{ ...th, textAlign: "left" }}>Ahli Waris</th>
-                        <th style={{ ...th, textAlign: "right" }}>Fraksi</th>
-                        <th style={{ ...th, textAlign: "right" }}>%</th>
-                        <th style={{ ...th, textAlign: "right" }}>Nominal</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {ahliWaris.map((aw, idx) => (
-                        <tr key={idx} style={{ borderBottom: "1px solid rgb(var(--c-border))" }}>
-                          <td style={{ padding: "7px 0", fontSize: 12, fontWeight: 600 }}>
-                            <div>{aw.nama}</div>
-                            <div style={{ fontSize: 10, fontWeight: 400, color: "rgb(var(--c-muted))" }}>{aw.status}</div>
-                          </td>
-                          <td style={{ ...td, textAlign: "right" }}>{aw.fraksiText}</td>
-                          <td style={{ ...td, textAlign: "right" }}>{(aw.fraksi * 100).toFixed(1).replace(".", ",")}%</td>
-                          <td style={{ ...td, textAlign: "right", color: "rgb(var(--c-accent-text))" }}>{formatIDR(Math.round(aw.nominal))}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700, marginTop: 8 }}>
-                    <span>Total dibagikan</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{formatIDR(Math.round(totalNominalBagi))}</span>
-                  </div>
-                  {adaAul && <div style={{ fontSize: 11, marginTop: 6, color: "rgb(var(--c-muted))" }}>Terjadi 'aul: bagian dikurangi secara proporsional.</div>}
-                </>
-              ) : (
-                <div style={{ fontSize: 12, color: "rgb(var(--c-muted))" }}>Belum ada ahli waris yang dipilih.</div>
-              )}
-            </Card>
-          )}
-          {modeWarisan === "syariah" && ahliWaris.length > 0 && (
-            <Card style={{ padding: 14 }}>
-              <h4 style={{ margin: "0 0 8px", fontSize: 14 }}>Visualisasi Pembagian</h4>
-              <SimplePieChart data={pieData} colors={COLORS} />
-            </Card>
-          )}
-          <div style={{ padding: "10px 12px", borderRadius: 12, background: "rgb(var(--c-cream))", borderLeft: "3px solid rgb(var(--c-accent))", fontSize: 11, lineHeight: 1.5, color: "rgb(var(--c-forest-800))" }}>
-            <strong>Disclaimer:</strong> Simulasi ini bersifat edukatif dan dapat berbeda tergantung kondisi ahli waris serta ketentuan syariah yang berlaku. Untuk kasus kompleks, konsultasikan dengan ahli faraidh atau Pengadilan Agama.
-          </div>
-        </div>
-      }
+      results={<GriReportTables summary={wSummary} detail={wDetail} />}
+      reportOverride={griReport("warisan", wSummary, wDetail)}
     />
   );
 }
@@ -2161,33 +2126,71 @@ function ZakatCalc({ onSaveResult, onNavigate }) {
   const waqfRows = [];
   { let bal = 0; for (let t = 1; t <= Math.min(waqfN, 40); t++) { const ret = bal * waqfR; bal += ret + waqfAnnual; waqfRows.push({ t, age: ageNum > 0 ? Math.round(ageNum) + t : null, ret, bal, need: waqfGap * Math.pow(1 + waqfInflation / 100, t) }); } }
   const pctId = (n) => `${Number(n).toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`;
+  const rpZ = (v) => `Rp ${fmt(v)}`;
   const waqfSummary = [
-    { label: "Target wakaf yang ingin ditunaikan", value: `Rp ${fmt(waqfTarget)}` },
-    { label: "Dana wakaf yang sudah terkumpul", value: `Rp ${fmt(waqfHave)}` },
-    { label: "Kekurangan dana wakaf", value: `Rp ${fmt(waqfGap)}` },
+    { label: "Target wakaf yang ingin ditunaikan", value: rpZ(waqfTarget) },
+    { label: "Dana wakaf yang sudah terkumpul", value: rpZ(waqfHave) },
+    { label: "Kekurangan dana wakaf", value: rpZ(waqfGap) },
     { label: "Lama waktu menabung wakaf", value: `${waqfN} tahun` },
-    { label: "Asumsi inflasi per tahun", value: pctId(waqfInflation) },
-    { label: "Asumsi imbal hasil investasi syariah", value: pctId(waqfReturn) },
-    { label: `Kekurangan dana wakaf setelah inflasi (akhir tahun ke-${waqfN})`, value: `Rp ${fmt(waqfGapFv)}` },
-    { label: "Setoran wakaf per tahun", value: `Rp ${fmt(waqfAnnual)}` },
-    { label: "Setoran wakaf per bulan", value: `Rp ${fmt(waqfMonthly)}`, strong: true },
-    { label: "Nilai wakaf yang terlindungi (asuransi syariah)*", value: `Rp ${fmt(waqfProtected)}` },
-    { label: "Wakaf yang tersalurkan sebagai warisan kebaikan*", value: `Rp ${fmt(waqfLegacy)}` },
+    { label: `Kekurangan dana wakaf setelah inflasi (akhir tahun ke-${waqfN})`, value: rpZ(waqfGapFv) },
+    { label: "Setoran wakaf per tahun", value: rpZ(waqfAnnual) },
+    { label: "Setoran wakaf per bulan", value: rpZ(waqfMonthly), strong: true },
+    { label: "Nilai wakaf yang terlindungi (asuransi syariah)*", value: rpZ(waqfProtected) },
+    { label: "Wakaf yang tersalurkan sebagai warisan kebaikan*", value: rpZ(waqfLegacy) },
+    { kind: "group", label: "Asumsi" },
+    { label: "Inflasi per tahun", value: pctId(waqfInflation) },
+    { label: "Imbal hasil investasi syariah", value: pctId(waqfReturn) },
   ];
   const waqfNote = "*Mengacu pada ketentuan Fatwa DSN-MUI dan hukum waris Islam.";
-  const waqfReport = () => ({
-    templateKey: "zakat-waqf",
-    inputs: [],
+  const zakatNote = "Simulasi edukatif. Konfirmasi nisab dan haul ke lembaga zakat resmi (BAZNAS atau LAZ).";
+  const zTables = tab === "income" ? {
+    key: "zakat-income",
+    summary: { rows: [
+      { label: "Penghasilan per bulan", value: rpZ(income) },
+      { label: "Dasar perhitungan", value: basis === "gross" ? "Penghasilan bruto" : "Penghasilan netto (setelah kebutuhan pokok)" },
+      { label: "Harga emas per gram", value: rpZ(goldPrice) },
+      { label: "Nisab per bulan (85 g emas / 12)", value: rpZ(monthlyNisab) },
+      { label: "Status", value: incomeBasis >= monthlyNisab ? "Wajib zakat" : "Belum wajib zakat" },
+      { label: "Tarif zakat", value: pctId(rate) },
+      { label: "Zakat penghasilan per bulan", value: rpZ(monthlyZakat), strong: true },
+      { label: "Zakat penghasilan per tahun", value: rpZ(annualZakat) },
+    ], note: zakatNote },
+    detail: { head: ["Keterangan", "Per bulan", "Per tahun"], weights: [46, 27, 27], rows: [
+      { label: "Penghasilan", cells: ["Penghasilan", rpZ(income), rpZ(income * 12)] },
+      ...(basis === "gross" ? [] : [{ label: "Kebutuhan pokok", cells: ["Dikurangi kebutuhan pokok", rpZ(basicNeeds), rpZ(basicNeeds * 12)] }]),
+      { kind: "subtotal", label: "Dasar zakat", cells: ["Dasar perhitungan zakat", rpZ(incomeBasis), rpZ(incomeBasis * 12)] },
+      { label: "Nisab", cells: ["Nisab (85 g emas)", rpZ(monthlyNisab), rpZ(monthlyNisab * 12)] },
+      { kind: "total", label: "Zakat", cells: [`Zakat penghasilan (${pctId(rate)})`, rpZ(monthlyZakat), rpZ(annualZakat)] },
+    ], note: "Zakat penghasilan wajib bila dasar perhitungan mencapai nisab. Zakat yang dibayar ke lembaga resmi dapat menjadi pengurang penghasilan bruto saat lapor SPT." },
+  } : tab === "maal" ? {
+    key: "zakat-maal",
+    summary: { rows: [
+      { label: "Total harta (sudah 1 tahun / haul)", value: rpZ(totalAssets) },
+      { label: "Utang jatuh tempo", value: rpZ(debts) },
+      { label: "Harta bersih", value: rpZ(netWealth) },
+      { label: "Harga emas per gram", value: rpZ(goldPrice) },
+      { label: "Nisab (85 g emas)", value: rpZ(maalNisab) },
+      { label: "Status", value: netWealth >= maalNisab ? "Wajib zakat" : "Belum wajib zakat" },
+      { label: "Zakat maal (2,5%)", value: rpZ(maalZakat), strong: true },
+    ], note: zakatNote },
+    detail: { rows: [
+      { label: "Tabungan & deposito", value: rpZ(savings) },
+      { label: "Investasi", value: rpZ(investments) },
+      { label: "Emas & perak", value: rpZ(goldSilver) },
+      { label: "Piutang yang bisa ditagih", value: rpZ(receivables) },
+      { kind: "subtotal", label: "Total harta", value: rpZ(totalAssets) },
+      { label: "Dikurangi utang jatuh tempo", value: rpZ(debts) },
+      { kind: "subtotal", label: "Harta bersih", value: rpZ(netWealth) },
+      { kind: "total", label: "Zakat maal (2,5% x harta bersih)", value: rpZ(maalZakat) },
+    ], note: "Zakat maal wajib bila harta bersih mencapai nisab dan sudah dimiliki penuh selama satu tahun hijriah (haul)." },
+  } : {
+    key: "zakat-waqf",
     summary: { rows: waqfSummary, note: waqfNote },
-    details: [
-      { type: "heading", text: "Cara menghitung" },
-      { type: "text", text: `Kekurangan dana wakaf hari ini (Rp ${fmt(waqfGap)}) disesuaikan dengan inflasi ${pctId(waqfInflation)} selama ${waqfN} tahun menjadi Rp ${fmt(waqfGapFv)}. Setoran tahunan dihitung supaya tabungan wakaf yang tumbuh ${pctId(waqfReturn)} per tahun mencapai angka itu di akhir tahun ke-${waqfN}. Setoran per bulan adalah setoran tahunan dibagi 12.` },
-      { type: "heading", text: "Perkembangan dana wakaf per tahun" },
-      { type: "table", head: ["Tahun", "Usia", "Setoran", "Hasil investasi", "Saldo dana wakaf", "Kebutuhan (setelah inflasi)"],
-        rows: waqfRows.map((r) => [`Tahun ke-${r.t}`, r.age ? `${r.age} th` : "-", `Rp ${fmt(waqfAnnual)}`, `Rp ${fmt(r.ret)}`, `Rp ${fmt(r.bal)}`, `Rp ${fmt(r.need)}`]),
-        note: "Saldo di akhir tahun. Hasil investasi syariah adalah asumsi, bukan jaminan." },
-    ],
-  });
+    detail: { head: ["Tahun", "Setoran", "Hasil investasi", "Saldo dana wakaf", "Kebutuhan"], weights: [20, 20, 20, 20, 20],
+      rows: waqfRows.map((r) => ({ label: `Tahun ke-${r.t}`, cells: [`Tahun ke-${r.t}${r.age ? `\nusia ${r.age}` : ""}`, rpZ(waqfAnnual), rpZ(r.ret), rpZ(r.bal), rpZ(r.need)] })),
+      note: `Saldo di akhir tahun. Kebutuhan = kekurangan dana wakaf setelah inflasi ${pctId(waqfInflation)} per tahun. Setoran per bulan = setoran tahunan dibagi 12. Wakaf bersifat sukarela, tidak termasuk kewajiban zakat.` },
+  };
+  const waqfReport = griReport(zTables.key, zTables.summary, zTables.detail);
   const tabButton = (key, label) => <button type="button" aria-pressed={tab === key} onClick={() => setTab(key)} style={{ minWidth: 0, padding: "10px 5px", borderRadius: 10, border: tab === key ? "1px solid rgb(var(--c-accent))" : "1px solid rgb(var(--c-border))", background: tab === key ? "rgb(var(--c-accent))" : "rgb(var(--c-surface))", color: tab === key ? "rgb(var(--c-accent-ink))" : "rgb(var(--c-charcoal))", font: "inherit", fontSize: 12, fontWeight: 700, lineHeight: 1.3, overflowWrap: "anywhere", cursor: "pointer" }}>{label}</button>;
   const infoButton = (open, toggle, label) => <button type="button" aria-label={label} aria-expanded={open} onClick={toggle} style={{ width: 20, height: 20, flex: "0 0 20px", borderRadius: 999, border: "1px solid rgb(var(--c-border))", background: "rgb(var(--c-cream))", color: "rgb(var(--c-forest-800))", font: "inherit", fontSize: 12, fontWeight: 800, cursor: "pointer", padding: 0 }}>!</button>;
   const infoBoxStyle = { padding: "10px 12px", borderRadius: 10, background: "rgb(var(--c-cream))", border: "1px solid rgb(var(--c-border))", color: "rgb(var(--c-charcoal))", fontSize: 11, lineHeight: 1.5, overflowWrap: "anywhere" };
@@ -2269,58 +2272,7 @@ function ZakatCalc({ onSaveResult, onNavigate }) {
       </>}
       </FormStep>}
     </>}
-    results={<div style={{ display: "grid", gap: 10, minWidth: 0 }}>
-      {tab === "income" && <>
-        <ResultTile label={isId ? "Zakat penghasilan / bulan" : "Income zakat / month"} value={fmt(monthlyZakat)} sub={incomeBasis >= monthlyNisab ? (isId ? `Penghasilan di atas nisab bulanan ${fmt(monthlyNisab)}` : `Income is above the monthly nisab of ${fmt(monthlyNisab)}`) : (isId ? `Belum mencapai nisab bulanan ${fmt(monthlyNisab)}, belum wajib zakat penghasilan` : `Below the monthly nisab of ${fmt(monthlyNisab)}; income zakat is not yet due`)} />
-        <Card style={{ padding: 14 }}>
-          <h4 style={summaryTitle}>{isId ? "Ringkasan zakat" : "Zakat summary"}</h4>
-          <BreakdownRow label={isId ? "Dasar perhitungan" : "Calculation basis"} value={`${basis === "gross" ? (isId ? "Bruto" : "Gross") : (isId ? "Netto" : "Net")} · ${fmt(incomeBasis)}`} />
-          <BreakdownRow label={isId ? "Nisab / bulan" : "Nisab / month"} value={fmt(monthlyNisab)} />
-          <BreakdownRow label={isId ? "Zakat / bulan" : "Zakat / month"} value={fmt(monthlyZakat)} highlight />
-          <BreakdownRow label={isId ? "Zakat / tahun" : "Zakat / year"} value={fmt(annualZakat)} />
-        </Card>
-        <div style={noteStyle}>{isId ? "Simulasi edukatif. Konfirmasi nisab dan haul ke lembaga zakat resmi." : "Educational estimate. Confirm the nisab and haul with an official zakat institution."}</div>
-      </>}
-      {tab === "maal" && <>
-        <ResultTile label={isId ? "Zakat maal" : "Wealth zakat (Zakat Maal)"} value={fmt(maalZakat)} sub={netWealth >= maalNisab ? (isId ? "2,5% dari harta bersih, sudah di atas nisab" : "2.5% of net wealth, above the nisab") : (isId ? "Harta bersih belum mencapai nisab, belum wajib zakat maal" : "Net wealth is below the nisab; wealth zakat is not yet due")} />
-        <Card style={{ padding: 14 }}>
-          <h4 style={summaryTitle}>{isId ? "Ringkasan zakat maal" : "Wealth zakat summary"}</h4>
-          <BreakdownRow label={isId ? "Total harta" : "Total assets"} value={fmt(totalAssets)} />
-          <BreakdownRow label={isId ? "− Utang jatuh tempo" : "− Debts due"} value={fmt(debts)} />
-          <BreakdownRow label={isId ? "Harta bersih" : "Net wealth"} value={fmt(netWealth)} highlight />
-          <BreakdownRow label={isId ? "Nisab (85 g emas)" : "Nisab (85 g gold)"} value={fmt(maalNisab)} />
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 10 }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: "rgb(var(--c-charcoal))" }}>{isId ? "Status" : "Status"}</span>
-            {statusChip(netWealth >= maalNisab)}
-            {infoButton(showDebtInfo, () => setShowDebtInfo(!showDebtInfo), isId ? "Penjelasan haul zakat maal" : "Explanation of wealth zakat haul")}
-          </div>
-          {showDebtInfo && <div style={{ ...infoBoxStyle, marginTop: 8 }}>{isId ? "Zakat maal wajib bila harta bersih mencapai nisab dan sudah dimiliki penuh selama satu tahun hijriah (haul)." : "Wealth zakat is due when net wealth reaches the nisab and has been owned for one full Hijri year (haul)."}</div>}
-        </Card>
-        <div style={noteStyle}>{isId ? "Simulasi edukatif. Konfirmasi nisab dan haul ke lembaga zakat resmi." : "Educational estimate. Confirm the nisab and haul with an official zakat institution."}</div>
-      </>}
-      {tab === "waqf" && <>
-        <div style={{ minWidth: 0 }}>
-          <h4 className="gri-table-title">{isId ? "Ringkasan hasil" : "Summary"}</h4>
-          <div className="gri-table-wrap"><table className="gri-table">
-            <thead><tr><th>Keterangan</th><th className="num">Nilai</th></tr></thead>
-            <tbody>{waqfSummary.map((row) => <tr key={row.label} className={row.strong ? "subtotal" : undefined}><td>{row.label}</td><td className="num">{row.value}</td></tr>)}</tbody>
-          </table></div>
-          <p className="gri-table-note">{waqfNote}</p>
-        </div>
-        {waqfRows.length > 0 && <Card style={{ padding: 14, overflowX: "auto" }}>
-          <h4 style={summaryTitle}>{isId ? "Perkembangan dana wakaf per tahun" : "Waqf fund by year"}</h4>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11, fontVariantNumeric: "tabular-nums" }}>
-            <thead><tr style={{ color: "rgb(var(--c-muted))", textAlign: "right" }}><th style={{ textAlign: "left", padding: "4px 2px" }}>{isId ? "Tahun" : "Year"}</th><th style={{ padding: "4px 2px" }}>{isId ? "Setoran" : "Deposit"}</th><th style={{ padding: "4px 2px" }}>{isId ? "Saldo" : "Balance"}</th><th style={{ padding: "4px 2px" }}>{isId ? "Kebutuhan" : "Need"}</th></tr></thead>
-            <tbody>{waqfRows.map((r) => <tr key={r.t} style={{ borderTop: "1px solid rgb(var(--c-border))", textAlign: "right" }}><td style={{ textAlign: "left", padding: "5px 2px" }}>{r.t}{r.age ? ` (${r.age} th)` : ""}</td><td style={{ padding: "5px 2px" }}>{fmt(waqfAnnual)}</td><td style={{ padding: "5px 2px" }}>{fmt(r.bal)}</td><td style={{ padding: "5px 2px" }}>{fmt(r.need)}</td></tr>)}</tbody>
-          </table>
-        </Card>}
-        <div style={noteStyle}>{isId ? "Wakaf bersifat sukarela, tidak termasuk kewajiban zakat." : "Waqf is voluntary and is not a zakat obligation."}</div>
-      </>}
-      <div style={{ padding: 12, borderRadius: 12, background: "rgb(var(--c-forest-50))", color: "rgb(var(--c-forest-800))", fontSize: 12, lineHeight: 1.55, overflowWrap: "anywhere" }}>
-        {isId ? "Tahukah kamu? Wakaf bisa menjadi amal jariyah yang manfaatnya terus mengalir. Kamu bisa merencanakan wakaf melalui alokasi aset atau mengeksplorasi skema proteksi jiwa dengan manfaat santunan yang diniatkan untuk wakaf, sesuai ketentuan polis dan lembaga wakaf." : "Did you know? Waqf can be a continuing charity (sadaqah jariyah) whose benefits keep flowing. You can plan waqf through asset allocation or explore life-protection schemes whose benefit is intended for waqf, subject to the policy terms and the waqf institution."}
-      </div>
-      <a href={getKonsultasiUrl()} style={{ display: "block", width: "100%", boxSizing: "border-box", textAlign: "center", padding: "12px 14px", borderRadius: 10, background: "rgb(var(--c-accent))", color: "rgb(var(--c-accent-ink))", textDecoration: "none", fontSize: 13, fontWeight: 700 }}>{isId ? "Konsultasikan Rencana" : "Consult Your Plan"}</a>
-    </div>}
+    results={<GriReportTables summary={zTables.summary} detail={zTables.detail} />}
     onSave={() => onSaveResult({ id: "zakat", title: isId ? "Zakat dan Wakaf" : "Zakat and Waqf", value: saveValue, plan: null })}
     onNavigate={onNavigate}
     primaryResults={tab==="income"?([{label:isId?"ZAKAT PER TAHUN":"ANNUAL INCOME ZAKAT",value:fmt(annualZakat),sub:incomeBasis>=monthlyNisab?(isId?"Sudah mencapai nisab":"Above nisab"):(isId?"Belum mencapai nisab":"Below nisab")},{label:isId?"ZAKAT PER BULAN":"MONTHLY INCOME ZAKAT",value:fmt(monthlyZakat),sub:isId?"Dasar perhitungan penghasilan":"Based on income"}]):tab==="maal"?([{label:isId?"ZAKAT MAAL":"WEALTH ZAKAT",value:fmt(maalZakat),sub:netWealth>=maalNisab?(isId?"Sudah mencapai nisab":"Above nisab"):(isId?"Belum mencapai nisab":"Below nisab")},{label:isId?"SETARA PER BULAN":"MONTHLY EQUIVALENT",value:fmt(maalZakat/12),sub:isId?"Zakat maal dibayar setahun sekali":"Wealth zakat is paid annually"}]):([{label:isId?"SETORAN WAKAF PER BULAN":"MONTHLY WAQF DEPOSIT",value:fmt(waqfMonthly),sub:isId?`Selama ${waqfN} tahun · Rp ${fmt(waqfAnnual)}/tahun`:`For ${waqfN} years · Rp ${fmt(waqfAnnual)}/year`},{label:isId?"KEKURANGAN DANA WAKAF":"WAQF SHORTFALL",value:fmt(waqfGap),sub:isId?`Setelah inflasi Rp ${fmt(waqfGapFv)}`:`After inflation Rp ${fmt(waqfGapFv)}`}])}
@@ -2338,7 +2290,7 @@ function ZakatCalc({ onSaveResult, onNavigate }) {
           ? [isId ? <>Sisihkan <b>Rp {fmt(waqfMonthly)}/bulan</b> selama {waqfN} tahun supaya target wakaf tercapai.</> : <>Set aside <b>Rp {fmt(waqfMonthly)}/month</b> for {waqfN} years to reach your waqf target.</>,
              isId ? "Salurkan lewat nazhir wakaf uang yang terdaftar di Badan Wakaf Indonesia (BWI)." : "Give through a cash-waqf nazhir registered with Badan Wakaf Indonesia (BWI)."]
           : [isId ? "Dana wakaf yang terkumpul sudah memenuhi target." : "Your waqf funds already meet the target."])}
-      reportOverride={tab === "waqf" ? waqfReport : undefined}
+      reportOverride={waqfReport}
       calcId="zakat"
     relatedId={null}
   />;

@@ -29,7 +29,7 @@ export interface ReportData {
  * Bentuk lebar: cells (sesuai summary.head). kind "group" = judul kelompok selebar tabel,
  * "subtotal"/"total" = baris jumlah (tebal).
  */
-export interface SummaryRow { label: string; value?: string; cells?: string[]; strong?: boolean; kind?: "group" | "subtotal" | "total"; sub?: string }
+export interface SummaryRow { label: string; value?: string; cells?: string[]; strong?: boolean; kind?: "group" | "subtotal" | "total"; sub?: string; win?: number[] }
 export interface ReportLead { name: string; whatsapp: string; email: string }
 
 /**
@@ -234,6 +234,60 @@ const REPORT_TEMPLATES: Record<string, ReportTemplate> = {
     intro: "Berikut ini adalah perhitungan perencanaan rumah dan KPR sesuai data yang telah diisi.",
     bridge: "KPR adalah komitmen jangka panjang. Pastikan cicilan tetap terbayar dan rumah tetap menjadi milik keluarga, walau terjadi risiko pada pencari nafkah.",
   },
+  checkup: {
+    title: "Financial Check-Up",
+    quote: "Keuangan yang sehat adalah fondasi untuk mewujudkan setiap impian. Sama seperti check-up kesehatan, memeriksa arus kas, dana darurat, dan perlindungan secara rutin membantu kita mengambil keputusan keuangan dengan lebih tenang.",
+    intro: "Berikut hasil pemeriksaan keuangan sesuai data yang telah diisi. Analisis ini mencakup perbandingan pos pengeluaran dengan pos idealnya, kecukupan dana darurat, dan kebutuhan asuransi jiwa untuk melindungi keluarga.",
+    bridge: "Hasil check-up ini adalah langkah awal. Rapikan pos pengeluaran yang belum ideal, lengkapi dana darurat, dan pastikan perlindungan yang dimiliki sudah sesuai kebutuhan, agar rencana keuangan keluarga tetap berjalan walau terjadi risiko sakit, kehilangan penghasilan, atau meninggal dunia.",
+  },
+  pension: {
+    title: "Perencanaan Dana Pensiun",
+    quote: "Masa pensiun adalah waktu untuk menikmati hasil kerja keras. Supaya tetap mandiri dan tidak bergantung pada anak, dana pensiun perlu disiapkan sedini mungkin.",
+    intro: "Berikut perhitungan perencanaan dana pensiun sesuai data yang telah diisi.",
+    bridge: "Dana pensiun dikumpulkan dalam waktu yang panjang. Pastikan rencana ini tetap berjalan walau terjadi risiko sakit kritis atau kehilangan penghasilan di tengah jalan, agar masa pensiun tetap tenang sesuai rencana.",
+  },
+  haji: {
+    title: "Perencanaan Dana Haji",
+    quote: "Berangkat ke Tanah Suci adalah impian yang layak dipersiapkan dengan sungguh-sungguh. Dengan perhitungan yang jelas, biaya pelunasan bisa disiapkan sedikit demi sedikit.",
+    intro: "Berikut perhitungan perencanaan dana haji sesuai data yang telah diisi.",
+    bridge: "Persiapan haji bukan hanya soal biaya pelunasan. Pastikan rencana ini tetap terlaksana walau terjadi risiko kesehatan atau meninggal dunia, sesuai ketentuan yang berlaku.",
+  },
+  warisan: {
+    title: "Perencanaan Warisan",
+    quote: "Warisan terbaik adalah rencana yang jelas, agar keluarga yang ditinggalkan tidak terbebani dan tetap rukun.",
+    intro: "Berikut perhitungan perencanaan warisan sesuai data yang telah diisi.",
+    bridge: "Harta yang ada hari ini bisa berkurang oleh utang dan biaya. Pastikan warisan untuk keluarga tetap utuh sesuai rencana melalui perlindungan jiwa yang tepat.",
+  },
+  invest: {
+    title: "Perencanaan Investasi",
+    quote: "Investasi yang konsisten mengubah setoran kecil menjadi dana besar. Kuncinya adalah waktu, disiplin, dan alokasi yang sesuai profil risiko.",
+    intro: "Berikut proyeksi investasi sesuai data yang telah diisi.",
+    bridge: "Rencana investasi butuh waktu untuk bertumbuh. Pastikan setoran rutin tetap berjalan walau terjadi risiko sakit atau kehilangan penghasilan, agar target investasi tetap tercapai.",
+  },
+  insurance: {
+    title: "Analisis Kebutuhan Asuransi",
+    quote: "Asuransi bukan soal membeli polis, melainkan memastikan keluarga tetap bisa melanjutkan hidup ketika risiko terjadi.",
+    intro: "Berikut hasil analisis kebutuhan proteksi sesuai data yang telah diisi, meliputi asuransi jiwa, sakit kritis, kesehatan, dan beban premi.",
+    bridge: "Kebutuhan proteksi berubah seiring perjalanan hidup: menikah, punya anak, atau mengambil KPR. Tinjau ulang secara berkala agar perlindungan keluarga selalu sesuai kebutuhan.",
+  },
+  "debt-payoff": {
+    title: "Perencanaan Pelunasan Utang",
+    quote: "Bebas utang membuka ruang untuk menabung dan berinvestasi. Dengan strategi yang tepat, utang bisa lunas lebih cepat dan bunga yang dibayar lebih kecil.",
+    intro: "Berikut perhitungan pelunasan utang sesuai data yang telah diisi.",
+    bridge: "Utang tidak otomatis lunas ketika pencari nafkah meninggal dunia atau kehilangan penghasilan. Siapkan perlindungan agar keluarga tidak menanggung sisa utang.",
+  },
+  "zakat-income": {
+    title: "Perhitungan Zakat Penghasilan",
+    quote: "Zakat membersihkan harta dan menenangkan hati. Dengan perhitungan yang jelas, kewajiban ini bisa ditunaikan tepat waktu setiap bulan.",
+    intro: "Berikut perhitungan zakat penghasilan sesuai data yang telah diisi.",
+    bridge: "Penghasilan adalah sumber zakat, sedekah, dan semua rencana keuangan keluarga. Pastikan penghasilan ini tetap terlindungi walau terjadi risiko sakit atau meninggal dunia.",
+  },
+  "zakat-maal": {
+    title: "Perhitungan Zakat Maal",
+    quote: "Zakat membersihkan harta dan menenangkan hati. Dengan perhitungan yang jelas, kewajiban ini bisa ditunaikan tepat waktu saat haul tiba.",
+    intro: "Berikut perhitungan zakat maal sesuai data yang telah diisi.",
+    bridge: "Harta yang dikumpulkan perlu dijaga agar tetap bermanfaat bagi keluarga dan sesama. Pastikan harta ini terlindungi melalui perencanaan proteksi dan warisan yang tepat.",
+  },
   nikah: {
     title: "Perencanaan Dana Pernikahan",
     quote: "Hari pernikahan adalah awal perjalanan baru bersama pasangan. Supaya momen ini berjalan sesuai harapan tanpa meninggalkan beban utang, biayanya perlu direncanakan sejak sekarang.",
@@ -325,7 +379,7 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
 
   const paragraph = (value: string, size = 9.5, color: readonly [number, number, number] = C.ink, style: "normal" | "bold" | "italic" = "normal", width = contentW, x = M) => {
     doc.setFont("helvetica", style); doc.setFontSize(size); doc.setTextColor(...color);
-    const lines = doc.splitTextToSize(pdfText(value), width);
+    const lines = String(value).split("\n").flatMap((part) => doc.splitTextToSize(pdfText(part), width));
     lines.forEach((line: string) => { ensure(lineH(size) + 1); doc.text(line, x, y); y += lineH(size) + 0.6; });
     y += 1.6;
   };
@@ -403,8 +457,8 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
     const wsum = weights.reduce((a, b) => a + b, 0);
     const widths = weights.map((w) => (w / wsum) * contentW);
     const xs = widths.map((_, i) => M + widths.slice(0, i).reduce((a, b) => a + b, 0));
-    const size = cols >= 5 ? 8.4 : 9.4;
-    const pad = 3;
+    const size = cols >= 6 ? 7.8 : cols >= 5 ? 8.4 : 9.4;
+    const pad = cols >= 6 ? 2.2 : 3;
     const vpad = 2.6;
     const drawHead = () => {
       doc.setFont("helvetica", "bold"); doc.setFontSize(size - 0.6); doc.setTextColor(...C.mintInk);
@@ -444,7 +498,8 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
       if (row.strong) { doc.setFillColor(...C.soft); doc.rect(M, y, contentW, h, "F"); doc.setFillColor(...C.teal); doc.rect(M, y, 1, h, "F"); }
       else if (!bold && zebra++ % 2 === 1) { doc.setFillColor(250, 251, 252); doc.rect(M, y, contentW, h, "F"); }
       wrapped.forEach((l, i) => {
-        if (row.strong && i > 0) doc.setTextColor(...C.teal); else if (i === 0 && !bold) doc.setTextColor(...C.ink2); else doc.setTextColor(...C.ink);
+        if (row.win?.includes(i)) { doc.setFont("helvetica", "bold"); doc.setTextColor(...C.win); }
+        else { doc.setFont("helvetica", bold ? "bold" : "normal"); if (row.strong && i > 0) doc.setTextColor(...C.teal); else if (i === 0 && !bold) doc.setTextColor(...C.ink2); else doc.setTextColor(...C.ink); }
         doc.text(l, i > 0 ? xs[i] + widths[i] - pad : xs[i] + pad, y + vpad + lineH(fs) * 0.85, i > 0 ? { align: "right" } : undefined);
       });
       y += h;
