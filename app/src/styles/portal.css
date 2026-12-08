@@ -121,3 +121,11 @@ html.dark .gri-table tr.group b { color: #4FB8E0; }
   .gri-table th, .gri-table td { padding: 8px 9px; }
   .gri-table td:first-child { min-width: 140px; }
 }
+
+/* Header tabel hijau (sama dengan tombol Unduh Laporan PDF), berlaku untuk semua tabel kalkulator */
+.wp-calc-layout table thead th, .gri-table th { background: #3FCF95 !important; color: #0B3B28 !important; border-bottom: 0 !important; }
+.wp-calc-layout table thead tr { background: #3FCF95; }
+.gri-edu-chips button { display: inline-flex; align-items: center; gap: 5px; }
+.gri-edu-level-actions { display: flex; justify-content: flex-end; margin: -2px 0 8px; }
+.gri-edu-remove { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--wpm-line2); background: transparent; color: #C2410C; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+.gri-edu-remove:hover { background: rgba(194,65,12,.06); }
