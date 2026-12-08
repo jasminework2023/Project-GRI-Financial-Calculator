@@ -55,3 +55,4 @@ html.dark .gri-portal-eyebrow { color: #3FCF95; }
 .gri-brand > span:last-child { min-width: 0; overflow: hidden; }
 .gri-brand b, .gri-brand small { overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 520px) { .gri-brand b .gri-brand-long { display: none; } }
+.wp-calc-mobile-bar .gri-mobile-pdf { display: inline-flex; align-items: center; gap: 5px; background: transparent !important; color: #fff !important; border: 1px solid rgba(255,255,255,.35) !important; margin-left: auto; }
