@@ -7,7 +7,7 @@ export type DetailBlock =
   | { type: "heading"; text: string }
   | { type: "kv"; label: string; value: string; sub?: string }
   | { type: "text"; text: string }
-  | { type: "table"; head: string[]; rows: string[][]; foot?: string[]; note?: string }
+  | { type: "table"; head: string[]; rows: string[][]; foot?: string[]; note?: string; win?: boolean[][] }
   | { type: "summary"; head?: string[]; rows: SummaryRow[]; note?: string; weights?: number[] };
 
 export interface ReportData {
@@ -141,16 +141,23 @@ export function collectDetails(container: Element | null): DetailBlock[] {
       return small && text(small) ? `${main} (${text(small)})` : main;
     });
     const head = el.tHead?.rows[0] ? cells(el.tHead.rows[0]) : [];
-    let rows = Array.from(el.tBodies).flatMap((b) => Array.from(b.rows)).map(cells);
+    const trs = Array.from(el.tBodies).flatMap((b) => Array.from(b.rows));
+    let rows = trs.map(cells);
+    // Sel yang ditandai hijau di web (mis. nilai yang lebih besar di tabel KPR vs Sewa).
+    let win: boolean[][] | undefined = trs.some((tr) => tr.querySelector(".wp-kpr-win"))
+      ? trs.map((tr) => Array.from(tr.children).map((td) => td.classList.contains("wp-kpr-win")))
+      : undefined;
     let note: string | undefined;
     if (rows.length > MAX_TABLE_ROWS) {
       // Tabel panjang (mis. angsuran KPR bulanan) diringkas jadi tiap 12 baris + baris terakhir.
       const total = rows.length;
-      rows = rows.filter((_, i) => i % 12 === 0 || i === total - 1);
+      const keep = (_: unknown, i: number) => i % 12 === 0 || i === total - 1;
+      rows = rows.filter(keep);
+      if (win) win = win.filter(keep);
       note = `Ditampilkan setiap 12 baris dari ${total} baris.`;
     }
     const foot = el.tFoot?.rows[0] ? cells(el.tFoot.rows[0]) : undefined;
-    return { type: "table", head, rows, foot, note };
+    return { type: "table", head, rows, foot, note, win };
   };
   const visit = (el: Element, isFirst: boolean) => {
     if (skip(el)) return;
@@ -175,7 +182,7 @@ export function collectDetails(container: Element | null): DetailBlock[] {
     if (isLeaf(el)) {
       const t = text(el);
       if (!t) return;
-      if (isFirst && t.length <= 40 && !hasDigit(t)) blocks.push({ type: "heading", text: t });
+      if (isFirst && tag !== "LI" && t.length <= 40 && !hasDigit(t)) blocks.push({ type: "heading", text: t });
       else blocks.push({ type: "text", text: tag === "LI" ? `• ${t}` : t });
       return;
     }
@@ -209,6 +216,7 @@ const C = {
   tealSoft: [234, 246, 251] as const,
   mint: [63, 207, 149] as const, // hijau tombol "Unduh Laporan PDF", untuk header tabel
   mintInk: [11, 59, 40] as const,
+  win: [22, 150, 95] as const, // angka hijau "lebih besar" di tabel KPR vs Sewa
 };
 
 /** Isi laporan per kalkulator: judul, kata mutiara, kalimat pembuka, dan penghubung ke proteksi. */
@@ -351,7 +359,7 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
     const xs = widths.map((_, i) => M + widths.slice(0, i).reduce((a, b) => a + b, 0));
     const size = cols >= 5 ? 7.6 : 8.4;
     const pad = 1.8;
-    const drawRow = (cells: string[], kind: "head" | "body" | "foot", shade: boolean) => {
+    const drawRow = (cells: string[], kind: "head" | "body" | "foot", shade: boolean, winRow?: boolean[]) => {
       doc.setFont("helvetica", kind === "body" ? "normal" : "bold"); doc.setFontSize(size);
       const wrapped = Array.from({ length: cols }, (_, i) => doc.splitTextToSize(pdfText(cells[i] || ""), widths[i] - pad * 2));
       const h = Math.max(...wrapped.map((l) => l.length)) * lineH(size) + 2.8;
@@ -368,6 +376,9 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
       wrapped.forEach((lines, i) => {
         const raw = cells[i] || "";
         const right = i > 0 && (kind === "head" ? block.rows.some((r) => isNumericCell(r[i] || "")) : isNumericCell(raw));
+        const won = kind === "body" && !!winRow?.[i];
+        if (won) { doc.setFont("helvetica", "bold"); doc.setTextColor(...C.win); }
+        else if (kind === "body") { doc.setFont("helvetica", "normal"); doc.setTextColor(...C.ink); }
         doc.text(lines, right ? xs[i] + widths[i] - pad : xs[i] + pad, y + 1.6 + lineH(size) * 0.8, right ? { align: "right" } : undefined);
       });
       y += h;
@@ -376,7 +387,7 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
     const estimate = (block.rows.length + (block.foot ? 2 : 1)) * (lineH(size) + 3.2) + 6;
     ensure(estimate < 120 ? estimate : 20);
     if (block.head.length) drawRow(block.head, "head", false);
-    block.rows.forEach((r, i) => drawRow(r, "body", i % 2 === 1));
+    block.rows.forEach((r, i) => drawRow(r, "body", i % 2 === 1, block.win?.[i]));
     if (block.foot) drawRow(block.foot, "foot", false);
     doc.setDrawColor(...C.line); doc.line(M, y, W - M, y);
     y += 3;
