@@ -1,0 +1,2027 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   PALETTE
+   Nilai ditulis sebagai channel RGB (tanpa koma) supaya Tailwind
+   bisa menambahkan opacity sendiri: text-charcoal/60, bg-forest-50/40, dst.
+   ============================================================ */
+:root {
+  /* Theme tokens — Light */
+  --c-forest-50: 239 246 243;
+  --c-forest-100: 226 231 229;
+  --c-forest-200: 209 218 214;
+  --c-forest-300: 148 163 157;
+  --c-forest-400: 74 222 128;
+  --c-forest-500: 14 159 110;
+  --c-forest-600: 14 159 110;
+  --c-forest-700: 4 120 83;
+  --c-forest-800: 17 24 39;
+  --c-forest-900: 17 24 39;
+
+  /* Legacy rose utilities now resolve to semantic red (down/expense), never pink. */
+  --c-rose-50: 255 241 242;
+  --c-rose-100: 255 228 230;
+  --c-rose-200: 254 205 211;
+  --c-rose-300: 253 164 175;
+  --c-rose-400: 251 113 133;
+  --c-rose-500: 214 51 79;
+  --c-rose-600: 201 45 70;
+  --c-rose-700: 169 30 54;
+
+  /* Legacy lilac utilities are mapped to green tints for compatibility. */
+  --c-lilac-50: 240 253 247;
+  --c-lilac-100: 220 252 231;
+  --c-lilac-400: 110 231 183;
+  --c-lilac-600: 0 122 74;
+  --c-lilac-700: 0 95 58;
+
+  --c-yellow-50: 255 247 214;
+  --c-yellow-100: 255 236 176;
+  --c-yellow-500: 242 169 0;
+  --c-yellow-700: 90 74 18;
+
+  /* Legacy orange utilities become neutral/warning tones. */
+  --c-orange-50: 244 245 246;
+  --c-orange-100: 228 230 232;
+  --c-orange-500: 242 169 0;
+
+  --c-cream: 244 245 247;
+  --c-surface: 255 255 255;
+  --c-border: 229 231 235;
+  --c-charcoal: 17 24 39;
+  --c-muted: 107 114 128;
+  --c-shadow: 17 24 39;
+  --c-accent: 14 159 110;
+  --c-accent-ink: 255 255 255;
+  --c-accent-text: 4 120 83;
+  --c-up: 0 122 74;
+  --c-down: 214 51 79;
+  --c-warn: 242 169 0;
+
+  /* Goals / Target design tokens */
+  --goal-page-bg: 244 245 247;
+  --goal-card-bg: 255 255 255;
+  --goal-border: 229 231 235;
+  --goal-surface: 236 238 242;
+  --goal-text: 17 24 39;
+  --goal-muted: 107 114 128;
+  --goal-progress-start: 74 222 159;
+  --goal-progress-end: 14 159 110;
+  --goal-positive: 14 159 110;
+  /* Asset composition chart categories — never green/red because those are reserved for up/down. */
+  --asset-liquid: 37 99 235;
+  --asset-bond: 124 58 237;
+  --asset-stock: 14 165 233;
+  --asset-fund: 245 158 11;
+  --asset-gold: 234 88 12;
+  --asset-p2p: 100 116 139;
+  --asset-other: 71 85 105;
+    --asset-real: 6 182 212;
+
+  /* Asset Tracker design tokens */
+  --asset-page-bg: 243 244 246;
+  --asset-card-bg: 255 255 255;
+  --asset-primary-text: 23 32 51;
+  --asset-secondary-text: 123 132 146;
+  --asset-primary-green: 7 132 92;
+  --asset-profit-bg: 234 245 240;
+  --asset-chart-green: 12 163 111;
+  --asset-chart-blue: 37 99 235;
+  --asset-chart-mint: 94 224 182;
+  --asset-chart-gray: 161 169 181;
+  --asset-chart-slate: 75 85 99;
+  --asset-loss: 220 82 82;
+  --asset-loss-bg: 252 238 238;
+  --asset-nav-dark: 39 50 68;
+  --shadow-pop: 0 6px 18px rgba(17,24,39,.16);
+  --shadow-nav: 0 4px 20px rgba(17,24,39,.10);
+
+  /* Chart and calculator tokens used by existing UI. */
+  --chart-axis: #6B7280;
+  --chart-grid: rgba(15, 26, 20, 0.10);
+  --chart-1: #0F9D6B;
+  --chart-2: #FFC815;
+  --chart-3: #6EE7B7;
+  --chart-4: #9CA3AF;
+  --chart-5: #4B5563;
+  --chart-6: #007A4A;
+  --chart-7: #D6334F;
+  --chart-8: #00B86E;
+  --chart-income: #00C27A;
+  --chart-expense: #D6334F;
+  --chart-saving: #F2A900;
+
+
+
+
+
+
+
+
+
+
+
+
+}
+
+/* Theme tokens — Dark */
+html.dark {
+  /* Old Money — Charcoal & Silver */
+  --wp-bg: 11 12 13;
+  --wp-sidebar: 16 17 18;
+  --wp-card: 20 21 22;
+  --wp-card-elevated: 27 28 30;
+  --wp-border: 43 45 48;
+  --wp-text-primary: 213 216 220;
+  --wp-text-secondary: 141 146 152;
+  --wp-accent: 185 189 195;
+  --wp-negative: 217 149 138;
+  --wp-positive: 157 184 168;
+
+  --goal-page-bg: 10 11 14;
+  --goal-card-bg: 20 22 27;
+  --goal-border: 36 39 47;
+  --goal-surface: 29 32 39;
+  --goal-text: 243 244 246;
+  --goal-muted: 156 163 175;
+  --goal-progress-start: 110 231 183;
+  --goal-progress-end: 52 211 153;
+  --goal-positive: 52 211 153;
+
+  /* Existing semantic tokens now point to the dark theme tokens. */
+  --c-forest-50: var(--wp-card-elevated);
+  --c-forest-100: var(--wp-border);
+  --c-forest-200: var(--wp-border);
+  --c-forest-300: var(--wp-text-secondary);
+  --c-forest-400: var(--wp-accent);
+  --c-forest-500: var(--wp-accent);
+  --c-forest-600: var(--wp-accent);
+  --c-forest-700: var(--wp-accent);
+  --c-forest-800: var(--wp-text-primary);
+  --c-forest-900: var(--wp-text-primary);
+
+  --c-rose-50: 38 29 27;
+  --c-rose-100: 55 35 32;
+  --c-rose-200: 86 53 48;
+  --c-rose-300: var(--wp-negative);
+  --c-rose-400: var(--wp-negative);
+  --c-rose-500: var(--wp-negative);
+  --c-rose-600: var(--wp-negative);
+  --c-rose-700: var(--wp-negative);
+
+  --c-lilac-50: var(--wp-card-elevated);
+  --c-lilac-100: var(--wp-card-elevated);
+  --c-lilac-400: var(--wp-accent);
+  --c-lilac-600: var(--wp-accent);
+  --c-lilac-700: var(--wp-text-primary);
+
+  --c-yellow-50: var(--wp-card-elevated);
+  --c-yellow-100: var(--wp-card-elevated);
+  --c-yellow-500: var(--wp-accent);
+  --c-yellow-700: var(--wp-text-primary);
+
+  --c-orange-50: var(--wp-card-elevated);
+  --c-orange-100: var(--wp-border);
+  --c-orange-500: var(--wp-accent);
+
+  --c-cream: var(--wp-bg);
+  --c-surface: var(--wp-card);
+  --c-border: var(--wp-border);
+  --c-charcoal: var(--wp-text-primary);
+  --c-muted: var(--wp-text-secondary);
+  --c-shadow: 0 0 0;
+  --c-accent: var(--wp-accent);
+  --c-accent-ink: var(--wp-bg);
+  --c-accent-text: var(--wp-accent);
+  --c-up: var(--wp-positive);
+  --c-down: var(--wp-negative);
+  --c-warn: var(--wp-accent);
+
+  /* Asset/chart colors are neutralized for dark mode. */
+  --asset-liquid: var(--wp-accent);
+  --asset-bond: var(--wp-text-secondary);
+  --asset-stock: var(--wp-text-primary);
+  --asset-fund: var(--wp-accent);
+  --asset-gold: var(--wp-text-secondary);
+  --asset-p2p: var(--wp-text-secondary);
+  --asset-other: var(--wp-border);
+  --asset-real: var(--wp-text-primary);
+
+  --asset-page-bg: var(--wp-bg);
+  --asset-card-bg: var(--wp-card);
+  --asset-primary-text: var(--wp-text-primary);
+  --asset-secondary-text: var(--wp-text-secondary);
+  --asset-primary-green: var(--wp-accent);
+  --asset-profit-bg: var(--wp-card-elevated);
+  --asset-chart-green: var(--wp-accent);
+  --asset-chart-blue: var(--wp-text-primary);
+  --asset-chart-mint: var(--wp-accent);
+  --asset-chart-gray: var(--wp-text-secondary);
+  --asset-chart-slate: var(--wp-border);
+  --asset-loss: var(--wp-negative);
+  --asset-loss-bg: var(--wp-card-elevated);
+  --asset-nav-dark: var(--wp-sidebar);
+
+  --shadow-pop: none;
+  --shadow-nav: none;
+
+  --chart-axis: #8D9298;
+  --chart-grid: rgba(185, 189, 195, 0.18);
+  --chart-1: #B9BDC3;
+  --chart-2: #8D9298;
+  --chart-3: #D5D8DC;
+  --chart-4: #8D9298;
+  --chart-5: #2B2D30;
+  --chart-6: #B9BDC3;
+  --chart-7: #D9958A;
+  --chart-8: #9DB8A8;
+  --chart-income: #9DB8A8;
+  --chart-expense: #D9958A;
+  --chart-saving: #B9BDC3;
+}
+html,
+body {
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+body {
+  background-color: rgb(var(--c-cream));
+  color: rgb(var(--c-charcoal));
+}
+
+* {
+  scrollbar-width: thin;
+}
+
+/* bg-white dipakai luas sebagai warna kartu; di dark mode diarahkan ke
+   surface gelap. Varian ber-opacity (bg-white/10 di sidebar) tidak ikut
+   terpengaruh karena class-nya berbeda. */
+html.dark .bg-forest-700 {
+  background-color: rgb(22 56 44) !important;
+}
+
+html.dark .bg-forest-600 {
+  background-color: rgb(var(--c-forest-600)) !important;
+}
+
+html.dark .bg-rose-600 {
+  background-color: rgb(var(--c-rose-600)) !important;
+}
+
+html.dark .bg-yellow-500 {
+  background-color: rgb(var(--c-yellow-500)) !important;
+}
+
+html.dark .bg-white {
+  background-color: rgb(var(--c-surface)) !important;
+  border-color: rgb(255 255 255 / 0.08);
+}
+
+/* Kartu di dark mode diberi garis tipis + bayangan supaya terlihat
+   "naik" dari latar, bukan menyatu jadi satu blok gelap. */
+html.dark .shadow-card {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 10px rgb(0 0 0 / 0.25);
+}
+
+/* Elemen form bawaan browser */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: rgb(var(--c-surface));
+  color: rgb(var(--c-charcoal));
+  border-color: rgb(255 255 255 / 0.14);
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: rgb(var(--c-charcoal) / 0.45);
+}
+html.dark option {
+  background-color: rgb(var(--c-surface));
+  color: rgb(var(--c-charcoal));
+}
+
+/* Recharts: garis sumbu & tooltip */
+html.dark .recharts-cartesian-axis-line,
+html.dark .recharts-cartesian-axis-tick-line {
+  stroke: var(--chart-grid);
+}
+html.dark .recharts-tooltip-wrapper .recharts-default-tooltip {
+  background-color: rgb(var(--c-surface)) !important;
+  border-color: rgb(255 255 255 / 0.14) !important;
+  color: rgb(var(--c-charcoal)) !important;
+}
+html.dark .recharts-legend-item-text {
+  color: rgb(var(--c-charcoal)) !important;
+}
+
+/* Kalkulator finansial memakai banyak inline style; variabel di bawah
+   dipakai lewat wrapper .wp-calculator (lihat FinancialCalculator.tsx). */
+.wp-calculator {
+  color: rgb(var(--c-charcoal));
+}
+
+html.dark .wp-calculator .card {
+  background: rgb(var(--c-surface)) !important;
+}
+
+html.dark .wp-calculator button[style*="background: white"] {
+  background: rgb(var(--c-cream)) !important;
+  color: rgb(var(--c-charcoal)) !important;
+}
+
+html.dark .wp-calculator svg text {
+  fill: rgb(var(--c-charcoal)) !important;
+}
+
+html.dark .bg-gradient-to-br.from-white {
+  --tw-gradient-from: rgb(var(--c-surface)) var(--tw-gradient-from-position);
+}
+
+html.dark .bg-gradient-to-br.via-forest-50\/45 {
+  --tw-gradient-via: rgb(var(--c-forest-50) / 0.45) var(--tw-gradient-via-position);
+}
+
+html.dark .bg-gradient-to-br.to-rose-50\/30 {
+  --tw-gradient-to: rgb(var(--c-rose-50) / 0.30) var(--tw-gradient-to-position);
+}
+
+/* Guidance gradient surfaces stay readable in dark mode. */
+html.dark .from-white {
+  --tw-gradient-from: rgb(var(--c-surface)) var(--tw-gradient-from-position);
+}
+
+
+/* ============================================================
+   DARK MODE — GLOBAL READABILITY OVERRIDES
+   Pastikan seluruh halaman benar-benar mengikuti mode gelap:
+   background halaman gelap, surface/card gelap, teks utama terang,
+   teks sekunder hijau muda/abu terang, dan form tetap terbaca.
+   ============================================================ */
+html.dark,
+html.dark body,
+html.dark #root {
+  background-color: #0d1411 !important;
+  color: #e9f3ee !important;
+}
+
+html.dark .bg-cream,
+html.dark [class*="bg-cream/"] {
+  background-color: #0d1411 !important;
+}
+
+/* Surface putih menjadi surface gelap. bg-white/10 sidebar sengaja
+   tidak disentuh agar tetap translucent. */
+html.dark .bg-white,
+html.dark .bg-white\/70,
+html.dark .bg-white\/90 {
+  background-color: #1b2822 !important;
+}
+
+/* Main text palette */
+html.dark [class*="text-forest-900"],
+html.dark [class*="text-forest-800"] {
+  color: #e8f4ee !important;
+}
+
+html.dark [class*="text-forest-700"] {
+  color: #9ed8bd !important;
+}
+
+html.dark [class*="text-forest-600"] {
+  color: #83cbaa !important;
+}
+
+html.dark [class*="text-charcoal/"] {
+  color: #b8c9c1 !important;
+}
+
+html.dark [class*="text-charcoal-"],
+html.dark .text-charcoal {
+  color: #e1ebe6 !important;
+}
+
+html.dark [class*="text-rose-700"] {
+  color: #FF5C7A !important;
+}
+
+html.dark [class*="text-rose-600"] {
+  color: #FF5C7A !important;
+}
+
+/* Borders / subtle surfaces */
+html.dark [class*="border-charcoal/"] {
+  border-color: rgb(255 255 255 / 0.14) !important;
+}
+
+html.dark [class*="border-forest-100"],
+html.dark [class*="border-forest-200"] {
+  border-color: rgb(110 170 145 / 0.28) !important;
+}
+
+html.dark [class*="bg-charcoal/"] {
+  background-color: rgb(255 255 255 / 0.07) !important;
+}
+
+/* White-background controls stay readable in dark mode. */
+html.dark button.bg-white,
+html.dark a.bg-white,
+html.dark input.bg-white,
+html.dark select.bg-white,
+html.dark textarea.bg-white {
+  background-color: #1b2822 !important;
+  color: #e8f4ee !important;
+}
+
+html.dark ::placeholder {
+  color: #82968d !important;
+}
+
+/* Recharts labels and axes */
+html.dark .recharts-text,
+html.dark .recharts-cartesian-axis-tick-value {
+  fill: #b8c9c1 !important;
+}
+
+/* Financial Calculator: all surfaces and form controls follow the active theme. */
+.wp-calculator .wp-calc-card {
+  background: rgb(var(--c-surface)) !important;
+  color: rgb(var(--c-charcoal));
+}
+.wp-calculator input,
+.wp-calculator select,
+.wp-calculator textarea {
+  background: rgb(var(--c-cream)) !important;
+  color: rgb(var(--c-charcoal)) !important;
+  border-color: rgb(var(--c-border)) !important;
+}
+.wp-calculator input::placeholder,
+.wp-calculator textarea::placeholder {
+  color: rgb(var(--c-muted)) !important;
+}
+.wp-calculator option {
+  background: rgb(var(--c-surface)) !important;
+  color: rgb(var(--c-charcoal)) !important;
+}
+html.dark .wp-calculator .card,
+html.dark .wp-calculator .wp-calc-card {
+  background: rgb(var(--c-surface)) !important;
+  color: rgb(var(--c-charcoal)) !important;
+}
+html.dark .wp-calculator button[style*="background: white"] {
+  background: rgb(var(--c-cream)) !important;
+  color: rgb(var(--c-charcoal)) !important;
+}
+
+/* Calculator controls: keep all input cards and controls readable in both themes. */
+.wp-calculator .wp-calc-card { background: rgb(var(--c-surface)) !important; color: rgb(var(--c-charcoal)); }
+.wp-calculator input, .wp-calculator select, .wp-calculator textarea { background: rgb(var(--c-cream)) !important; color: rgb(var(--c-charcoal)) !important; border-color: rgb(var(--c-border)) !important; }
+.wp-calculator input::placeholder, .wp-calculator textarea::placeholder { color: rgb(var(--c-muted)) !important; }
+.wp-calculator option { background: rgb(var(--c-surface)) !important; color: rgb(var(--c-charcoal)) !important; }
+
+/* Chart readability: keep labels/values bright in dark mode. */
+html.dark .recharts-text, html.dark .recharts-text tspan, html.dark .recharts-cartesian-axis-tick-value, html.dark .recharts-label, html.dark .recharts-pie-label-text { fill: #f4faf7 !important; color: #f4faf7 !important; }
+html.dark .recharts-legend-item-text { color: #f4faf7 !important; }
+html.dark .recharts-default-tooltip, html.dark .recharts-tooltip-label { color: #f4faf7 !important; }
+
+
+/* Mobile layout safeguards */
+@media (max-width: 767px) {
+  html, body, #root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  button, input, select, textarea {
+    max-width: 100%;
+  }
+
+  .recharts-responsive-container {
+    max-width: 100% !important;
+  }
+}
+
+
+/* Keep the Home Total Aset nominal visibly large; the global .tabular-nums rule
+   intentionally scales other numbers down, so this hero value needs an explicit override. */
+
+
+/* Home summary hero uses its inline responsive gradient in both themes. */
+.home-asset-summary {
+  color: #062D20 !important;
+  border-color: transparent !important;
+}
+
+
+
+/* ============================================================
+   HOME — DARK MODE
+   Override hard-coded light Home surfaces so the page remains
+   readable when the global theme switches to dark.
+   ============================================================ */
+html.dark .home-page {
+  background: #0d1411 !important;
+  color: #e8f4ee !important;
+}
+
+html.dark .home-page .home-asset-summary {
+  background: linear-gradient(135deg, #202a25 0%, #18221e 55%, #111815 100%) !important;
+  color: #f4faf7 !important;
+  border-color: #2c3a33 !important;
+  box-shadow: 0 12px 36px rgba(0,0,0,.28) !important;
+}
+
+html.dark .home-page [class*="text-[#17191C]"],
+html.dark .home-page [class*="text-[#111827]"],
+html.dark .home-page [class*="text-[#172033]"],
+html.dark .home-page [class*="text-[#062D20]"],
+html.dark .home-page .text-black {
+  color: #f1f7f4 !important;
+}
+
+html.dark .home-page [class*="text-[#6B7280]"],
+html.dark .home-page [class*="text-[#7B8492]"] {
+  color: #aabbb3 !important;
+}
+
+html.dark .home-page [class*="text-[#374151]"] {
+  color: #c9d7d1 !important;
+}
+
+html.dark .home-page [class*="bg-white"] {
+  background-color: #171f1b !important;
+}
+
+html.dark .home-page [class*="border-[#E5E7EB]"],
+html.dark .home-page [class*="border-[#E7E7E5]"] {
+  border-color: #2b3832 !important;
+}
+
+html.dark .home-page [class*="bg-[#F4F5F7]"] {
+  background-color: #0d1411 !important;
+}
+
+html.dark .home-page [class*="bg-[#F8F9FA]"] {
+  background-color: #202b25 !important;
+}
+
+html.dark .home-page [class*="bg-[#ECEEF2]"] {
+  background-color: #2b3832 !important;
+}
+
+html.dark .home-page [class*="bg-[#DDF2DE]"] {
+  background-color: #173a2a !important;
+  color: #9ed8bd !important;
+}
+
+html.dark .home-page [class*="bg-[#DDF7E8]"] {
+  background-color: #163c2b !important;
+  color: #9ed8bd !important;
+}
+
+html.dark .home-page [class*="bg-[#EEF0F2]"] {
+  background-color: #202a25 !important;
+}
+
+html.dark .home-page [class*="text-[#15803D]"],
+html.dark .home-page [class*="text-[#166534]"] {
+  color: #79d6a8 !important;
+}
+
+html.dark .home-page [class*="text-[#9CA3AF]"] {
+  color: #82968d !important;
+}
+
+html.dark .home-page [class*="text-[#E5E7EB]"] {
+  color: #33423b !important;
+}
+
+/* Asset goal progress on the light hero. */
+html.dark .home-page .home-asset-summary .bg-\[\#E5E7EB\] {
+  background-color: #33423b !important;
+}
+
+/* Main menu: dark surface with high-contrast labels/icons. */
+html.dark .home-page [data-tour="main-menu"] > div:last-child {
+  background: #151b18 !important;
+  border-color: #2b3832 !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.24) !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] button:not([aria-expanded]) {
+  color: #e8f4ee !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] button:not([aria-expanded]):hover {
+  background: #202b25 !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] button:not([aria-expanded]) svg {
+  color: #9ed8bd !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] button[aria-expanded] {
+  color: #f4faf7 !important;
+}
+
+/* Keep the dark Budget Tracker card balanced in both themes. */
+html.dark .home-page .home-mobile-budget-card {
+  background: #171f1b !important;
+  border-color: #2b3832 !important;
+}
+
+/* Goal cards and white content cards. */
+html.dark .home-page .shadow-card,
+html.dark .home-page [class*="bg-white"][class*="rounded-"] {
+  box-shadow: 0 1px 2px rgba(0,0,0,.4), 0 2px 12px rgba(0,0,0,.22);
+}
+
+/* Light gradient CTA / controls on Home become dark surfaces. */
+html.dark .home-page [class*="bg-forest-50"] {
+  background-color: #153328 !important;
+}
+html.dark .home-page [class*="text-forest-700"] {
+  color: #9ed8bd !important;
+}
+html.dark .home-page [class*="text-forest-800"],
+html.dark .home-page [class*="text-forest-900"] {
+  color: #e8f4ee !important;
+}
+
+/* Progress bars and dividers. */
+html.dark .home-page [class*="bg-forest-100"] {
+  background-color: #244b39 !important;
+}
+html.dark .home-page [class*="divide-[#E5E7EB]"] > * + *,
+html.dark .home-page [class*="border-t"][class*="border-[#E5E7EB]"] {
+  border-color: #2b3832 !important;
+}
+
+/* ============================================================
+   COMPACT DESIGN TOKENS — Stage 1
+   Dipakai bertahap oleh shared components pada tahap berikutnya.
+   Tidak mengubah warna brand atau hero gradient existing.
+   ============================================================ */
+:root {
+  --wp-radius-card: 20px;
+  --wp-radius-control: 14px;
+  --wp-card-padding: 18px;
+  --wp-grid-gap: 10px;
+  --wp-section-gap: 24px;
+  --wp-row-height: 40px;
+  --wp-control-height: 44px;
+}
+
+/* ============================================================
+   DESIGN LAYER v2 — rapi & eye-catching (mobile first)
+   Hanya tampilan. Tidak menyentuh data, rumus, atau struktur.
+   Bahasa visual mengikuti Cashflow Tracker: Inter medium, angka
+   tabular, kartu radius 22px, hijau hutan + kuning butter + rose.
+   ============================================================ */
+html { -webkit-text-size-adjust: 100%; }
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  
+}
+h1, h2, h3 { letter-spacing: -0.02em; }
+button { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled):active { transform: scale(0.98); }
+button { transition: transform .12s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease; }
+
+/* Shared hero surfaces — colors and contrast follow DESIGN.md. */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-size: inherit;
+  white-space: nowrap;
+}
+
+.hero-neon {
+  background: linear-gradient(150deg, #2BFFA6, #00B86E 60%, #009A5C);
+  color: #03140C;
+  box-shadow: 0 10px 40px rgba(0, 224, 138, 0.22);
+}
+.hero-emerald,
+.hero-butter {
+  background: linear-gradient(150deg, #0A8A5B, #066847 55%, #033B28);
+  color: #FFFFFF;
+  box-shadow: 0 10px 40px rgba(0, 100, 70, 0.25);
+}
+.hero-forest {
+  background:
+    radial-gradient(circle at 92% 0%, rgba(0, 224, 138, 0.42), transparent 55%),
+    linear-gradient(150deg, #0F3B2B, #0A2A20 55%, #06180F);
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 1px rgba(0, 224, 138, 0.4), 0 10px 40px rgba(0, 0, 0, 0.18);
+}
+.hero-mint {
+  background: linear-gradient(150deg, #D2FCE7, #8EF0C2 60%, #5FE3A5);
+  color: #03140C;
+  box-shadow: 0 10px 40px rgba(0, 184, 110, 0.18);
+}
+.hero-neon, .hero-emerald, .hero-forest, .hero-mint, .hero-butter {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Kartu & judul halaman */
+.page-title { color: rgb(var(--c-forest-900)); }
+.page-sub { margin-top: 6px; font-size: 13px; line-height: 1.45; color: rgb(var(--c-charcoal) / 0.6); }
+.section-title { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; color: rgb(var(--c-forest-900)); }
+
+/* Bottom sheet (mobile) */
+@keyframes wp-sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes wp-fade { from { opacity: 0; } to { opacity: 1; } }
+.wp-sheet { animation: wp-sheet-up .22s cubic-bezier(.2,.8,.2,1) both; }
+.wp-backdrop { animation: wp-fade .18s ease both; }
+
+/* Bottom navigation uses the active theme surface and a soft floating shadow. */
+.wp-nav {
+  background: rgb(var(--c-surface));
+  border: 1px solid rgb(var(--c-border));
+  box-shadow: var(--shadow-nav);
+}
+
+/* Fokus keyboard yang terlihat */
+:focus-visible { outline: 2px solid rgb(var(--c-forest-500)); outline-offset: 2px; border-radius: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* Dark: halaman & kartu */
+html.dark .hero-butter { color: #FFFFFF; }
+html.dark .page-sub { color: #b8c9c1; }
+
+
+/* Wealth Planner: keep numeric values on one line throughout the app. */
+.num,
+.tabular-nums,
+[data-numeric],
+.recharts-label,
+.recharts-cartesian-axis-tick-value {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+
+.num,
+.tabular-nums {
+  min-width: 0;
+  max-width: 100%;
+  font-size: clamp(0.72rem, 2.7vw, 1em);
+}
+
+/* Calculator: preserve mobile layout while allowing desktop content to shrink
+   inside grids instead of clipping or pushing columns beyond their cards. */
+.wp-calculator,
+.wp-calculator .card,
+.wp-calculator [class*="grid"],
+.wp-calculator [class*="flex"] {
+  min-width: 0;
+}
+
+.wp-calculator {
+  width: 100%;
+  max-width: 100%;
+}
+
+@media (min-width: 768px) {
+  .wp-calculator {
+    overflow-x: clip;
+  }
+
+  .wp-calculator input,
+  .wp-calculator select,
+  .wp-calculator button {
+    max-width: 100%;
+  }
+}
+
+
+/* Stage 2 + 4: consistent shared surfaces in dark mode. Keep semantic income/expense colors intact. */
+html.dark .bg-white {
+  background-color: rgb(var(--c-surface)) !important;
+}
+html.dark .border-forest-100\/50,
+html.dark .border-forest-100\/70,
+html.dark .border-forest-100 {
+  border-color: rgb(var(--c-border)) !important;
+}
+html.dark .shadow-card {
+  box-shadow: 0 1px 2px rgba(0,0,0,.16), 0 6px 20px -8px rgba(0,0,0,.28);
+}
+html.dark .home-asset-summary {
+  color: #062D20 !important;
+}
+
+
+/* Asset Tracker total should visually match the Komposisi Aset section heading. */
+.asset-tracker-total-value {
+  font-size: clamp(25px, 7vw, 34px) !important;
+  white-space: nowrap;
+}
+
+
+/* Keep the three main report headline amounts large despite global numeric sizing. */
+.report-headline-amount {
+  font-size: clamp(28px, 7.5vw, 34px) !important;
+  white-space: nowrap;
+}
+
+
+/* Goals actions stay compact and aligned on a single row. */
+.goals-page .goal-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.goals-page .goal-actions-row > button { margin: 0; }
+.goals-page .goal-actions-row > button:first-child { flex: 0 1 auto; }
+.goals-page .goal-sim-button { margin: 0 !important; }
+.goals-page .goal-card h2 { line-height: 1.2; }
+.goals-page .goal-card { border-radius: 24px; }
+.goals-page .goal-plan-box { min-height: 88px; }
+.goals-page .goal-plan-box .goal-progress-track > div[style*="width: 0%"] { display: none; }
+
+
+/* Final Goals compact layout and light/dark tokens. */
+.goals-page { color: #111815; }
+.dark .goals-page { color: #FFFFFF; }
+.goals-page .goal-card-wrap > .goal-card {
+  display: block !important;
+  padding: 14px !important;
+  border: 1px solid #D3E6E1 !important;
+  border-radius: 24px !important;
+  background: #FFFFFF !important;
+  box-shadow: none !important;
+}
+.dark .goals-page .goal-card-wrap > .goal-card {
+  border-color: #223333 !important;
+  background: #131316 !important;
+  box-shadow: 0 8px 28px rgba(0,224,138,.06) !important;
+}
+.goals-page .goal-card-a .goal-plan-box {
+  background: linear-gradient(135deg, #29FBA3 0%, #08C578 45%, #009D5D 100%) !important;
+  color: #03140C !important;
+  box-shadow: 0 10px 22px rgba(0,184,110,.18) !important;
+}
+.goals-page .goal-card-b .goal-plan-box {
+  background: linear-gradient(135deg, #066C49 0%, #022B1E 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 10px 22px rgba(0,184,110,.14) !important;
+}
+.dark .goals-page .goal-card-b .goal-plan-box {
+  background: linear-gradient(135deg, #0A7A52 0%, #04241A 100%) !important;
+}
+.goals-page .goal-plan-a .goal-progress-track { background: #009E5F !important; }
+.goals-page .goal-plan-a .goal-progress-fill { background: #03140C !important; }
+.goals-page .goal-plan-b .goal-progress-track { background: #2E785F !important; }
+.goals-page .goal-plan-b .goal-progress-fill { background: #FFFFFF !important; }
+.goals-page .goal-actions-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 10px !important;
+  margin-top: 12px !important;
+}
+.goals-page .goal-actions-row > button {
+  margin: 0 !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+  white-space: nowrap !important;
+}
+.goals-page .goal-actions-row > button:first-child {
+  background: #00B86E !important;
+  color: #03140C !important;
+}
+.dark .goals-page .goal-actions-row > button:first-child { background: #00E08A !important; }
+.goals-page .goal-actions-row > button.goal-sim-button {
+  background: #FFFFFF !important;
+  color: #111815 !important;
+  border-color: #E4E6E8 !important;
+}
+.dark .goals-page .goal-actions-row > button.goal-sim-button {
+  background: #131316 !important;
+  color: #FFFFFF !important;
+  border-color: #2A2A31 !important;
+}
+.goals-page .goal-card h2 { font-size: 17px !important; font-weight: 700 !important; line-height: 1.2 !important; }
+.goals-page .goal-card .goal-plan-box { min-height: 88px; }
+.goals-page .goal-card .goal-progress-track { height: 6px !important; margin-top: 8px !important; }
+.goals-page .goal-card .goal-progress-fill { min-width: 0 !important; }
+@media (max-width: 359px) {
+  .goals-page .goal-actions-row > button { flex-basis: 50% !important; padding-left: 8px !important; padding-right: 8px !important; font-size: 13px !important; }
+}
+
+
+/* Goals: requested bright plan box and explicit typography overrides. */
+.goals-page .goal-card .goal-plan-box,
+.dark .goals-page .goal-card .goal-plan-box {
+  background: linear-gradient(145deg, #29FBA3 0%, #08C578 45%, #009D5D 100%) !important;
+  color: #03140C !important;
+  border-radius: 20px !important;
+  padding: 14px 16px !important;
+  box-shadow: 0 10px 22px rgba(0,184,110,.18) !important;
+}
+.goals-page .goal-card .goal-plan-box .goal-target-amount {
+  color: #03140C !important;
+  font-size: 30px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.1 !important;
+  margin-top: 2px !important;
+}
+.goals-page .goal-card .goal-plan-box > p:first-child,
+.goals-page .goal-card .goal-plan-box > div > span:first-child {
+  font-size: 14px !important;
+  font-weight: 400 !important;
+}
+.goals-page .goal-card .goal-plan-box > div > span:last-child {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+}
+.goals-page .goal-card .goal-progress-track {
+  height: 8px !important;
+  margin-top: 10px !important;
+  background: #009E5F !important;
+  border-radius: 9999px !important;
+}
+.goals-page .goal-card .goal-progress-fill {
+  background: #03140C !important;
+  min-width: 0 !important;
+}
+.goals-page .goal-card h2 { font-size: 20px !important; font-weight: 700 !important; }
+.goals-page .goal-card .goal-icon-tile { width: 40px !important; height: 40px !important; }
+.goals-page .goal-card .goal-asset-row { height: 44px !important; }
+.goals-page .goal-card .goal-asset-row p { font-size: 16px !important; font-weight: 400 !important; }
+.goals-page .goal-card .goal-asset-row > span { font-size: 16px !important; font-weight: 700 !important; }
+.goals-page .goal-card .goal-asset-row > button { background: transparent !important; }
+.goals-page .goal-card .goal-actions-row { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; gap: 10px !important; margin-top: 12px !important; }
+.goals-page .goal-card .goal-actions-row > button { height: 46px !important; font-size: 16px !important; font-weight: 700 !important; margin: 0 !important; }
+.goals-page .goal-card .goal-actions-row > button:first-child { flex: 1 1 0 !important; }
+.goals-page .goal-card .goal-actions-row > button.goal-sim-button { flex: 1 1 0 !important; }
+.goals-page > div > p.text-\[20px\] { font-size: 20px !important; font-weight: 700 !important; }
+
+
+/* Goals compact typography overrides: explicit pixel sizes. */
+.goals-page .page-title { font-size: 24px !important; font-weight: 800 !important; }
+.goals-page .page-sub { font-size: 13px !important; font-weight: 400 !important; }
+.goals-page .goal-card h2 { font-size: 16px !important; font-weight: 700 !important; line-height: 1.2 !important; }
+.goals-page .goal-card > div > div > p,
+.goals-page .goal-card .goal-plan-box > p:first-child { font-size: 12px !important; font-weight: 400 !important; }
+.goals-page .goal-card .goal-plan-box .goal-target-amount {
+  font-size: 22px !important; font-weight: 800 !important;
+  letter-spacing: -0.02em !important; line-height: 1.1 !important;
+}
+.goals-page .goal-card .goal-plan-box > div > span:first-child { font-size: 12px !important; font-weight: 400 !important; }
+.goals-page .goal-card .goal-plan-box > div > span:last-child { font-size: 12px !important; font-weight: 700 !important; }
+.goals-page .goal-card .goal-progress-track { height: 6px !important; }
+.goals-page .goal-card .goal-asset-row p { font-size: 14px !important; font-weight: 400 !important; }
+.goals-page .goal-card .goal-asset-row > span { font-size: 14px !important; font-weight: 700 !important; }
+.goals-page .goal-card .goal-actions-row > button { height: 42px !important; font-size: 14px !important; font-weight: 700 !important; }
+.goals-page .goal-card .goal-asset-row + p { font-size: 12px !important; font-weight: 400 !important; }
+.goals-page .goal-card .goal-plan-box { padding: 12px 14px !important; }
+.goals-page .goal-list-heading { font-size: 16px !important; font-weight: 700 !important; }
+.goals-page .goal-add-button { height: 36px !important; font-size: 14px !important; font-weight: 700 !important; }
+
+
+/* Financial Protection page visual-only theme */
+.financial-protection-page > div:first-child { margin-bottom: 0 !important; }
+.financial-protection-page > .protection-hero,
+.financial-protection-page > div:has(.protection-hero-title) {
+  border: 1px solid #07794E !important;
+  border-radius: 24px !important;
+  padding: 16px !important;
+  background: radial-gradient(circle at top right, rgba(7,112,73,.9) 0%, rgba(10,63,45,.55) 28%, transparent 55%), linear-gradient(145deg,#0A2A20 0%,#061A11 100%) !important;
+  box-shadow: 0 12px 32px rgba(12,203,125,.25) !important;
+  color: #FFFFFF !important;
+}
+.dark .financial-protection-page > .protection-hero,
+.dark .financial-protection-page > div:has(.protection-hero-title) {
+  box-shadow: 0 0 0 1px rgba(0,224,138,.14), 0 0 30px rgba(0,224,138,.2) !important;
+}
+.financial-protection-page h1 { font-size: 26px !important; font-weight: 800 !important; letter-spacing: -.02em !important; }
+.financial-protection-page h1 + p { font-size: 13px !important; font-weight: 400 !important; line-height: 1.3 !important; color: #6B7280 !important; }
+.dark .financial-protection-page h1 + p { color: #9A9AA5 !important; }
+.financial-protection-page .protection-hero-title { font-size: 22px !important; font-weight: 800 !important; letter-spacing: -.02em !important; margin-top: 6px !important; }
+.financial-protection-page .protection-hero-description { font-size: 13px !important; line-height: 1.35 !important; color: rgba(255,255,255,.85) !important; margin-top: 6px !important; }
+.financial-protection-page .protection-stats { margin-top: 12px !important; display: flex !important; flex-direction: column !important; gap: 0 !important; width: 100% !important; min-width: 0 !important; }
+.financial-protection-page .protection-stats > div { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; width: 100% !important; min-width: 0 !important; min-height: 0 !important; padding: 13px 4px !important; border-radius: 0 !important; background: transparent !important; }
+.financial-protection-page .protection-stats > div p:first-child { min-width: 0 !important; font-size: 13px !important; line-height: 1.4 !important; font-weight: 400 !important; color: rgba(255,255,255,.85) !important; }
+.financial-protection-page .protection-stats > div p.num { flex: 0 0 auto !important; max-width: 62% !important; overflow-wrap: anywhere !important; text-align: right !important; font-size: 18px !important; line-height: 1.3 !important; font-weight: 800 !important; color: #FFFFFF !important; }
+.financial-protection-page .protection-stats > div:last-child { margin-top: 4px !important; padding: 13px 12px !important; border-radius: 14px !important; background: #00E08A !important; }
+.financial-protection-page .protection-stats > div:last-child p:first-child,
+.financial-protection-page .protection-stats > div:last-child p.num { color: #03140C !important; }
+.financial-protection-page .protection-cta { margin-top: 10px !important; height: 46px !important; border-radius: 16px !important; background: #00B86E !important; color: #03140C !important; font-size: 15px !important; font-weight: 700 !important; box-shadow: none !important; }
+.dark .financial-protection-page .protection-cta { background: #00E08A !important; }
+.financial-protection-page > div:has(.protection-hero-title) + div { margin-top: 12px !important; }
+.financial-protection-page .protection-plan-card { border-radius: 24px !important; padding: 16px !important; border-color: #E4E6E8 !important; background: #FFFFFF !important; }
+.dark .financial-protection-page .protection-plan-card { border-color: #25252C !important; background: #131316 !important; }
+.financial-protection-page .protection-plan-icon { width: 46px !important; height: 46px !important; border-radius: 14px !important; background: #D6F4E8 !important; color: #00794A !important; }
+.dark .financial-protection-page .protection-plan-icon { background: #103428 !important; color: #4DF0A8 !important; }
+.financial-protection-page .protection-plan-card .protection-plan-name { font-size: 18px !important; font-weight: 700 !important; }
+.financial-protection-page .protection-plan-card .protection-plan-subtitle { font-size: 14px !important; font-weight: 400 !important; color: #6B7280 !important; }
+.dark .financial-protection-page .protection-plan-card .protection-plan-subtitle { color: #9A9AA5 !important; }
+.financial-protection-page .protection-plan-card .protection-plan-metrics { margin-top: 14px !important; display: flex !important; flex-direction: column !important; width: 100% !important; min-width: 0 !important; }
+.financial-protection-page .protection-plan-card .protection-plan-metrics > div { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; width: 100% !important; min-width: 0 !important; padding: 12px 0 !important; }
+.financial-protection-page .protection-plan-card .protection-plan-metrics > div > p:first-child,
+.financial-protection-page .protection-plan-card .protection-plan-metrics > div > div > p:first-child { flex: 1 1 auto !important; min-width: 0 !important; font-size: 12px !important; font-weight: 400 !important; line-height: 1.4 !important; color: #6B7280 !important; }
+.dark .financial-protection-page .protection-plan-card .protection-plan-metrics > div > p:first-child,
+.dark .financial-protection-page .protection-plan-card .protection-plan-metrics > div > div > p:first-child { color: #9A9AA5 !important; }
+.financial-protection-page .protection-plan-card .protection-plan-metrics > div > p:last-child { flex: 0 0 auto !important; min-width: 0 !important; max-width: 65% !important; overflow-wrap: anywhere !important; text-align: right !important; font-size: 13px !important; font-weight: 700 !important; line-height: 1.35 !important; color: #111815 !important; }
+.dark .financial-protection-page .protection-plan-card .protection-plan-metrics > div > p:last-child { color: #FFFFFF !important; }
+.financial-protection-page .protection-plan-card .protection-plan-metrics > div:last-child > p:last-child { color: #D6334F !important; }
+.dark .financial-protection-page .protection-plan-card .protection-plan-metrics > div:last-child > p:last-child { color: #FF5C7A !important; }
+
+
+/* Wallet stack cards: preserve each wallet's full solid brand color in both themes. */
+.wallet-stack-card {
+  background-color: var(--wallet-stack-color) !important;
+}
+html.dark .wallet-stack-card {
+  background-color: var(--wallet-stack-color) !important;
+  box-shadow: 0 -4px 12px rgb(0 0 0 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.18) !important;
+}
+
+
+/* DESIGN LAYER v3 — font + compact */
+.page-title {
+  font-family: "Inter", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.num,
+.tabular-nums {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.rounded-\[28px\] { border-radius: 16px; }
+.rounded-\[22px\] { border-radius: 14px; }
+
+
+/* DESIGN LAYER v3 — desktop sidebar */
+.desktop-sidebar .sidebar-item {
+  color: rgb(var(--c-charcoal) / 0.62);
+}
+.desktop-sidebar .sidebar-item:hover {
+  background: rgb(var(--c-charcoal) / 0.04);
+  color: rgb(var(--c-forest-800));
+}
+.desktop-sidebar .sidebar-item-active {
+  background: rgb(var(--c-accent) / 0.12);
+  color: rgb(var(--c-accent-text));
+  font-weight: 600;
+}
+.desktop-sidebar .sidebar-icon {
+  color: rgb(var(--c-charcoal) / 0.45);
+}
+.desktop-sidebar .sidebar-item:hover .sidebar-icon {
+  color: rgb(var(--c-accent-text));
+}
+.desktop-sidebar .sidebar-icon-active {
+  color: rgb(var(--c-accent-text));
+}
+.desktop-sidebar .sidebar-active-indicator {
+  display: none;
+}
+.desktop-sidebar .sidebar-group-label {
+  color: rgb(var(--c-charcoal) / 0.42);
+}
+html.dark .desktop-sidebar {
+  background: #171c19 !important;
+  border-right-color: rgb(255 255 255 / 0.08) !important;
+}
+html.dark .desktop-sidebar .sidebar-item {
+  color: rgb(242 242 244 / 0.68);
+}
+html.dark .desktop-sidebar .sidebar-item:hover {
+  background: rgb(255 255 255 / 0.06);
+  color: rgb(var(--c-charcoal));
+}
+html.dark .desktop-sidebar .sidebar-item-active {
+  background: rgb(var(--c-accent) / 0.14);
+  color: rgb(var(--c-accent-text));
+}
+html.dark .desktop-sidebar .sidebar-icon,
+html.dark .desktop-sidebar .sidebar-group-label {
+  color: rgb(242 242 244 / 0.45);
+}
+html.dark .desktop-sidebar .sidebar-icon-active {
+  color: rgb(var(--c-accent-text));
+}
+
+/* Compact controls / rows */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+
+/* ============================================================
+   WEALTHPLANNER REDESIGN — STAGE 1
+   Visual-only tokens inspired by wealthplanner.id mockup.
+   Existing variable names are preserved for compatibility.
+   ============================================================ */
+:root {
+  --wp-bg: #F4F5F7;
+  --wp-surface: #FFFFFF;
+  --wp-border: #E5E7EB;
+  --wp-muted: #6B7280;
+  --wp-text: #111827;
+  --wp-green: #0E9F6E;
+  --wp-radius-card: 20px;
+  --wp-radius-control: 14px;
+  --wp-shadow-soft: 0 1px 2px rgba(17,24,39,.04), 0 4px 16px rgba(17,24,39,.05);
+  --wp-hero: linear-gradient(150deg,#FFFFFF 0%,#EEF2F7 55%,#DCEFE6 100%);
+  --wp-gradient-neutral: linear-gradient(150deg,#F3F5F8,#E3E7EE);
+  --wp-gradient-dark: linear-gradient(150deg,#4B5563 0%,#1F2937 55%,#0B1220 100%);
+}
+
+html.dark {
+  --wp-bg: #0F1115;
+  --wp-surface: #171A20;
+  --wp-border: #262A33;
+  --wp-muted: #9CA3AF;
+  --wp-text: #F3F4F6;
+  --wp-green: #34D399;
+  --wp-shadow-soft: none;
+  --wp-hero: linear-gradient(150deg,#1D222B 0%,#171A20 55%,#10261E 100%);
+  --wp-gradient-neutral: linear-gradient(150deg,#222730,#171A20);
+  --wp-gradient-dark: linear-gradient(150deg,#3A4150 0%,#222733 55%,#0B0D11 100%);
+}
+
+body {
+  font-family: "Inter", system-ui, sans-serif;
+  background: var(--wp-bg);
+}
+
+@media (max-width: 1023px) {
+  .wp-mobile-header {
+    background: color-mix(in srgb, var(--wp-bg) 88%, transparent);
+    backdrop-filter: blur(18px);
+  }
+
+  .wp-mobile-title {
+    font-family: "Inter", system-ui, sans-serif !important;
+    font-size: 24px !important;
+    font-weight: 800 !important;
+    letter-spacing: -.03em !important;
+  }
+
+  .wp-mobile-action {
+    width: 42px !important;
+    height: 42px !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--wp-border) !important;
+    background: var(--wp-surface) !important;
+    box-shadow: var(--wp-shadow-soft) !important;
+  }
+
+  .wp-nav {
+    height: 64px;
+    border-radius: 22px !important;
+    border: 1px solid var(--wp-border);
+    background: var(--wp-surface);
+    box-shadow: 0 4px 20px rgba(17,24,39,.10);
+  }
+
+  .wp-nav-item {
+    min-width: 52px;
+    min-height: 44px;
+  }
+
+  .wp-nav-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+  }
+
+  .wp-nav-item-active .wp-nav-icon {
+    background: rgb(var(--c-forest-50));
+  }
+
+  .wp-nav-fab {
+    width: 52px;
+    height: 52px;
+    margin-top: -6px;
+    border-radius: 999px !important;
+    box-shadow: 0 6px 18px rgba(17,24,39,.20);
+  }
+}
+
+@media (min-width: 1024px) {
+  .wp-nav { display: none !important; }
+}
+
+
+/* ============================================================
+   WEALTHPLANNER REDESIGN — MOCKUP PALETTE
+   Neutral white / black / gray is the dominant visual system.
+   Green remains an accent only.
+   ============================================================ */
+:root {
+  --wp-bg: #F6F6F5;
+  --wp-surface: #FFFFFF;
+  --wp-border: #E7E7E5;
+  --wp-muted: #737373;
+  --wp-text: #171717;
+  --wp-green: #15803D;
+  --wp-hero: linear-gradient(135deg,#FFFFFF 0%,#F3F4F4 58%,#E1E3E3 100%);
+  --wp-gradient-neutral: linear-gradient(135deg,#FFFFFF 0%,#F0F1F2 55%,#DCDDE0 100%);
+  --wp-gradient-dark: linear-gradient(135deg,#525252 0%,#292929 58%,#171717 100%);
+}
+html.dark {
+  --wp-bg: #101112;
+  --wp-surface: #171819;
+  --wp-border: #292B2D;
+  --wp-muted: #A3A3A3;
+  --wp-text: #F5F5F5;
+  --wp-green: #4ADE80;
+  --wp-hero: linear-gradient(135deg,#202122 0%,#18191A 58%,#102118 100%);
+  --wp-gradient-neutral: linear-gradient(135deg,#292A2C 0%,#1D1E20 55%,#151617 100%);
+  --wp-gradient-dark: linear-gradient(135deg,#525252 0%,#292929 58%,#111111 100%);
+}
+
+/* Home hero cards: neutral first, accent second. */
+.hero-neutral {
+  background: #292A2D !important;
+  color: #F5F5F5 !important;
+  border: 1px solid #3A3B3D !important;
+  box-shadow: 0 12px 36px rgba(17,24,39,.10) !important;
+}
+html.dark .hero-neutral {
+  background: linear-gradient(135deg,#252628 0%,#1C1D1F 58%,#121314 100%) !important;
+  color: #F5F5F5 !important;
+  border-color: #303235 !important;
+}
+.home-asset-summary {
+  background: #292A2D !important;
+  color: #F5F5F5 !important;
+  border: 1px solid #3A3B3D !important;
+  box-shadow: 0 12px 36px rgba(17,24,39,.10) !important;
+}
+html.dark .home-asset-summary {
+  background: linear-gradient(135deg,#252628 0%,#1C1D1F 58%,#121314 100%) !important;
+  color: #F5F5F5 !important;
+  border-color: #303235 !important;
+}
+
+/* Menu tiles follow the mockup's quiet neutral treatment. */
+.home-menu-grid button,
+.home-menu-grid a {
+  border-color: #E7E7E5 !important;
+}
+.home-menu-grid .bg-\[\#DDF7E8\],
+.home-menu-grid .bg-\[\#CFEFDD\] {
+  background: #F1F2F4 !important;
+}
+.home-menu-grid .text-\[\#0B6B47\] {
+  color: #17191C !important;
+}
+
+/* Keep green for meaningful status/progress accents only. */
+.home-asset-summary .bg-\[\#008D59\]\/35 { background: #E5E7EB !important; }
+.home-asset-summary .bg-\[\#006B48\]\/20 { background: #E5E7EB !important; }
+.home-asset-summary .bg-\[\#03140C\] { background: #111827 !important; }
+
+/* Mobile summary cards should read as premium neutral cards. */
+@media (max-width: 1023px) {
+  .home-asset-summary,
+  .hero-neutral {
+    border-radius: 20px !important;
+  }
+}
+
+
+/* ============================================================
+   WEALTHPLANNER REDESIGN — STAGE 3
+   Transaction / Wallet / Budget: mockup-first neutral palette.
+   ============================================================ */
+
+/* Shared inner-page surfaces */
+.transaction-page,
+.wallets-page,
+.budget-page {
+  color: #171717;
+}
+.transaction-page .section-title,
+.wallets-page h2,
+.budget-page .section-title {
+  color: #171717 !important;
+}
+html.dark .transaction-page,
+html.dark .wallets-page,
+html.dark .budget-page {
+  color: #F5F5F5;
+}
+html.dark .transaction-page .section-title,
+html.dark .wallets-page h2,
+html.dark .budget-page .section-title {
+  color: #F5F5F5 !important;
+}
+
+/* Transaction */
+.transaction-page .rounded-2xl.bg-charcoal\/\[0\.05\] {
+  background: #F0F0F0 !important;
+}
+.transaction-page .rounded-2xl.bg-charcoal\/\[0\.05\] button {
+  border-radius: 12px !important;
+}
+.transaction-page .rounded-2xl.bg-charcoal\/\[0\.05\] button.bg-white {
+  background: #FFFFFF !important;
+  color: #171717 !important;
+  box-shadow: 0 1px 3px rgba(17,24,39,.08) !important;
+}
+.transaction-page .rounded-2xl.bg-charcoal\/\[0\.05\] button.bg-\[\#123524\] {
+  background: #171717 !important;
+  color: #FFFFFF !important;
+}
+.transaction-page .border-forest-100\/70,
+.transaction-page .border-charcoal\/10 {
+  border-color: #E5E5E5 !important;
+}
+.transaction-page .bg-\[\#DDF7E8\] {
+  background: #F0F1F2 !important;
+  color: #171717 !important;
+}
+.transaction-page .text-\[\#0B6B47\],
+.transaction-page .text-forest-900 {
+  color: #171717 !important;
+}
+.transaction-page .bg-forest-50 {
+  background: #F0F1F2 !important;
+}
+.transaction-page .text-forest-800,
+.transaction-page .text-forest-700 {
+  color: #404040 !important;
+}
+.transaction-page .divide-charcoal\/8 {
+  border-color: #ECECEC !important;
+}
+.transaction-page .bg-\[\#DFF3E7\] {
+  background: #F1F3F2 !important;
+  color: #166534 !important;
+}
+.transaction-page .bg-\[\#FDE3EA\] {
+  background: #F7F1F2 !important;
+}
+.transaction-page .bg-\[\#DCEBFF\] {
+  background: #F1F3F5 !important;
+  color: #374151 !important;
+}
+.transaction-page .bg-\[\#E8DDFA\] {
+  background: #F3F1F5 !important;
+  color: #4B5563 !important;
+}
+.transaction-page .text-\[\#0B6B47\] { color: #166534 !important; }
+.transaction-page .bg-\[\#123524\] { background: #171717 !important; }
+
+/* Wallet */
+.wallets-page > section:first-child {
+  border-radius: 20px !important;
+}
+.wallets-page > section:first-child:not([style]) {
+  background: linear-gradient(135deg,#FFFFFF 0%,#F0F1F2 60%,#DCDDE0 100%) !important;
+  color: #171717 !important;
+  border: 1px solid #E5E5E5 !important;
+  box-shadow: 0 10px 30px rgba(17,24,39,.06) !important;
+}
+.wallets-page > section:first-child:not([style]) p {
+  color: #737373 !important;
+}
+.wallets-page .wallet-stack-card {
+  border: 1px solid rgba(17,24,39,.10) !important;
+  box-shadow: 0 10px 26px rgba(17,24,39,.08) !important;
+}
+.wallets-page .bg-white {
+  background: #FFFFFF !important;
+}
+.wallets-page .border-slate-100,
+.wallets-page .border-slate-200 {
+  border-color: #E7E7E7 !important;
+}
+.wallets-page .text-slate-900,
+.wallets-page .text-slate-800 {
+  color: #171717 !important;
+}
+.wallets-page .text-slate-500,
+.wallets-page .text-slate-400 {
+  color: #737373 !important;
+}
+.wallets-page .bg-slate-100 {
+  background: #F1F2F3 !important;
+}
+.wallets-page .bg-\[\#123524\] {
+  background: #171717 !important;
+}
+.wallets-page .text-\[\#0B6B47\] {
+  color: #171717 !important;
+}
+html.dark .wallets-page > section:first-child:not([style]) {
+  background: linear-gradient(135deg,#262729 0%,#1D1E20 60%,#151617 100%) !important;
+  color: #F5F5F5 !important;
+  border-color: #303235 !important;
+}
+html.dark .wallets-page .bg-white {
+  background: #171819 !important;
+}
+html.dark .wallets-page .text-slate-900,
+html.dark .wallets-page .text-slate-800 {
+  color: #F5F5F5 !important;
+}
+
+/* Budget */
+.budget-page > section[data-tour="budget-summary"] {
+  background: linear-gradient(135deg,#FFFFFF 0%,#F0F1F2 58%,#D9DBDE 100%) !important;
+  color: #171717 !important;
+  border: 1px solid #E5E5E5 !important;
+  box-shadow: 0 10px 30px rgba(17,24,39,.06) !important;
+}
+.budget-page > section[data-tour="budget-summary"] .text-white\/70,
+.budget-page > section[data-tour="budget-summary"] .text-white\/75 {
+  color: #737373 !important;
+}
+.budget-page > section[data-tour="budget-summary"] .text-white {
+  color: #171717 !important;
+}
+.budget-page > section[data-tour="budget-summary"] .border-white\/15 {
+  border-color: #E5E5E5 !important;
+}
+.budget-page > section[data-tour="budget-summary"] .bg-white\/15 {
+  background: #E5E5E5 !important;
+}
+.budget-page > section[data-tour="budget-summary"] .bg-emerald-400 {
+  background: #15803D !important;
+}
+.budget-page > section[data-tour="budget-summary"] .bg-pink-400 {
+  background: #D1D5DB !important;
+}
+.budget-page > section[data-tour="budget-summary"] .bg-\[\#A78BFA\] {
+  background: #9CA3AF !important;
+}
+.budget-page > section[data-tour="budget-summary"] .text-\[\#F9A8D4\] {
+  color: #991B1B !important;
+}
+.budget-page .border-forest-100\/50 {
+  border-color: #E7E7E5 !important;
+}
+.budget-page .bg-\[\#F59BB8\] {
+  background: #F0F1F2 !important;
+  color: #171717 !important;
+  border: 1px solid #E5E5E5;
+}
+.budget-page .bg-\[\#0B6B47\] {
+  background: #15803D !important;
+}
+.budget-page .text-forest-900 {
+  color: #171717 !important;
+}
+.budget-page .text-forest-700,
+.budget-page .text-forest-800 {
+  color: #404040 !important;
+}
+html.dark .budget-page > section[data-tour="budget-summary"] {
+  background: linear-gradient(135deg,#262729 0%,#1D1E20 58%,#151617 100%) !important;
+  color: #F5F5F5 !important;
+  border-color: #303235 !important;
+}
+html.dark .budget-page > section[data-tour="budget-summary"] .text-white,
+html.dark .budget-page > section[data-tour="budget-summary"] .text-white\/70,
+html.dark .budget-page > section[data-tour="budget-summary"] .text-white\/75 {
+  color: #F5F5F5 !important;
+}
+html.dark .budget-page .bg-\[\#F59BB8\] {
+  background: #1D1E20 !important;
+  color: #F5F5F5 !important;
+  border-color: #303235 !important;
+}
+
+/* Mobile: cards breathe like the mockup, controls stay pill-shaped. */
+@media (max-width: 1023px) {
+  .transaction-page,
+  .wallets-page,
+  .budget-page {
+    gap: 14px !important;
+  }
+  .transaction-page > *,
+  .wallets-page > *,
+  .budget-page > * {
+    border-radius: 20px;
+  }
+  .transaction-page input,
+  .transaction-page select,
+  .budget-page select,
+  .wallets-page input,
+  .wallets-page select {
+    min-height: 44px;
+  }
+}
+
+/* HOME MOBILE — FINAL MOCKUP ALIGNMENT */
+@media (max-width: 1023px) {
+  .home-mobile-asset-card { background:linear-gradient(145deg,#5A5C60 0%,#34363A 52%,#17191C 100%) !important; border-color:#4A4C50 !important; color:#F5F5F5 !important; box-shadow:0 10px 30px rgba(17,24,39,.10); }
+  .home-mobile-budget-card { background:linear-gradient(145deg,#5A5C60 0%,#34363A 52%,#17191C 100%) !important; border-color:#4A4C50 !important; }
+  .home-budget-donut { background-color:#D1D5DB; box-shadow:inset 0 0 0 1px rgba(255,255,255,.08); }
+  .home-budget-donut-inner { background:#34363A !important; }
+  [data-tour="main-menu"] > div:first-child button { min-height:40px; }
+  [data-tour="main-menu"] .shadow-card { box-shadow:0 4px 16px rgba(17,24,39,.045); }
+}
+html.dark .home-mobile-asset-card { background:linear-gradient(145deg,#292A2C 0%,#1D1E20 58%,#121314 100%) !important; border-color:#303235 !important; color:#F5F5F5 !important; }
+html.dark .home-mobile-budget-card { background:linear-gradient(145deg,#52545A 0%,#303237 52%,#111214 100%) !important; border-color:#3A3C40 !important; }
+html.dark .home-budget-donut-inner { background:#303237 !important; }
+
+@media (max-width:1023px){
+  .home-mobile-asset-card{background:linear-gradient(145deg,#5A5C60 0%,#34363A 52%,#17191C 100%)!important;border-color:#4A4C50!important;color:#F5F5F5!important}
+  .home-mobile-budget-card{background:linear-gradient(145deg,#5A5C60 0%,#34363A 52%,#17191C 100%)!important}
+  html.dark .home-mobile-asset-card{background:linear-gradient(145deg,#292A2C 0%,#1D1E20 58%,#121314 100%)!important}
+  html.dark .home-mobile-budget-card{background:linear-gradient(145deg,#52545A 0%,#303237 52%,#111214 100%)!important}
+  [data-tour="home-assets-mobile"]{overflow:hidden!important;width:100%!important;min-width:0!important}
+  [data-tour="home-assets-mobile"]>div{display:flex!important;gap:0!important;overflow-x:auto!important;scroll-snap-type:x mandatory!important;width:100%!important;min-width:0!important}
+  [data-tour="home-assets-mobile"]>div>div{flex:0 0 100%!important;width:100%!important;min-width:100%!important;max-width:100%!important;scroll-snap-align:start!important}
+}
+
+/* HOME DARK MODE — BLACK / WHITE / GRAY DOMINANT */
+html.dark .home-page {
+  background: #101112 !important;
+  color: #F5F5F5 !important;
+}
+
+html.dark .home-page .text-\[\#17191C\],
+html.dark .home-page .text-\[\#111827\],
+html.dark .home-page .text-black {
+  color: #F5F5F5 !important;
+}
+
+html.dark .home-page .text-\[\#6B7280\],
+html.dark .home-page .text-\[\#4B5563\],
+html.dark .home-page .text-charcoal\/50,
+html.dark .home-page .text-charcoal\/60 {
+  color: #A3A3A3 !important;
+}
+
+html.dark .home-page .text-\[\#374151\] {
+  color: #D4D4D4 !important;
+}
+
+html.dark .home-page .bg-white {
+  background: #171819 !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] > div.grid {
+  background: #171819 !important;
+  border-color: #292B2D !important;
+  box-shadow: none !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] button {
+  color: #F5F5F5 !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] button:hover {
+  background: #222325 !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] button svg {
+  color: #E5E5E5 !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] button span {
+  color: #F5F5F5 !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] button span.bg-\[\#DDF7E8\] {
+  background: #1F3328 !important;
+  color: #86EFAC !important;
+}
+
+html.dark .home-page .home-mobile-asset-card {
+  background: #171819 !important;
+  border-color: #292B2D !important;
+  color: #F5F5F5 !important;
+  box-shadow: none !important;
+}
+
+html.dark .home-page .home-mobile-asset-card .text-\[\#6B7280\] {
+  color: #A3A3A3 !important;
+}
+
+html.dark .home-page .home-mobile-asset-card .text-\[\#374151\] {
+  color: #D4D4D4 !important;
+}
+
+html.dark .home-page .home-mobile-asset-card button {
+  background: #222325 !important;
+  border-color: #383A3D !important;
+  color: #F5F5F5 !important;
+}
+
+html.dark .home-page .home-mobile-budget-card {
+  background: #222325 !important;
+  border-color: #383A3D !important;
+  box-shadow: none !important;
+}
+
+html.dark .home-page .home-mobile-budget-card .text-white\/55 {
+  color: #A3A3A3 !important;
+}
+
+html.dark .home-page .home-mobile-budget-card .bg-white\/10 {
+  background: #303236 !important;
+}
+
+html.dark .home-page .home-mobile-budget-card .text-white {
+  color: #F5F5F5 !important;
+}
+
+html.dark .home-page .home-asset-summary,
+html.dark .home-page .hero-neutral {
+  background: #171819 !important;
+  border-color: #292B2D !important;
+  color: #F5F5F5 !important;
+  box-shadow: none !important;
+}
+
+html.dark .home-page .home-asset-summary .bg-\[\#E5E7EB\],
+html.dark .home-page .home-asset-summary .bg-\[\#111827\] {
+  background: #E5E7EB !important;
+}
+
+html.dark .home-page .home-asset-summary .bg-\[\#111827\] {
+  background: #F5F5F5 !important;
+}
+
+html.dark .home-page .home-asset-summary button {
+  color: #E5E5E5 !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] {
+  color: #F5F5F5 !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] > div:first-child button {
+  color: #F5F5F5 !important;
+}
+
+html.dark .home-page .home-mobile-asset-card .border-black\/10 {
+  border-color: #383A3D !important;
+}
+
+html.dark .home-page .home-mobile-asset-card .bg-white\/70 {
+  background: #222325 !important;
+}
+
+html.dark .home-page .home-mobile-asset-card .bg-\[\#E5E7EB\] {
+  background: #303236 !important;
+}
+
+
+
+/* ============================================================
+   DARK THEME — OLD MONEY / CHARCOAL + SILVER
+   Final semantic layer. Light theme is intentionally untouched.
+   ============================================================ */
+html.dark,
+html.dark body,
+html.dark #root {
+  background: rgb(var(--wp-bg)) !important;
+  color: rgb(var(--wp-text-primary)) !important;
+}
+
+html.dark .bg-cream,
+html.dark [class*="bg-cream/"] { background: rgb(var(--wp-bg)) !important; }
+
+html.dark .bg-white,
+html.dark .bg-white\/70,
+html.dark .bg-white\/90,
+html.dark [class*="bg-white"][class*="rounded-"] {
+  background: rgb(var(--wp-card)) !important;
+  border-color: rgb(var(--wp-border)) !important;
+}
+
+html.dark .border-forest-100,
+html.dark .border-forest-200,
+html.dark [class*="border-[#E5E7EB]"],
+html.dark [class*="border-[#E7E7E5]"] {
+  border-color: rgb(var(--wp-border)) !important;
+}
+
+html.dark [class*="text-forest-900"],
+html.dark [class*="text-forest-800"],
+html.dark [class*="text-[#17191C]"],
+html.dark [class*="text-[#111827]"],
+html.dark [class*="text-[#172033]"],
+html.dark [class*="text-[#062D20]"],
+html.dark .text-black {
+  color: rgb(var(--wp-text-primary)) !important;
+}
+
+html.dark [class*="text-forest-700"],
+html.dark [class*="text-forest-600"],
+html.dark [class*="text-[#6B7280]"],
+html.dark [class*="text-[#7B8492]"],
+html.dark [class*="text-[#4B5563]"],
+html.dark [class*="text-[#9CA3AF]"],
+html.dark [class*="text-charcoal/"] {
+  color: rgb(var(--wp-text-secondary)) !important;
+}
+
+html.dark [class*="text-rose-"],
+html.dark [class*="text-[#D6334F]"],
+html.dark [class*="text-[#FF5C7A]"] {
+  color: rgb(var(--wp-negative)) !important;
+}
+
+html.dark [class*="text-green-"],
+html.dark [class*="text-[#15803D]"],
+html.dark [class*="text-[#166534]"],
+html.dark [class*="text-[#0B6B47]"] {
+  color: rgb(var(--wp-positive)) !important;
+}
+
+html.dark [class*="bg-forest-50"],
+html.dark [class*="bg-forest-100"],
+html.dark [class*="bg-forest-200"],
+html.dark [class*="bg-[#DDF7E8]"],
+html.dark [class*="bg-[#DDF2DE]"],
+html.dark [class*="bg-[#EEF0F2]"] {
+  background: rgb(var(--wp-card-elevated)) !important;
+}
+
+html.dark [class*="bg-rose-50"],
+html.dark [class*="bg-rose-100"] {
+  background: rgb(var(--wp-card-elevated)) !important;
+}
+
+html.dark [class*="bg-yellow-"],
+html.dark [class*="bg-orange-"] {
+  background: rgb(var(--wp-card-elevated)) !important;
+}
+
+html.dark [class*="bg-charcoal/"] {
+  background: rgb(var(--wp-card-elevated) / 0.8) !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea,
+html.dark option {
+  background: rgb(var(--wp-card)) !important;
+  color: rgb(var(--wp-text-primary)) !important;
+  border-color: rgb(var(--wp-border)) !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder,
+html.dark ::placeholder {
+  color: rgb(var(--wp-text-secondary)) !important;
+}
+
+html.dark button.bg-accent,
+html.dark a.bg-accent,
+html.dark [class*="bg-accent"] {
+  background: rgb(var(--wp-text-primary)) !important;
+  color: rgb(var(--wp-bg)) !important;
+}
+
+html.dark button[class*="border-"],
+html.dark a[class*="border-"] {
+  border-color: rgb(var(--wp-border));
+}
+
+html.dark .shadow-card,
+html.dark .shadow-pop,
+html.dark .shadow-nav,
+html.dark [class*="shadow-"] {
+  box-shadow: none !important;
+}
+
+html.dark .wp-nav,
+html.dark .wp-sheet,
+html.dark .desktop-sidebar,
+html.dark .mobile-sidebar,
+html.dark .topbar {
+  background: rgb(var(--wp-sidebar)) !important;
+  border-color: rgb(var(--wp-border)) !important;
+}
+
+html.dark .desktop-sidebar .sidebar-item-active,
+html.dark .sidebar-item-active {
+  background: rgb(var(--wp-card-elevated)) !important;
+  color: rgb(var(--wp-text-primary)) !important;
+  border-left: 2px solid rgb(var(--wp-accent)) !important;
+}
+
+html.dark .desktop-sidebar .sidebar-item-active svg,
+html.dark .sidebar-item-active svg {
+  color: rgb(var(--wp-accent)) !important;
+}
+
+html.dark .home-page,
+html.dark .transaction-page,
+html.dark .wallets-page,
+html.dark .budget-page,
+html.dark .wp-calculator {
+  background: rgb(var(--wp-bg)) !important;
+  color: rgb(var(--wp-text-primary)) !important;
+}
+
+html.dark .home-page .home-mobile-asset-card,
+html.dark .home-page .home-mobile-budget-card,
+html.dark .home-page .home-asset-summary,
+html.dark .home-page .hero-neutral,
+html.dark .wallets-page > section:first-child:not([style]),
+html.dark .budget-page > section[data-tour="budget-summary"] {
+  background: rgb(var(--wp-card)) !important;
+  border-color: rgb(var(--wp-border)) !important;
+  color: rgb(var(--wp-text-primary)) !important;
+  box-shadow: none !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] > div.grid {
+  background: rgb(var(--wp-card)) !important;
+  border-color: rgb(var(--wp-border)) !important;
+  box-shadow: none !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] button:hover {
+  background: rgb(var(--wp-card-elevated)) !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] button svg,
+html.dark .home-page [data-tour="main-menu"] button span {
+  color: rgb(var(--wp-text-primary)) !important;
+}
+
+html.dark .home-page .home-mobile-asset-card .bg-white\/70,
+html.dark .home-page .home-mobile-budget-card .bg-white\/10 {
+  background: rgb(var(--wp-card-elevated)) !important;
+}
+
+html.dark .home-page [class*="bg-[#E5E7EB]"],
+html.dark .home-page [class*="bg-[#111827]"] {
+  background: rgb(var(--wp-border)) !important;
+}
+
+html.dark .home-page [class*="bg-[#9FE1CB]"],
+html.dark .home-page [class*="bg-[#34D399]"] {
+  background: rgb(var(--wp-accent)) !important;
+}
+
+/* Total Aset target progress: keep the bar green like its percentage. */
+html.dark .home-page .home-asset-target .home-asset-target-fill {
+  background: #9FE1CB !important;
+}
+
+html.dark .hero-neon,
+html.dark .hero-emerald,
+html.dark .hero-forest,
+html.dark .hero-mint,
+html.dark .hero-butter,
+html.dark .hero-neutral {
+  background: rgb(var(--wp-card)) !important;
+  color: rgb(var(--wp-text-primary)) !important;
+  border-color: rgb(var(--wp-border)) !important;
+  box-shadow: none !important;
+}
+
+html.dark .recharts-text,
+html.dark .recharts-text tspan,
+html.dark .recharts-cartesian-axis-tick-value,
+html.dark .recharts-label,
+html.dark .recharts-pie-label-text,
+html.dark .recharts-legend-item-text {
+  fill: rgb(var(--wp-text-secondary)) !important;
+  color: rgb(var(--wp-text-secondary)) !important;
+}
+
+html.dark .recharts-cartesian-axis-line,
+html.dark .recharts-cartesian-axis-tick-line {
+  stroke: rgb(var(--wp-border)) !important;
+}
+
+html.dark .recharts-tooltip-wrapper .recharts-default-tooltip,
+html.dark .recharts-default-tooltip {
+  background: rgb(var(--wp-card-elevated)) !important;
+  border-color: rgb(var(--wp-border)) !important;
+  color: rgb(var(--wp-text-primary)) !important;
+}
+
+html.dark .wp-calculator .wp-calc-card,
+html.dark .wp-calculator .card {
+  background: rgb(var(--wp-card)) !important;
+  color: rgb(var(--wp-text-primary)) !important;
+  border-color: rgb(var(--wp-border)) !important;
+}
+
+html.dark .wp-calculator button[style*="background: white"] {
+  background: rgb(var(--wp-text-primary)) !important;
+  color: rgb(var(--wp-bg)) !important;
+}
+
+html.dark .wp-calculator svg text {
+  fill: rgb(var(--wp-text-primary)) !important;
+}
+
+html.dark .wp-backdrop {
+  background: rgb(var(--wp-bg) / 0.72) !important;
+}
+
+html.dark .home-page .home-mobile-asset-card,
+html.dark .home-page .home-mobile-budget-card {
+  box-shadow: none !important;
+}
+
+/* Explicit financial semantics */
+html.dark .text-accent-text,
+html.dark .text-accent {
+  color: rgb(var(--wp-accent)) !important;
+}
+html.dark .text-up,
+html.dark .text-positive {
+  color: rgb(var(--wp-positive)) !important;
+}
+html.dark .text-down,
+html.dark .text-negative {
+  color: rgb(var(--wp-negative)) !important;
+}
+/* MAIN MENU — DARK OLD MONEY: remove green tint from menu tiles */
+html.dark .home-page [data-tour="main-menu"] > div.grid {
+  background: rgb(var(--wp-bg)) !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] > div.grid button:not([aria-expanded]) {
+  background: rgb(var(--wp-card)) !important;
+  color: rgb(var(--wp-text-primary)) !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] > div.grid button:not([aria-expanded]):hover {
+  background: rgb(var(--wp-card-elevated)) !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] > div.grid button:not([aria-expanded]) svg {
+  color: rgb(var(--wp-accent)) !important;
+}
+
+html.dark .home-page [data-tour="main-menu"] > div.grid button:not([aria-expanded]) > span:not(.bg-\\[\\#DDF7E8\\]) {
+  color: rgb(var(--wp-text-primary)) !important;
+}
+
+/* Goals / Target surfaces */
+.goals-page { background: rgb(var(--goal-page-bg)); color: rgb(var(--goal-text)); }
+.goals-page .goal-card { background: rgb(var(--goal-card-bg)) !important; border-color: rgb(var(--goal-border)) !important; }
+.goals-page .goal-progress-track { background: rgb(var(--goal-surface)); }
+.goals-page .goal-progress-fill { background: linear-gradient(90deg, rgb(var(--goal-progress-start)), rgb(var(--goal-progress-end))); }
+.goals-page .goal-allocation-sheet { background: rgb(var(--goal-card-bg)); color: rgb(var(--goal-text)); }
+.goals-page .goal-allocation-sheet input { background: rgb(var(--goal-surface)); color: rgb(var(--goal-text)); border-color: rgb(var(--goal-border)); }
+
+/* ---------- Proteksi: kartu ringkasan (mengikuti mockup layout keseluruhan) ----------
+   Warna ditulis eksplisit per tema + !important karena ada override global
+   (html.dark .bg-white, [class*="text-charcoal/"], dst.) yang sebelumnya
+   membuat teks putih di atas kartu putih. */
+.financial-protection-page .pro-summary {
+  --pro-card: #FFFFFF; --pro-ink: #111827; --pro-mut: #6B7280; --pro-line: #EEEFF1;
+  --pro-soft: #EEF0F2; --pro-down: #D6334F; --pro-up: #007A4A;
+  --pro-btn: #111827; --pro-btn-ink: #FFFFFF;
+  background: var(--pro-card) !important; color: var(--pro-ink) !important;
+}
+html.dark .financial-protection-page .pro-summary {
+  --pro-card: #141516; --pro-ink: #E4E6E9; --pro-mut: #8D9298; --pro-line: #232527;
+  --pro-soft: #1B1C1E; --pro-down: #F27A8E; --pro-up: #6EE7A8;
+  --pro-btn: #E4E6E9; --pro-btn-ink: #0B0C0D;
+}
+.financial-protection-page .pro-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--pro-line); }
+.financial-protection-page .pro-row-last { border-bottom: 0; }
+.financial-protection-page .pro-label { display: flex; min-width: 0; align-items: center; gap: 8px; font-size: 13px; color: var(--pro-mut) !important; }
+.financial-protection-page .pro-info { display: flex; width: 18px; height: 18px; flex: none; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid var(--pro-line); color: var(--pro-mut) !important; background: transparent !important; }
+.financial-protection-page .pro-value { flex: none; text-align: right; font-size: 15px; font-weight: 600; color: var(--pro-ink) !important; }
+.financial-protection-page .pro-gap { font-size: 18px; font-weight: 700; }
+.financial-protection-page .pro-gap.is-down { color: var(--pro-down) !important; }
+.financial-protection-page .pro-gap.is-up { color: var(--pro-up) !important; }
+.financial-protection-page .pro-hint { margin-bottom: 8px; border-radius: 10px; background: var(--pro-soft) !important; padding: 10px 12px; font-size: 12px; line-height: 1.5; color: var(--pro-mut) !important; }
+.financial-protection-page .pro-bar { height: 6px; margin-top: 2px; overflow: hidden; border-radius: 9px; background: var(--pro-soft); }
+.financial-protection-page .pro-bar i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #4ADE9F, #0E9F6E); transition: width .3s; }
+.financial-protection-page .pro-bar-meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11.5px; color: var(--pro-mut) !important; }
+.financial-protection-page .pro-cta { display: flex; width: 100%; min-height: 46px; margin-top: 16px; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; background: var(--pro-btn) !important; color: var(--pro-btn-ink) !important; font-size: 13.5px; font-weight: 600; }
+.financial-protection-page .pro-plan-cta { background: #111827 !important; color: #FFFFFF !important; }
+html.dark .financial-protection-page .pro-plan-cta { background: #E4E6E9 !important; color: #0B0C0D !important; }

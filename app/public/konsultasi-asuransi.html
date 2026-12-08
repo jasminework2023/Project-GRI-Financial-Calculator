@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Konsultasi Asuransi — GRI Financial Calculator</title>
+<meta name="description" content="Hitung kebutuhan proteksi sesuai tujuan finansialmu." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#F6F3EC;--card:#fff;--green:#2E8B63;--green-d:#1F6B4A;--green-l:#E4F3EA;--brown:#6B4A2B;--brown-l:#F1E6D8;--ink:#2B2118;--sub:#7d7064;--line:#CFE6D8}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+.app{max-width:640px;margin:0 auto;background:#FFFEFB;min-height:100vh;padding:0 20px 60px;box-shadow:0 0 40px rgba(107,74,43,.06)}
+header{display:flex;align-items:center;justify-content:space-between;height:58px;font-weight:700;color:var(--brown)}
+header a{color:var(--brown);text-decoration:none;font-size:22px;width:32px}
+.quote{background:var(--green-l);border-radius:12px;padding:16px 18px;margin:8px 0 22px;color:var(--green-d);font-weight:600;font-size:15px}
+.say{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+.say img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid var(--brown-l);flex:none}
+.bubble{background:var(--brown-l);color:var(--brown);padding:11px 16px;border-radius:14px;font-weight:700;font-size:15px;position:relative}
+.bubble::before{content:"";position:absolute;left:-8px;top:50%;margin-top:-7px;border:7px solid transparent;border-right-color:var(--brown-l);border-left:0}
+.step{margin-bottom:6px;animation:in .45s ease both}
+@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.q{display:flex;align-items:center;gap:12px;font-weight:700;font-size:16px;padding:6px 0}
+.q i{width:11px;height:11px;border-radius:50%;background:var(--green);flex:none;margin-left:1px}
+.q u{text-decoration-color:var(--green)}
+.body{margin-left:6px;padding:12px 0 22px 25px;border-left:2px solid var(--line)}
+input[type=text],input[type=number]{width:100%;max-width:340px;border:0;border-bottom:2px solid var(--line);background:transparent;padding:10px 4px;font:700 18px 'Plus Jakarta Sans',sans-serif;color:var(--ink)}
+input:focus{outline:0;border-bottom-color:var(--green)}
+input::placeholder{color:#b9ad9f;font-weight:500}
+.unit{display:inline-block;font-weight:600;margin-left:8px;color:var(--sub)}
+.tip{font-size:12.5px;color:var(--sub);margin-top:8px;max-width:420px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+select.term-select{width:100%;max-width:340px;border:0;border-bottom:2px solid var(--line);background:transparent;padding:10px 4px;font:700 16px 'Plus Jakarta Sans',sans-serif;color:var(--ink)}
+select.term-select:focus{outline:0;border-bottom-color:var(--green)}
+.chip{border:2px solid var(--line);background:#fff;color:var(--ink);padding:10px 18px;border-radius:999px;font:600 14.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:.15s}
+.chip:hover{border-color:var(--green)}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.btn{display:block;width:100%;max-width:400px;background:var(--green);color:#fff;font:700 16px 'Plus Jakarta Sans',sans-serif;padding:15px 24px;border-radius:999px;border:0;text-align:center;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--green-d)}
+.btn.alt{background:var(--brown-l);color:var(--brown)}.btn.alt:hover{background:#e8d9c5}
+.err{color:#c0392b;font-size:13px;margin-top:10px;display:none}
+.micro{font-size:12.5px;color:var(--sub);margin-top:10px}
+#result{margin-top:28px}
+.box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px;animation:in .5s ease both}
+.lbl{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--sub);font-weight:700}
+.big{font-size:clamp(26px,7vw,34px);font-weight:800;color:var(--green-d);margin:2px 0 4px}
+.note{font-size:12.5px;color:var(--sub)}
+h2{font-size:21px;margin-bottom:14px;color:var(--brown)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;background:var(--brown-l);color:var(--brown);margin-bottom:10px}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;border:2px solid var(--line);border-radius:14px;padding:13px 14px;margin-top:10px;cursor:pointer;background:#fff;width:100%;text-align:left;font-family:inherit;color:inherit}
+.opt.sel{border-color:var(--green);background:var(--green-l)}
+.opt small{display:block;color:var(--sub);font-size:12px}.opt b{font-size:16px}
+.opt .st{font-size:12.5px;font-weight:600;max-width:42%;text-align:right}
+.sum{background:var(--green-l);border-radius:16px;padding:22px;margin-bottom:18px}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity 1s ease,transform 1s ease}
+.reveal.in{opacity:1;transform:none}
+#c2{transition-delay:.3s}
+.num{font-size:clamp(28px,8vw,40px);font-weight:800;color:var(--green-d);line-height:1.1;margin:4px 0 14px}
+.sum .sm{font-size:12.5px;color:var(--sub);font-style:italic}
+.tl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}
+.tl div{background:#fff;border-radius:12px;padding:14px;border-top:3px solid var(--brown)}
+.tl small{display:block;color:var(--sub);font-size:12px;font-weight:700}.tl b{font-size:16px;color:var(--green-d)}
+
+.chip:disabled{opacity:.38;cursor:not-allowed;border-color:#ddd}
+.plan-list{display:grid;gap:14px;margin-top:12px}
+.plan-card{border:2px solid var(--line);border-radius:16px;padding:16px;background:#fff}
+.plan-card.selected{border-color:var(--green);background:var(--green-l)}
+.plan-card h3{font-size:17px;color:var(--green-d);margin-bottom:5px}
+.plan-card .plan-desc{font-size:13px;color:var(--sub);margin-bottom:12px}
+.plan-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.plan-stats div{background:#f8faf8;border-radius:10px;padding:10px}
+.plan-stats small{display:block;color:var(--sub);font-size:11px;font-weight:700}
+.plan-stats b{font-size:15px;color:var(--green-d)}
+.plan-field{margin-top:10px}
+.plan-field label{display:block;font-size:12px;color:var(--sub);font-weight:700;margin-bottom:4px}
+.plan-field select{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;background:#fff;font:600 14px 'Plus Jakarta Sans',sans-serif;color:var(--ink)}
+.plan-select{width:100%;margin-top:12px;border:0;border-radius:10px;background:var(--brown-l);color:var(--brown);padding:11px;font:700 14px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+.plan-card.selected .plan-select{background:var(--green);color:#fff}
+.plan-unavailable{font-size:13px;color:var(--sub);background:#f8f6f2;padding:12px;border-radius:10px}
+@media(max-width:420px){.plan-stats{grid-template-columns:1fr 1fr}.plan-card{padding:13px}}
+
+@media(prefers-reduced-motion:reduce){.reveal{transition:none;opacity:1;transform:none}}
+.sum h3{font-size:19px;color:var(--green-d);margin-bottom:8px}
+.sum p{margin-bottom:12px;font-size:14.5px}
+.sum h4{font-size:15px;margin:16px 0 6px;color:var(--brown)}
+.sum ul{margin:6px 0 12px 20px;font-size:14.5px}.sum li{margin-bottom:4px}
+.other{display:grid;gap:10px;margin:14px 0 18px}
+.other div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}.other b{display:block}.other span{font-size:13px;color:var(--sub)}
+footer{margin-top:34px;text-align:center;color:var(--sub);font-size:12.5px}
+footer b{display:block;color:var(--brown);font-size:15px}
+[hidden]{display:none!important}
+
+/* ===== GRI: tampilan disamakan dengan Kalkulator Finansial Personal Wealth Planner ===== */
+:root{--bg:#F4F5F7;--card:#FFFFFF;--green:#0E9F6E;--green-d:#047857;--green-l:#E7F6EF;--brown:#111827;--brown-l:#ECEEF2;--ink:#111827;--sub:#6B7280;--line:#E5E7EB;--primary:linear-gradient(145deg,#374151,#111827)}
+body,input,select,button,.chip,.btn,.plan-select,.plan-field select,select.term-select{font-family:Inter,system-ui,sans-serif!important}
+.app{max-width:760px;background:transparent;box-shadow:none;padding:16px 20px 60px}
+header{height:auto;justify-content:flex-start;margin-bottom:10px}
+header a{width:auto;font-size:13.5px;font-weight:600;color:var(--sub)}
+.eyebrow{font-size:13px;font-weight:600;color:var(--green-d);margin-bottom:4px}
+.page-title{font-size:clamp(24px,3vw,32px);line-height:1.15;font-weight:700;letter-spacing:-.03em;margin-bottom:16px}
+.quote{background:var(--card);border:1px solid var(--line);border-radius:20px;color:var(--ink)}
+.quote div{font-size:15px!important;font-weight:600!important}
+.bubble{background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:14px}
+.bubble::before{border-right-color:var(--line)}
+.say img{border-color:var(--line)}
+#form{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px}
+.q{font-size:14px}.q i{background:var(--ink);width:9px;height:9px}
+.body{border-left-color:var(--line)}
+input[type=text],input[type=number],select.term-select{border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:11px 13px;font-size:15px;font-weight:800;min-height:46px}
+input:focus,select.term-select:focus{border-color:var(--green)}
+.chip{border:1px solid var(--line);background:var(--brown-l);font-size:13px;padding:8px 14px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn{background:var(--primary);border-radius:14px;font-size:14px;font-weight:800;padding:14px 20px;max-width:none}
+.btn:hover{background:var(--primary);opacity:.92}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}.btn.alt:hover{background:var(--brown-l)}
+.box{border-color:var(--line);border-radius:20px}
+#result>.box:first-child{background:linear-gradient(150deg,#2D3035,#16181B);color:#fff;border-color:transparent;box-shadow:0 24px 48px -24px rgba(17,24,39,.45)}
+#result>.box:first-child h2{color:#fff}
+#result>.box:first-child .lbl,#result>.box:first-child .note{color:rgba(255,255,255,.68)}
+#result>.box:first-child .big{color:#4ADE9F;letter-spacing:-.03em}
+h2{color:var(--ink);font-weight:700;letter-spacing:-.01em}
+.lbl{letter-spacing:.04em}
+.big,.num,.plan-card h3,.plan-stats b,.tl b,.sum h3{color:var(--ink)}
+.sum{background:var(--card);border:1px solid var(--line);border-radius:20px}
+.tl div{border-top-color:var(--green);background:var(--bg)}
+.plan-card{border:1px solid var(--line);border-radius:18px}
+.plan-card.selected{border:2px solid var(--green);background:var(--green-l)}
+.plan-stats div{background:var(--bg)}
+.plan-select{background:var(--brown-l);color:var(--ink);border-radius:12px}
+.plan-card.selected .plan-select{background:var(--primary);color:#fff}
+.opt{border:1px solid var(--line)}.opt.sel{border:2px solid var(--green)}
+.other div{background:var(--bg)}
+footer b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><a href="/" aria-label="Kembali ke semua kalkulator">← Semua kalkulator</a></header>
+  <p class="eyebrow">Konsultasi Asuransi</p>
+  <h1 class="page-title">Berapa proteksi yang kamu butuhkan?</h1>
+
+  <div class="quote"><div style="font-size:17px;font-weight:800">Hitung kebutuhan proteksi sesuai tujuan finansialmu.</div></div>
+  <div class="say">
+    <img src="/assets/jasmine-profile.jpeg" alt="Jasmine" onerror="this.style.display='none'" />
+    <div class="bubble" id="bub">Hi, aku Jasmine — Insurance Consultant. Kita mulai dari informasi dasar yuk.</div>
+  </div>
+
+  <div id="form">
+    <div class="step" id="s-nama"><div class="q"><i></i>Nama kamu</div>
+      <div class="body"><input type="text" id="nama" data-v="text" data-next="s-usia" autocomplete="given-name" placeholder="Ketik namamu" /></div></div>
+
+    <div class="step" id="s-usia" hidden><div class="q"><i></i><span>Usia <u class="nm">kamu</u> saat ini</span></div>
+      <div class="body"><input type="number" id="usia" data-v="age" data-next="s-gender" inputmode="numeric" style="width:90px" placeholder="30" /><span class="unit">tahun</span>
+      <div class="tip">Simulasi tersedia untuk usia 0–70 tahun.</div></div></div>
+
+    <div class="step" id="s-gender" hidden><div class="q"><i></i>Gender</div>
+      <div class="body"><div class="chips" data-group="gender" data-next="s-income">
+        <button class="chip" data-val="m">Laki-laki</button><button class="chip" data-val="f">Perempuan</button></div></div></div>
+
+    <div class="step" id="s-income" hidden><div class="q"><i></i>Pendapatan tahunan <u class="nm">kamu</u></div>
+      <div class="body"><input type="text" class="idr" id="income" data-v="idr" data-next="s-need" inputmode="numeric" placeholder="Rp120.000.000" />
+      <div class="tip">Dipakai untuk menghitung budget premi ideal.</div></div></div>
+
+    <div class="step" id="s-need" hidden><div class="q"><i></i>Kebutuhan finansial yang lagi kamu siapkan</div>
+      <div class="body"><div class="chips" data-group="need">
+        <button class="chip" data-val="income">Proteksi Income</button><button class="chip" data-val="warisan">Warisan</button>
+        <button class="chip" data-val="edu">Dana Pendidikan</button><button class="chip" data-val="haji">Pelunasan Haji</button><button class="chip" data-val="pensiun">Dana Pensiun</button><button class="chip" data-val="debt">Pelunasan Utang</button><button class="chip" data-val="wakaf">Wakaf</button></div></div></div>
+
+
+    <div class="step" id="s-pref" hidden><div class="q"><i></i>Pilih preferensi proteksi</div>
+      <div class="body"><div class="chips" data-group="preference">
+        <button class="chip" data-val="syariah">Syariah</button>
+        <button class="chip" id="pref-conventional" data-val="konvensional">Konvensional</button></div>
+      <div class="tip" id="pref-tip">Pilihan konvensional tersedia untuk Proteksi Income, Warisan, Dana Pendidikan, dan Pelunasan Utang.</div></div></div>
+
+    <div class="step" id="s-exp" hidden><div class="q"><i></i>Pengeluaran tahunan</div>
+      <div class="body"><input type="text" class="idr" id="exp" data-v="idr" data-next="s-dur" inputmode="numeric" placeholder="Rp60.000.000" />
+      <div class="tip">Estimasi jumlah pengeluaran yang perlu tetap tersedia setiap tahun untuk menjaga kebutuhan finansial keluarga.</div></div></div>
+    <div class="step" id="s-dur" hidden><div class="q"><i></i>Durasi income replacement</div>
+      <div class="body"><input type="number" id="dur" data-v="yrs" data-next="s-go" inputmode="numeric" style="width:90px" placeholder="10" /><span class="unit">tahun</span>
+      <div class="tip">Berapa lama income perlu digantikan untuk menjaga kebutuhan finansial keluarga.</div></div></div>
+    <div class="step" id="s-wr" hidden><div class="q"><i></i>Kalkulator Warisan</div>
+      <div class="body">
+        <p style="font-weight:700;margin-bottom:12px">Audit kekayaan bersih kamu</p>
+        <label for="wr-property" style="display:block;font-weight:700">Nilai rumah / tanah</label>
+        <input type="text" class="idr wr-stage1" id="wr-property" inputmode="numeric" placeholder="Rp1.000.000.000" />
+        <label for="wr-investment" style="display:block;font-weight:700;margin-top:14px">Portofolio investasi / surat berharga</label>
+        <input type="text" class="idr wr-stage1" id="wr-investment" inputmode="numeric" placeholder="Rp200.000.000" />
+        <label for="wr-savings" style="display:block;font-weight:700;margin-top:14px">Tabungan / deposito</label>
+        <input type="text" class="idr wr-stage1" id="wr-savings" inputmode="numeric" placeholder="Rp100.000.000" />
+        <label for="wr-cash" style="display:block;font-weight:700;margin-top:14px">Uang tunai</label>
+        <input type="text" class="idr wr-stage1" id="wr-cash" inputmode="numeric" placeholder="Rp0" />
+        <label for="wr-liabilities" style="display:block;font-weight:700;margin-top:14px">Total utang / kewajiban</label>
+        <input type="text" class="idr wr-stage1" id="wr-liabilities" inputmode="numeric" placeholder="Rp150.000.000" />
+        <label for="wr-costs" style="display:block;font-weight:700;margin-top:14px">Estimasi biaya pengurusan / pengalihan aset</label>
+        <input type="text" class="idr wr-stage1" id="wr-costs" inputmode="numeric" placeholder="Jika diketahui" />
+        <label for="wr" style="display:block;font-weight:700;margin-top:14px">Target nilai warisan</label>
+        <input type="text" class="idr wr-stage1" id="wr" inputmode="numeric" placeholder="Rp1.000.000.000" />
+        <div class="box" style="margin-top:18px;padding:14px">
+          <h2 style="font-size:18px;margin-bottom:12px">Hasil Ringkasan</h2>
+          <div class="lbl">Total Aset Bersih (total aset dikurangi kewajiban dan biaya lainnya)</div>
+          <div id="wr-summary-net" style="font-size:22px;font-weight:800;color:var(--green-d)">Rp0</div>
+          <div class="lbl" style="margin-top:12px">Target Nilai Warisan</div>
+          <div id="wr-summary-target" style="font-size:20px;font-weight:800">Rp0</div>
+          <div class="lbl" style="margin-top:12px">Gap Kebutuhan Warisan</div>
+          <div id="wr-summary-gap" style="font-size:22px;font-weight:800;color:var(--brown)">Rp0</div>
+        </div>
+        <div style="margin-top:18px">
+          <p style="margin-bottom:12px">Dalam menyiapkan warisan, ada biaya pencairan warisan yang perlu disiapkan untuk BPHTB, pajak waris, maupun uang tunai yang dipakai untuk biaya hidup keluarga yang ditinggalkan.</p>
+          <p style="margin-bottom:16px">Salah satu cara untuk menyiapkan warisan tunai bagi keluarga adalah melalui program asuransi jiwa, dengan manfaat uang pertanggungan yang dapat diwariskan kepada keluarga.</p>
+          <button class="btn" type="button" id="wr-next">Lihat Strategi Perencanaan Warisan →</button>
+          <div class="err" id="wr-stage1-err"></div>
+        </div>
+      </div>
+    </div>
+    <div class="step" id="s-ed" hidden><div class="q"><i></i>Kebutuhan dana pendidikan anak</div>
+      <div class="body"><input type="text" class="idr" id="ed" data-v="idr" data-next="s-go" inputmode="numeric" placeholder="Rp500.000.000" />
+      <div class="tip">Estimasi total dana yang dibutuhkan untuk mencapai target pendidikan anak.</div></div></div>
+    <div class="step" id="s-db" hidden><div class="q"><i></i>Jumlah utang / pembiayaan</div>
+      <div class="body"><input type="text" class="idr" id="db" data-v="idr" data-next="s-go" inputmode="numeric" placeholder="Rp800.000.000" />
+      <div class="tip">Total kewajiban yang ingin dilindungi agar tidak menjadi beban keluarga.</div></div></div>
+
+    <div class="step" id="s-hj" hidden><div class="q"><i></i>Target dana pelunasan haji</div>
+      <div class="body"><input type="text" class="idr" id="hj" data-v="idr" data-next="s-go" inputmode="numeric" placeholder="Rp50.000.000" />
+      <div class="tip">Masukkan estimasi biaya haji saat ini. Kalkulator akan memperkirakan target berdasarkan waktu keberangkatan dan inflasi yang kamu isi.</div>
+      <label for="hj-years" style="display:block;margin-top:12px;font-weight:700">Rencana berangkat dalam</label><input type="number" id="hj-years" data-v="yrs" data-next="s-go" inputmode="numeric" style="width:90px" placeholder="10" /><span class="unit">tahun</span>
+      <label for="hj-inflation" style="display:block;margin-top:12px;font-weight:700">Asumsi inflasi biaya haji</label><input type="number" id="hj-inflation" data-v="pct" data-next="s-go" inputmode="numeric" style="width:90px" placeholder="5" /><span class="unit">% per tahun</span>
+      <div class="tip">Gunakan asumsi inflasi pilihanmu; ini bukan proyeksi biaya haji resmi.</div></div></div>
+    <div class="step" id="s-dp" hidden><div class="q"><i></i>Target dana pensiun</div>
+      <div class="body"><input type="text" class="idr" id="dp" data-v="idr" data-next="s-go" inputmode="numeric" placeholder="Rp1.000.000.000" />
+      <div class="tip">Estimasi dana yang ingin dipersiapkan untuk mendukung kebutuhan saat pensiun.</div></div></div>
+    <div class="step" id="s-wk" hidden><div class="q"><i></i>Target wakaf</div>
+      <div class="body"><input type="text" class="idr" id="wk" data-v="idr" data-next="s-go" inputmode="numeric" placeholder="Rp500.000.000" />
+      <div class="tip">Jumlah dana yang ingin disiapkan untuk tujuan wakaf.</div></div></div>
+
+    <div class="step" id="s-go" hidden><div class="body" style="border:0;padding-left:0">
+      <button class="btn" id="go" type="button">Hitung Kebutuhan Proteksi →</button>
+      <div class="err" id="err"></div><div class="micro">Gratis • Estimasi awal • Tidak mengikat</div></div></div>
+  </div>
+
+  <div id="result" hidden>
+    <div class="box">
+      <h2 id="result-heading">Kebutuhan Proteksi <span class="nmv"></span></h2>
+      <div class="lbl">Kebutuhan Uang Pertanggungan Ideal</div><div class="big" id="r-up"></div>
+      <div class="note">Estimasi Uang Pertanggungan yang dibutuhkan berdasarkan tujuan proteksi yang dipilih.</div>
+      <div class="lbl" style="margin-top:18px">Budget Premi Ideal</div><div class="big" id="r-bud"></div>
+      <div class="note">per bulan. Menghitung dari 10% pendapatan tahunan.</div>
+    </div>
+
+    <div class="box" id="prod"></div>
+    <div id="sumwrap" hidden><h2 style="margin:6px 0 12px">Ringkasan Pilihan Proteksi</h2><div class="sum reveal" id="c1"></div><div class="sum reveal" id="c2"></div></div>
+
+    <div class="box">
+      <h2 style="font-size:19px">Mau tahu apakah solusi ini sesuai dengan kebutuhanmu?</h2>
+      <a id="wa" class="btn" target="_blank" rel="noopener">Dapatkan Blueprint Produk Ini</a>
+    </div>
+
+    <div class="box">
+      <h2 style="font-size:19px">Masih Punya Kebutuhan Proteksi Lain?</h2>
+      <div class="other">
+        <div><b>🏥 Kesehatan</b><span>Perlindungan biaya medis.</span></div>
+        <div><b>🫀 Penyakit Kritis</b><span>Perlindungan ketika penyakit kritis mengganggu kondisi finansial.</span></div>
+        <div><b>👨‍👩‍👧 Asuransi Jiwa</b><span>Menjaga keberlangsungan finansial keluarga.</span></div>
+      </div>
+      <a class="btn alt" target="_blank" rel="noopener" href="https://gri.my.id/f1/GJ5115">Konsultasi dengan Jasmine →</a>
+    </div>
+  </div>
+
+  <footer><b>Jannatul Jasmine</b>Insurance Consultant
+    <p style="margin:6px 0 14px">Membantu kamu merencanakan proteksi finansial sesuai kebutuhan dan kemampuan.</p>
+    <p>Hasil perhitungan merupakan simulasi awal untuk membantu perencanaan proteksi, bukan ilustrasi premi resmi atau penawaran final. Besaran kontribusi dan manfaat aktual mengikuti hasil ilustrasi resmi serta ketentuan produk yang berlaku.</p></footer>
+</div>
+
+<script>
+
+// ===== CONFIG =====
+const CONFIG = {
+  flexiRatesUrl: '/flexi-product-rates.json',
+  mdlaRatesUrl: '/mdla-rates.json',
+  contributionFrequency: 'annual',
+  budgetPct: 0.10,
+  waNumber: '6285890065850',
+  coverageAge: 110,
+  flexiPpts: {A:[5,10], B:[5,10,15], C:[5,10,15]},
+  flexiTerms: {A:[null], B:[null], C:[15,25,35]},
+  mdlaTerms: {A:[20,30], B:[20,30,40,50,60], C:[20,30,40,50,60,70,80,90]},
+  mdlaPpts: [5,10,15,20]
+};
+const GOALS = {income:'income keluarga',warisan:'warisan',edu:'dana pendidikan',haji:'target pelunasan haji',pensiun:'dana pensiun',debt:'pelunasan utang',wakaf:'wakaf'};
+const NEED_STEPS = {income:'s-exp',warisan:'s-wr',edu:'s-ed',haji:'s-hj',pensiun:'s-dp',debt:'s-db',wakaf:'s-wk'};
+const NEED_NAMES = {income:'Proteksi Income',warisan:'Warisan',edu:'Dana Pendidikan',haji:'Pelunasan Haji',pensiun:'Dana Pensiun',debt:'Pelunasan Utang',wakaf:'Wakaf'};
+const MDLA_SUPPORTED = ['income','warisan','edu','debt'];
+const PLAN_TITLES = {A:'Proteksi Murni',B:'Proteksi dengan Pengembalian Premi',C:'Proteksi dengan Pengembalian Uang Pertanggungan'};
+const PLAN_DESCRIPTIONS = {
+  A:'Memberikan manfaat meninggal dunia sebesar 100% Uang Pertanggungan. Tidak terdapat manfaat akhir masa pertanggungan.',
+  B:'Memberikan manfaat meninggal dunia sebesar 100% Uang Pertanggungan, serta manfaat akhir masa pertanggungan berupa pengembalian premi/kontribusi sesuai ketentuan.',
+  C:'Memberikan manfaat meninggal dunia sebesar 100% Uang Pertanggungan, serta manfaat akhir masa pertanggungan sebesar 100% Uang Pertanggungan sesuai ketentuan.'
+};
+const DYN = ['s-pref','s-exp','s-dur','s-wr','s-ed','s-hj','s-dp','s-db','s-wk','s-go'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
+const num = el => parseInt((el.value || '').replace(/\D/g, ''), 10) || 0;
+const state = {gender:'',need:'',preference:'',selectedPlan:'B',planSelections:{}};
+
+function firstName(){return $('nama').value.trim().split(/\s+/)[0]||'';}
+function reveal(id){
+  const el=$(id);if(!el||!el.hidden)return;
+  el.hidden=false;
+  setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),80);
+  const i=el.querySelector('input');if(i&&id!=='s-go')setTimeout(()=>i.focus({preventScroll:true}),450);
+}
+const valid={
+  text:v=>v.trim().length>=2,
+  age:v=>v!==''&&+v>=0&&+v<=70,
+  idr:v=>(parseInt(v.replace(/\D/g,''),10)||0)>=1000000,
+  yrs:v=>+v>=1&&+v<=60,
+  pct:v=>v!==''&&+v>=0&&+v<=20
+};
+let timers={};
+document.querySelectorAll('input[data-v]').forEach(el=>{
+  el.addEventListener('input',()=>{
+    if(el.classList.contains('idr')){const d=el.value.replace(/\D/g,'');el.value=d?rp(+d):'';}
+    if(el.id==='nama'){
+      const n=firstName();
+      document.querySelectorAll('.nm').forEach(x=>x.textContent=n||'kamu');
+      $('bub').innerHTML=n?'<b>Hi, '+esc(n)+'! 👋</b><br>Yuk, lanjut isi datanya.':'Hi, aku Jasmine — Insurance Consultant. Kita mulai dari informasi dasar yuk.';
+    }
+    clearTimeout(timers[el.id]);
+    timers[el.id]=setTimeout(()=>{if(valid[el.dataset.v](el.value))reveal(el.dataset.next);},700);
+  });
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'&&valid[el.dataset.v](el.value)){clearTimeout(timers[el.id]);reveal(el.dataset.next);}});
+});
+
+function updatePreferenceAvailability(){
+  const conventional=$('pref-conventional');
+  const tip=$('pref-tip');
+  const allowed=MDLA_SUPPORTED.includes(state.need);
+  conventional.disabled=!allowed;
+  tip.textContent=allowed
+    ?'Pilih skema yang paling sesuai dengan preferensimu. Setelah itu, tiga alternatif manfaat akan ditampilkan.'
+    :'Untuk tujuan ini, pilihan yang tersedia saat ini adalah skema Syariah. Pilihan konvensional tersedia untuk Proteksi Income, Warisan, Dana Pendidikan, dan Pelunasan Utang.';
+  if(!allowed&&state.preference==='konvensional'){
+    state.preference='';
+    document.querySelectorAll('[data-group="preference"] .chip').forEach(c=>c.classList.remove('on'));
+  }
+}
+document.querySelectorAll('.chips').forEach(g=>g.addEventListener('click',e=>{
+  const b=e.target.closest('.chip');if(!b||b.disabled)return;
+  g.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));b.classList.add('on');
+  state[g.dataset.group]=b.dataset.val;
+  if(g.dataset.group==='gender'){reveal('s-income');}
+  else if(g.dataset.group==='need'){
+    DYN.forEach(id=>{if($(id))$(id).hidden=true;});
+    $('result').hidden=true;
+    state.preference='';
+    state.planSelections={};
+    document.querySelectorAll('[data-group="preference"] .chip').forEach(c=>c.classList.remove('on'));
+    updatePreferenceAvailability();
+    reveal('s-pref');
+  }else if(g.dataset.group==='preference'){
+    state.planSelections={};
+    reveal(NEED_STEPS[state.need]);
+  }
+}));
+
+// ===== Rate tables =====
+let FLEXI_RATES=null,MDLA_DATA=null;
+async function loadRates(){
+  if(FLEXI_RATES&&MDLA_DATA)return;
+  const responses=await Promise.all([fetch(CONFIG.flexiRatesUrl),fetch(CONFIG.mdlaRatesUrl)]);
+  if(!responses[0].ok||!responses[1].ok)throw new Error('rates');
+  const flexi=await responses[0].json();
+  MDLA_DATA=await responses[1].json();
+  FLEXI_RATES=flexi.rows;
+}
+function idealUP(){
+  const n=state.need;
+  if(n==='income')return num($('exp'))*num($('dur'));
+  if(n==='haji'){
+    const targetNow=num($('hj')),years=parseInt($('hj-years').value,10)||0;
+    const inflation=parseInt($('hj-inflation').value,10)||0;
+    return Math.round(targetNow*Math.pow(1+inflation/100,years));
+  }
+  if(n==='warisan')return updateWarisan().gap;
+  return num($({edu:'ed',pensiun:'dp',debt:'db',wakaf:'wk'}[n]));
+}
+const toMonthly=c=>CONFIG.contributionFrequency==='annual'?c/12:null;
+const FLEXI_SA_NOTE='Nilai UP mengikuti pilihan yang tersedia pada tabel tarif.';
+function getFlexiMatch(plan,g,age,up,term){
+  const pool=FLEXI_RATES.filter(r=>r[0]===plan&&r[1]===g&&r[2]===age);
+  const sas=[...new Set(pool.map(r=>r[4]))].sort((a,b)=>a-b);
+  if(!sas.length)return null;
+  let sa=sas.find(s=>s>=up),note='';
+  if(!sa){sa=sas[sas.length-1];note='max';}
+  else if(up<sas[0])note='min';
+  const opts=(CONFIG.flexiPpts[plan]||[]).map(p=>{
+    const candidates=pool.filter(x=>x[3]===p&&x[4]===sa);
+    let row=candidates[0];
+    if(plan==='C'){
+      const order=p===15?[25,35]:[15,25,35];
+      const idx=order.indexOf(+term);
+      row=candidates.length===order.length&&idx>=0?candidates[idx]:null;
+    }
+    return row?{ppt:p,annual:row[5]}:null;
+  }).filter(Boolean);
+  return {sa,note,opts};
+}
+function getMdlaMatch(plan,g,age,up,term){
+  const rows=MDLA_DATA.rows.filter(r=>r[0]===g&&r[1]===age&&r[2]===plan&&r[3]===term);
+  if(!rows.length)return null;
+  const upCols=MDLA_DATA.meta.sum_assured_columns_billion.map(v=>v*1000000000);
+  const available=upCols.filter((sa,i)=>rows.some(r=>r[5][i]!==null));
+  if(!available.length)return null;
+  let sa=available.find(v=>v>=up),note='';
+  if(!sa){sa=available[available.length-1];note='max';}
+  else if(up<available[0])note='min';
+  const idx=upCols.indexOf(sa);
+  const opts=rows.map(r=>{
+    const premium=r[5][idx];
+    return premium===null?null:{ppt:r[4],annual:premium*1000000};
+  }).filter(Boolean).sort((a,b)=>a.ppt-b.ppt);
+  return {sa,note,opts};
+}
+function getTerms(plan){
+  return state.preference==='syariah'?CONFIG.flexiTerms[plan]:CONFIG.mdlaTerms[plan];
+}
+function getMatch(plan,term){
+  const ctx=CTX;
+  return state.preference==='syariah'
+    ?getFlexiMatch(plan,ctx.g,ctx.age,ctx.up,term)
+    :getMdlaMatch(plan,ctx.g,ctx.age,ctx.up,term);
+}
+function chooseDefaultPpt(opts,budget){
+  return (opts.find(x=>toMonthly(x.annual)<=budget)||opts[opts.length-1]).ppt;
+}
+function initialisePlanSelections(){
+  state.planSelections={};
+  ['A','B','C'].forEach(plan=>{
+    const terms=getTerms(plan);
+    for(const term of terms){
+      const m=getMatch(plan,term);
+      if(m&&m.opts.length){
+        state.planSelections[plan]={term:term,ppt:chooseDefaultPpt(m.opts,CTX.budget)};
+        break;
+      }
+    }
+  });
+  state.selectedPlan=state.planSelections.B?'B':(state.planSelections.A?'A':'C');
+}
+function getPlanData(plan){
+  const selection=state.planSelections[plan];
+  if(!selection)return null;
+  const m=getMatch(plan,selection.term);
+  if(!m||!m.opts.length)return null;
+  const option=m.opts.find(x=>x.ppt===selection.ppt)||m.opts[0];
+  return {plan:plan,term:selection.term,match:m,option:option,total:option.annual*option.ppt,monthly:toMonthly(option.annual)};
+}
+const short=n=>n>=1e9?(n/1e9).toLocaleString('id-ID',{maximumFractionDigits:2})+' miliar':(n/1e6).toLocaleString('id-ID')+' juta';
+
+// ===== Kalkulator Warisan =====
+const wrNum=id=>parseInt((($(id)||{}).value||'').replace(/\D/g,''),10)||0;
+const wrRp=n=>'Rp'+Math.round(Math.abs(n)).toLocaleString('id-ID');
+function updateWarisan(){
+  const assets=wrNum('wr-property')+wrNum('wr-investment')+wrNum('wr-savings')+wrNum('wr-cash');
+  const liabilities=wrNum('wr-liabilities')+wrNum('wr-costs');
+  const net=assets-liabilities,target=wrNum('wr'),gap=Math.max(0,target-net);
+  const netEl=$('wr-summary-net'),targetEl=$('wr-summary-target'),gapEl=$('wr-summary-gap');
+  if(netEl)netEl.textContent=(net<0?'−':'')+wrRp(net);
+  if(targetEl)targetEl.textContent=wrRp(target);
+  if(gapEl)gapEl.textContent=wrRp(gap);
+  return {assets,liabilities,net,target,gap};
+}
+document.querySelectorAll('.wr-stage1').forEach(el=>el.addEventListener('input',()=>{
+  const digits=el.value.replace(/\D/g,'');el.value=digits?wrRp(+digits):'';
+  updateWarisan();
+}));
+$('wr-next').addEventListener('click',()=>{
+  const err=$('wr-stage1-err'),w=updateWarisan();
+  if(!w.target){err.textContent='Isi target nilai warisan terlebih dahulu ya.';err.style.display='block';return;}
+  err.style.display='none';$('go').click();
+});
+
+const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target);}}),{threshold:.15});
+function armReveal(){['c1','c2'].forEach(id=>{$(id).classList.remove('in');io.observe($(id));});}
+let CTX=null;
+
+function renderSummary(){
+  const data=getPlanData(state.selectedPlan);
+  if(!data)return;
+  const plan=state.selectedPlan,goal=NEED_NAMES[state.need],pref=state.preference==='syariah'?'Syariah':'Konvensional';
+  const benefit=PLAN_DESCRIPTIONS[plan];
+  const termText=data.term?data.term+' tahun':'Sesuai ketentuan perlindungan';
+  const total=rp(data.total),up=rp(data.match.sa);
+  const paymentLabel=state.preference==='syariah'?'Kontribusi':'Premi';
+  const monthlyLabel=state.preference==='syariah'?'kontribusi':'premi';
+  $('sumwrap').hidden=false;
+  $('c1').innerHTML='<h3>Hi, '+esc(CTX.nama)+' 👋</h3>'+
+    '<div class="lbl">'+paymentLabel+'</div><p>Estimasi '+monthlyLabel+' sebesar</p><div class="num">'+rp(data.monthly)+' / bulan</div>'+
+    '<p>yang dibayarkan selama '+data.option.ppt+' tahun.</p>'+
+    '<div class="lbl" style="margin-top:14px">Total '+(state.preference==='syariah'?'Kontribusi':'Premi')+'</div><div class="num" style="font-size:clamp(22px,6vw,28px)">'+total+'</div>'+
+    '<div class="lbl" style="margin-top:14px">Uang Pertanggungan</div><div class="num">'+up+'</div>'+
+    '<p>Alternatif: <b>'+PLAN_TITLES[plan]+'</b>.</p>'+
+    '<div class="sm">*Estimasi awal berdasarkan tabel tarif. Nilai aktual mengikuti ilustrasi resmi, underwriting, dan ketentuan polis.</div>';
+  $('c2').innerHTML='<h3>Ringkasan Manfaat</h3><p>'+benefit+'</p>'+
+    '<h4>Preferensi proteksi</h4><p>'+pref+'</p>'+
+    '<h4>Tujuan perencanaan</h4><p>'+goal+'</p>'+
+    (data.term?'<h4>Masa pertanggungan</h4><p>'+data.term+' tahun</p>':'')+
+    '<h4>Masa pembayaran</h4><p>'+data.option.ppt+' tahun</p>'+
+    '<p style="margin-bottom:0">Besaran manfaat dan ketentuan pembayaran perlu dikonfirmasi melalui ilustrasi resmi.</p>';
+  armReveal();
+  const msg='Halo Jasmine, aku '+CTX.nama+' ('+CTX.age+' tahun, '+(CTX.g==='m'?'laki-laki':'perempuan')+').\n'+
+    'Aku sudah mencoba kalkulator proteksi di wealthplanner.id.\n'+
+    '• Preferensi: '+pref+'\n'+
+    '• Tujuan: '+goal+'\n'+
+    '• Alternatif yang kupilih: '+PLAN_TITLES[plan]+'\n'+
+    '• Kebutuhan UP ideal: '+rp(CTX.up)+'\n'+
+    '• UP simulasi: '+up+'\n'+
+    '• '+paymentLabel+' per bulan: '+rp(data.monthly)+'\n'+
+    '• Masa bayar: '+data.option.ppt+' tahun\n'+
+    (data.term?'• Masa pertanggungan: '+data.term+' tahun\n':'')+
+    '• Total '+(state.preference==='syariah'?'kontribusi':'premi')+': '+total+'\n\nAku ingin mendapatkan blueprint produk berdasarkan simulasi ini.';
+  $('wa').href='https://wa.me/'+CONFIG.waNumber+'?text='+encodeURIComponent(msg);
+}
+function renderOptions(){
+  const pref=state.preference==='syariah'?'Syariah':'Konvensional';
+  let h='<h2 style="margin-bottom:5px">Pilih Alternatif Proteksi</h2><p class="note">Preferensi: <b>'+pref+'</b>. Bandingkan tiga karakteristik manfaat berikut.</p><div class="plan-list">';
+  ['A','B','C'].forEach(plan=>{
+    const data=getPlanData(plan),terms=getTerms(plan);
+    const selected=state.selectedPlan===plan;
+    h+='<div class="plan-card'+(selected?' selected':'')+'">';
+    h+='<h3>'+PLAN_TITLES[plan]+'</h3><p class="plan-desc">'+PLAN_DESCRIPTIONS[plan]+'</p>';
+    if(!data){
+      h+='<div class="plan-unavailable">Tarif untuk kombinasi usia, kebutuhan UP, dan masa pertanggungan ini belum tersedia pada tabel. Silakan konsultasikan untuk pengecekan ilustrasi.</div>';
+    }else{
+      if(terms.length>1){
+        h+='<div class="plan-field"><label>Masa pertanggungan</label><select data-term-plan="'+plan+'">';
+        terms.forEach(t=>h+='<option value="'+t+'"'+(t===data.term?' selected':'')+'>'+t+' tahun</option>');
+        h+='</select></div>';
+      }else if(data.term){
+        h+='<div class="plan-field"><label>Masa pertanggungan</label><b>'+data.term+' tahun</b></div>';
+      }
+      h+='<div class="plan-field"><label>Masa pembayaran</label><select data-ppt-plan="'+plan+'">';
+      data.match.opts.forEach(o=>h+='<option value="'+o.ppt+'"'+(o.ppt===data.option.ppt?' selected':'')+'>'+o.ppt+' tahun</option>');
+      h+='</select></div>';
+      h+='<div class="plan-stats"><div><small>Uang Pertanggungan</small><b>'+rp(data.match.sa)+'</b></div><div><small>'+(state.preference==='syariah'?'Kontribusi':'Premi')+' / bulan</small><b>'+rp(data.monthly)+'</b></div></div>';
+      h+='<p class="note">Total '+(state.preference==='syariah'?'kontribusi':'premi')+': <b>'+rp(data.total)+'</b> selama '+data.option.ppt+' tahun.</p>';
+      if(data.match.note==='min')h+='<p class="note">UP minimum yang tersedia pada tabel adalah '+short(data.match.sa)+'.</p>';
+      if(data.match.note==='max')h+='<p class="note">UP maksimum yang tersedia pada tabel adalah '+short(data.match.sa)+' dan belum menutup seluruh kebutuhan.</p>';
+      h+='<button class="plan-select" type="button" data-select-plan="'+plan+'">'+(selected?'Alternatif dipilih ✓':'Pilih alternatif ini')+'</button>';
+    }
+    h+='</div>';
+  });
+  h+='</div><p class="note" style="margin-top:12px">Simulasi merupakan estimasi awal, bukan ilustrasi resmi atau penawaran final. Manfaat aktual mengikuti ketentuan polis dan hasil underwriting.</p>';
+  $('prod').innerHTML=h;
+  $('prod').querySelectorAll('[data-term-plan]').forEach(el=>el.addEventListener('change',()=>{
+    const plan=el.dataset.termPlan,term=+el.value,m=getMatch(plan,term);
+    if(!m||!m.opts.length)return;
+    state.planSelections[plan]={term:term,ppt:chooseDefaultPpt(m.opts,CTX.budget)};
+    renderOptions();
+  }));
+  $('prod').querySelectorAll('[data-ppt-plan]').forEach(el=>el.addEventListener('change',()=>{
+    const plan=el.dataset.pptPlan;
+    state.planSelections[plan].ppt=+el.value;
+    renderOptions();
+  }));
+  $('prod').querySelectorAll('[data-select-plan]').forEach(el=>el.addEventListener('click',()=>{
+    state.selectedPlan=el.dataset.selectPlan;
+    renderOptions();
+  }));
+  renderSummary();
+}
+
+$('go').addEventListener('click',async()=>{
+  const nama=firstName(),age=parseInt($('usia').value,10),g=state.gender,income=num($('income')),up=idealUP();
+  const e=$('err');
+  const hajiIncomplete=state.need==='haji'&&(!num($('hj'))||!valid.yrs($('hj-years').value)||!valid.pct($('hj-inflation').value));
+  const warisanIncomplete=state.need==='warisan'&&!wrNum('wr');
+  if(!nama||isNaN(age)||!g||!income||!state.need||!state.preference||(!up&&state.need!=='warisan')||hajiIncomplete||warisanIncomplete){
+    e.textContent='Lengkapi semua data terlebih dahulu, termasuk preferensi proteksi dan target yang ingin disiapkan.';e.style.display='block';return;
+  }
+  if(state.preference==='konvensional'&&!MDLA_SUPPORTED.includes(state.need)){
+    e.textContent='Untuk tujuan ini, pilihan yang tersedia saat ini adalah skema Syariah.';e.style.display='block';return;
+  }
+  if(state.need==='warisan'&&up<=0){
+    e.textContent='Estimasi kekayaan bersih sudah mencapai atau melebihi target warisan. Tidak ada gap kebutuhan warisan untuk dicocokkan ke UP.';e.style.display='block';return;
+  }
+  e.style.display='none';
+  const budget=income*CONFIG.budgetPct/12;
+  document.querySelector('.nmv').textContent=nama;
+  const resultHeading=$('result-heading');if(resultHeading)resultHeading.textContent='Kebutuhan Proteksi '+nama;
+  $('r-up').textContent=rp(up);$('r-bud').textContent=rp(budget);
+  $('sumwrap').hidden=true;
+  try{
+    await loadRates();
+    CTX={up,budget,nama,age,g,preference:state.preference,need:state.need};
+    initialisePlanSelections();
+    if(!state.planSelections.A&&!state.planSelections.B&&!state.planSelections.C)throw new Error('NO_PRODUCT_RATES');
+    renderOptions();
+  }catch(x){
+    $('prod').innerHTML='<p class="note">Data tarif untuk kombinasi usia dan kebutuhan UP ini belum tersedia. Kami tidak menampilkan angka perkiraan. Silakan konsultasikan dengan Jasmine untuk pengecekan ilustrasi yang sesuai.</p>';
+    $('wa').href='https://wa.me/'+CONFIG.waNumber+'?text='+encodeURIComponent('Halo Jasmine, aku '+nama+'. Aku ingin konsultasi kebutuhan proteksi '+NEED_NAMES[state.need]+' dengan preferensi '+(state.preference==='syariah'?'Syariah':'Konvensional')+'.');
+  }
+  $('result').hidden=false;
+  $('result').scrollIntoView({behavior:'smooth',block:'start'});
+});
+
+</script>
+</body>
+</html>
