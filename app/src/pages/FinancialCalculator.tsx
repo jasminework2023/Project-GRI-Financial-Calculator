@@ -1014,148 +1014,103 @@ function InvestCalc({ onSaveResult, onNavigate }) {
 // ============================================================
 // 4. INSURANCE CALCULATOR (WITH INFLATION)
 // ============================================================
+const INS_DEBTS = [
+  { key: "kpr", label: "Sisa KPR" },
+  { key: "vehicle", label: "Sisa kredit kendaraan" },
+  { key: "business", label: "Sisa kredit bisnis" },
+  { key: "card", label: "Sisa saldo kartu kredit" },
+  { key: "other", label: "Sisa utang lainnya" },
+];
 function InsuranceCalc({ onSaveResult, onNavigate }) {
-  const [language, setLanguage] = React.useState(getAppLanguage());
-  const isId = language === "id";
-  const [income, setIncome] = React.useState(20000000);
-  const [debt, setDebt] = React.useState(830000000);
-  const [debtAuto, setDebtAuto] = React.useState(false);
-  const [goals, setGoals] = React.useState(300000000);
-  const [goalsAuto, setGoalsAuto] = React.useState(false);
-  const [expenses, setExpenses] = React.useState(9000000);
-  const [lifeCover, setLifeCover] = React.useState(1000000000);
-  const [criticalCover, setCriticalCover] = React.useState(200000000);
-  const [premium, setPremium] = React.useState(1900000);
-  const [hasHealth, setHasHealth] = React.useState(true);
-  const [healthLimit, setHealthLimit] = React.useState(1000000000);
   const [personName, setPersonName] = React.useState("");
   const [personAge, setPersonAge] = React.useState("");
+  const [debts, setDebts] = React.useState({ kpr: 500000000, vehicle: 100000000, business: 0, card: 10000000, other: 0 });
+  const [income, setIncome] = React.useState(120000000);
+  const [years, setYears] = React.useState(10);
+  const [ret, setRet] = React.useState(7);
+  const [infl, setInfl] = React.useState(5);
+  const [legacy, setLegacy] = React.useState(0);
+  const [finalCost, setFinalCost] = React.useState(50000000);
+  const [existing, setExisting] = React.useState(500000000);
   const safe = (v) => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
-  const nIncome = safe(income), nDebt = safe(debt), nGoals = safe(goals), nExpenses = safe(expenses);
-  const nLife = safe(lifeCover), nCritical = safe(criticalCover), nPremium = safe(premium), nLimit = safe(healthLimit);
-  React.useEffect(() => {
-    const change = () => setLanguage(getAppLanguage());
-    window.addEventListener("wealthplanner:language-changed", change);
-    return () => window.removeEventListener("wealthplanner:language-changed", change);
-  }, []);
-  React.useEffect(() => {
-    try {
-      const raw = JSON.parse(window.localStorage.getItem("wp-calc-checkup") || "null");
-      if (raw && Number.isFinite(Number(raw.debtOutstanding)) && Number(raw.debtOutstanding) >= 0) {
-        setDebt(Number(raw.debtOutstanding)); setDebtAuto(true);
-      }
-    } catch { /* Ignore invalid local storage. */ }
-    try {
-      const raw = window.localStorage.getItem("wp-calc-goals-total");
-      if (raw !== null && raw.trim() !== "" && Number.isFinite(Number(raw)) && Number(raw) >= 0) {
-        setGoals(Number(raw)); setGoalsAuto(true);
-      }
-    } catch { /* Ignore invalid local storage. */ }
-  }, []);
-  const needLife = nDebt + nGoals + nExpenses * 12 * 5 + 50000000;
-  const shortLife = Math.max(0, needLife - nLife);
-  const needCritical = nIncome * 12 * 3;
-  const shortCritical = Math.max(0, needCritical - nCritical);
-  const gapTotal = shortLife + shortCritical;
-  const lifeRatio = needLife > 0 ? nLife / needLife : 1;
-  const criticalRatio = needCritical > 0 ? nCritical / needCritical : 1;
-  const premiumPct = nIncome > 0 ? nPremium / nIncome * 100 : 0;
-  const healthRatio = hasHealth ? Math.min(1, nLimit / 500000000) : 0;
-  const protectionScore = Math.min(1, lifeRatio) * 8 + Math.min(1, criticalRatio) * 6 + healthRatio * 4 + (nPremium > 0 ? premiumPct <= 15 ? 2 : premiumPct <= 20 ? 1 : 0 : 0);
-  React.useEffect(() => {
-    try { window.localStorage.setItem("wp-calc-insurance", JSON.stringify({ protectionScore, gapTotal })); } catch { /* Storage unavailable. */ }
-  }, [protectionScore, gapTotal]);
-  const fmtShort = (value) => {
-    const n = Number.isFinite(Number(value)) ? Number(value) : 0;
-    const units = [[1e12, isId ? "triliun" : "trillion"], [1e9, isId ? "miliar" : "billion"], [1e6, isId ? "jt" : "million"]];
-    for (const [scale, unit] of units) if (n >= scale) {
-      const x = (n / scale).toLocaleString(isId ? "id-ID" : "en-US", { maximumFractionDigits: 2 });
-      return "Rp " + x + " " + unit;
-    }
-    return "Rp " + n.toLocaleString(isId ? "id-ID" : "en-US", { maximumFractionDigits: 0 });
-  };
-  const chipStyle = (kind) => ({
-    display: "inline-flex", alignItems: "center", borderRadius: 999, padding: "3px 8px",
-    fontSize: 10.5, fontWeight: 700, whiteSpace: "nowrap",
-    background: kind === "ok" ? "rgb(var(--c-forest-50))" : "rgb(var(--c-cream))",
-    color: kind === "ok" ? "rgb(var(--c-forest-800))" : kind === "bad" ? "rgb(var(--c-down))" : "rgb(var(--c-charcoal))",
-    border: "1px solid " + (kind === "ok" ? "rgb(var(--c-forest-100))" : kind === "bad" ? "rgb(var(--c-down))" : "rgb(var(--c-warn))")
-  });
-  const status = (ratio) => ratio >= 1 ? { text: isId ? "Cukup" : "Adequate", kind: "ok" } : ratio >= .5 ? { text: isId ? "Kurang" : "Short", kind: "warn" } : { text: isId ? "Rendah" : "Low", kind: "bad" };
-  const healthStatus = !hasHealth ? { text: isId ? "Belum ada" : "None", kind: "bad" } : nLimit >= 500000000 ? { text: isId ? "Cukup" : "Adequate", kind: "ok" } : { text: isId ? "Kurang" : "Short", kind: "warn" };
-  const premiumStatus = premiumPct <= 10 ? { text: isId ? "Sehat" : "Healthy", kind: "ok" } : premiumPct <= 15 ? { text: isId ? "Waspada" : "Caution", kind: "warn" } : { text: isId ? "Tinggi" : "High", kind: "bad" };
   const rp = (v) => "Rp " + formatIDR(Math.round(v || 0));
-  const pct1 = (v) => `${v.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
+  const pctFmt = (n) => `${Number(n).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
+  const nIncome = safe(income), nLegacy = safe(legacy), nFinal = safe(finalCost), nExisting = safe(existing);
+  const totalDebt = INS_DEBTS.reduce((s, d) => s + safe(debts[d.key]), 0);
+
+  // Pengganti penghasilan: nilai sekarang penghasilan bersih yang naik sesuai inflasi selama masa perlindungan,
+  // didiskonto dengan asumsi hasil investasi (dana diterima di awal tiap tahun).
+  const n = Math.max(0, Math.round(safe(years)));
+  const r = safe(ret) / 100, g = safe(infl) / 100;
+  const schedule = Array.from({ length: n }, (_, i) => {
+    const need = nIncome * Math.pow(1 + g, i);
+    return { year: i + 1, need, pv: need / Math.pow(1 + r, i) };
+  });
+  const incomeNeed = schedule.reduce((s, y) => s + y.pv, 0);
+  const grossNeed = totalDebt + incomeNeed + nLegacy + nFinal;
+  const coverNeed = Math.max(0, grossNeed - nExisting);
+
+  React.useEffect(() => {
+    try { window.localStorage.setItem("wp-calc-insurance", JSON.stringify({ coverNeed, gapTotal: coverNeed })); } catch { /* Storage unavailable. */ }
+  }, [coverNeed]);
+
+  const calcBox = (label, value) => <div className="wp-calc-field" style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "10px 12px", borderRadius: 12, background: "rgb(var(--c-cream))", fontSize: 12 }}>
+    <span style={{ color: "rgb(var(--c-forest-800))", fontWeight: 600 }}>{label}</span>
+    <b style={{ fontVariantNumeric: "tabular-nums" }}>{value}</b>
+  </div>;
+
   const insSummary = { rows: [
-    { label: "Penghasilan per bulan", value: rp(nIncome) },
-    { label: "Pengeluaran keluarga per bulan", value: rp(nExpenses) },
-    { label: "Utang tersisa", value: rp(nDebt) },
-    { label: "Dana pendidikan & tujuan keluarga", value: rp(nGoals) },
-    { label: "Kebutuhan uang pertanggungan jiwa", value: rp(needLife) },
-    { label: "Uang pertanggungan jiwa terpasang", value: rp(nLife) },
-    { label: "Kekurangan uang pertanggungan jiwa", value: rp(shortLife), strong: true },
-    { label: "Kebutuhan santunan sakit kritis", value: rp(needCritical) },
-    { label: "Santunan sakit kritis terpasang", value: rp(nCritical) },
-    { label: "Kekurangan santunan sakit kritis", value: rp(shortCritical), strong: true },
-    { label: "Asuransi kesehatan rawat inap", value: hasHealth ? `Ada · limit ${rp(nLimit)}/tahun` : "Belum ada" },
-    { label: "Premi per bulan", value: `${rp(nPremium)} (${nIncome > 0 ? pct1(premiumPct) : "-"} penghasilan)` },
-  ] };
-  const insDetail = { head: ["Keterangan", "Kebutuhan", "Terpasang", "Status"], weights: [37, 22, 21, 20], rows: [
-    { kind: "group", label: "Asuransi jiwa" },
-    { label: "Pelunasan utang", cells: ["Pelunasan utang", rp(nDebt), "", ""] },
-    { label: "Dana pendidikan & tujuan", cells: ["Dana pendidikan & tujuan keluarga", rp(nGoals), "", ""] },
-    { label: "Biaya hidup 5 tahun", cells: ["Biaya hidup keluarga 5 tahun", rp(nExpenses * 60), "", ""] },
-    { label: "Dana akhir hayat", cells: ["Dana akhir hayat", rp(50000000), "", ""] },
-    { kind: "subtotal", label: "Total jiwa", cells: ["Total uang pertanggungan jiwa", rp(needLife), rp(nLife), shortLife > 0 ? status(lifeRatio).text : "Cukup"] },
-    { kind: "group", label: "Sakit kritis" },
-    { kind: "subtotal", label: "Pengganti penghasilan 3 tahun", cells: ["Pengganti penghasilan 3 tahun", rp(needCritical), rp(nCritical), shortCritical > 0 ? status(criticalRatio).text : "Cukup"] },
-    { kind: "group", label: "Kesehatan & premi" },
-    { label: "Limit rawat inap per tahun", cells: ["Limit rawat inap per tahun", `Min. ${rp(500000000)}`, hasHealth ? rp(nLimit) : "Belum ada", healthStatus.text] },
-    { label: "Beban premi", cells: ["Premi per bulan dari penghasilan", "7 - 10%", nIncome > 0 ? pct1(premiumPct) : "-", premiumStatus.text] },
-  ], note: "Kebutuhan uang pertanggungan jiwa = utang + dana tujuan keluarga + biaya hidup 5 tahun + dana akhir hayat Rp 50 juta. Sakit kritis = 3 tahun penghasilan. Patokan umum untuk edukasi, bukan rekomendasi produk." };
-  const small = { fontSize: 11, color: "rgb(var(--c-muted))", lineHeight: 1.5 };
-  const cardStyle = { padding: 14, border: "1px solid rgb(var(--c-border))", borderRadius: 14, background: "rgb(var(--c-surface))", display: "grid", gap: 10, minWidth: 0 };
-  const rowStyle = { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0 };
-  const chip = (s) => <span style={chipStyle(s.kind)}>{s.text}</span>;
-  const line = (label, value, extra) => <div style={rowStyle}><span style={{ fontSize: 12, color: "rgb(var(--c-charcoal))" }}>{label}</span><div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", justifyContent: "flex-end" }}><strong style={{ fontSize: 12, color: "rgb(var(--c-charcoal))", overflowWrap: "anywhere" }}>{value}</strong>{extra}</div></div>;
-  const inputLabel = (label, auto, onEdit) => <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><span>{label}</span>{auto && <span style={chipStyle("ok")}>{isId ? "otomatis dari " + (label === (isId ? "Utang tersisa" : "Outstanding debt") ? "Checkup" : "Goals") : "auto from " + (label === (isId ? "Utang tersisa" : "Outstanding debt") ? "Checkup" : "Goals")}</span>}</div>;
-  const choiceStyle = (active) => ({ flex: 1, border: "1px solid rgb(var(--c-border))", borderRadius: 10, padding: "10px 12px", background: active ? "rgb(var(--c-accent))" : "rgb(var(--c-surface))", color: active ? "rgb(var(--c-accent-ink))" : "rgb(var(--c-charcoal))", fontWeight: 700, cursor: "pointer" });
+    { kind: "group", label: "Melunasi utang" },
+    ...INS_DEBTS.map((d) => ({ label: d.label, value: rp(safe(debts[d.key])) })),
+    { kind: "subtotal", label: "Total kewajiban", value: rp(totalDebt) },
+    { kind: "group", label: "Pengganti penghasilan" },
+    { label: "Penghasilan bersih per tahun", value: rp(nIncome) },
+    { label: "Masa perlindungan keluarga", value: `${n} tahun` },
+    { label: "Asumsi hasil investasi per tahun", value: pctFmt(safe(ret)) },
+    { label: "Asumsi inflasi per tahun", value: pctFmt(safe(infl)) },
+    { kind: "subtotal", label: "Pengganti penghasilan yang dibutuhkan", value: rp(incomeNeed) },
+    { kind: "group", label: "Kebutuhan lain" },
+    { label: "Dana warisan/donasi yang ingin disiapkan", value: rp(nLegacy) },
+    { label: "Perkiraan biaya akhir", value: rp(nFinal) },
+    { label: "Manfaat asuransi yang sudah dimiliki", value: nExisting > 0 ? "- " + rp(nExisting) : rp(0) },
+    { kind: "total", label: "Kebutuhan uang pertanggungan", value: rp(coverNeed) },
+  ], note: "Kebutuhan uang pertanggungan = total kewajiban + pengganti penghasilan + dana warisan/donasi + biaya akhir - manfaat asuransi yang sudah dimiliki." };
+  const insDetail = { head: ["Tahun ke", "Kebutuhan penghasilan", "Nilai sekarang"], weights: [20, 40, 40], rows: [
+    ...schedule.map((y) => ({ label: String(y.year), cells: [String(y.year), rp(y.need), rp(y.pv)] })),
+    { kind: "total", label: "TOTAL", cells: ["TOTAL", rp(schedule.reduce((s, y) => s + y.need, 0)), rp(incomeNeed)] },
+  ], note: `Kebutuhan penghasilan naik ${pctFmt(safe(infl))} per tahun mengikuti inflasi. Nilai sekarang = kebutuhan tahun itu didiskonto dengan asumsi hasil investasi ${pctFmt(safe(ret))} per tahun, dengan dana diterima di awal tiap tahun. Jumlah nilai sekarang = pengganti penghasilan yang dibutuhkan.` };
+
   return <CalcLayout
     inputs={<div style={{ display: "grid", gap: 16, minWidth: 0 }}>
       <DataDiriStep n={1} idPrefix="insurance" name={personName} setName={setPersonName} age={personAge} setAge={setPersonAge} />
-      <FormStep n={2} title={isId ? "Penghasilan & pengeluaran" : "Income & expenses"} desc={isId ? "Yang perlu digantikan jika terjadi risiko." : "What would need replacing if something happens."}>
-      <NumberInput label={isId ? "Penghasilan / bulan" : "Income / month"} prefix="Rp" value={income} onChange={setIncome} step={500000}/>
-      <NumberInput label={isId ? "Pengeluaran bulanan keluarga" : "Family monthly expenses"} prefix="Rp" value={expenses} onChange={setExpenses} step={500000}/>
+      <FormStep n={2} title="Melunasi utang" desc="Sisa utang yang perlu dilunasi supaya keluarga tidak mewarisi cicilan. Isi 0 jika tidak ada.">
+        {INS_DEBTS.map((d) => <NumberInput key={d.key} label={d.label} prefix="Rp" value={debts[d.key]} onChange={(v) => setDebts({ ...debts, [d.key]: v })} step={1000000} />)}
+        {calcBox("Total kewajiban", rp(totalDebt))}
       </FormStep>
-      <FormStep n={3} title={isId ? "Kewajiban yang harus tetap jalan" : "Obligations that must continue"} desc={isId ? "Terisi otomatis dari kalkulator lain jika sudah dihitung." : "Filled in from other calculators if you've used them."}>
-      <NumberInput label={inputLabel(isId ? "Utang tersisa" : "Outstanding debt", debtAuto)} prefix="Rp" value={debt} onChange={(v) => { setDebt(v); setDebtAuto(false); }} step={10000000}/>
-      <NumberInput label={inputLabel(isId ? "Dana pendidikan & tujuan keluarga" : "Education & family goals fund", goalsAuto)} help={isId ? "Total target yang harus tetap tercapai walau pencari nafkah tidak ada, mis. dana pendidikan anak." : "Goals that must still be reached even without the breadwinner, e.g. children's education."} prefix="Rp" value={goals} onChange={(v) => { setGoals(v); setGoalsAuto(false); }} step={10000000}/>
+      <FormStep n={3} title="Pengganti penghasilan" desc="Dana agar keluarga tetap bisa hidup seperti biasa selama beberapa tahun tanpa penghasilanmu.">
+        <NumberInput label="Penghasilan bersih per tahun" prefix="Rp" value={income} onChange={setIncome} step={1000000} help="Penghasilan setelah pajak dan potongan dalam setahun." />
+        <Slider label="Masa perlindungan keluarga" value={years} onChange={setYears} min={1} max={30} step={1} format={(v) => `${v} tahun`} help="Berapa lama keluarga perlu dibiayai bila penghasilanmu berhenti, mis. sampai anak bungsu mandiri." />
+        <Slider label="Asumsi hasil investasi per tahun" value={ret} onChange={setRet} min={0} max={15} step={0.5} format={pctFmt} />
+        <Slider label="Asumsi inflasi per tahun" value={infl} onChange={setInfl} min={0} max={15} step={0.5} format={pctFmt} />
+        {calcBox("Pengganti penghasilan yang dibutuhkan", rp(incomeNeed))}
       </FormStep>
-      <FormStep n={4} title={isId ? "Proteksi yang sudah kamu punya" : "Protection you already have"} desc={isId ? "Lihat di polis. Isi 0 kalau belum punya." : "Check your policies. Enter 0 if you have none."}>
-      <NumberInput label={isId ? "Santunan jiwa terpasang" : "Life cover in force"} help={isId ? "Uang pertanggungan (UP) asuransi jiwa: uang yang dibayarkan ke ahli waris jika tertanggung meninggal dunia. Lihat di polis." : "Life insurance sum assured: the amount paid to beneficiaries if the insured dies. Check your policy."} prefix="Rp" value={lifeCover} onChange={setLifeCover} step={50000000}/>
-      <NumberInput label={isId ? "Santunan sakit kritis terpasang" : "Critical illness cover in force"} help={isId ? "Santunan tunai saat didiagnosis penyakit kritis yang tercantum di polis (mis. kanker, stroke, serangan jantung)." : "A cash benefit paid on diagnosis of a critical illness listed in the policy (e.g. cancer, stroke, heart attack)."} prefix="Rp" value={criticalCover} onChange={setCriticalCover} step={25000000}/>
-      <NumberInput label={isId ? "Premi / bulan terpasang" : "Premium / month in force"} help={isId ? "Total premi semua polis per bulan (jiwa, sakit kritis, kesehatan)." : "Total monthly premium across all policies (life, critical illness, health)."} prefix="Rp" value={premium} onChange={setPremium} step={100000}/>
-      <div><div style={{ fontSize: 12, fontWeight: 600, color: "rgb(var(--c-charcoal))", marginBottom: 7 }}>{isId ? "Asuransi kesehatan rawat inap" : "Inpatient health insurance"}</div><div style={{ display: "flex", gap: 8 }}><button type="button" aria-pressed={hasHealth} onClick={() => setHasHealth(true)} style={choiceStyle(hasHealth)}>{isId ? "Ada" : "Yes"}</button><button type="button" aria-pressed={!hasHealth} onClick={() => setHasHealth(false)} style={choiceStyle(!hasHealth)}>{isId ? "Tidak ada" : "None"}</button></div></div>
-      {hasHealth && <NumberInput label={isId ? "Limit tahunan" : "Annual limit"} help={isId ? "Batas maksimal biaya rawat inap yang ditanggung polis dalam satu tahun." : "The maximum inpatient cost your policy covers in a year."} prefix="Rp" value={healthLimit} onChange={setHealthLimit} step={50000000}/>}
+      <FormStep n={4} title="Kebutuhan lain & proteksi yang dimiliki" desc="Isi 0 jika tidak ada.">
+        <NumberInput label="Dana warisan/donasi yang ingin disiapkan" prefix="Rp" value={legacy} onChange={setLegacy} step={1000000} help="Dana yang ingin tetap kamu tinggalkan atau salurkan, mis. warisan untuk anak atau donasi." />
+        <NumberInput label="Perkiraan biaya akhir" prefix="Rp" value={finalCost} onChange={setFinalCost} step={1000000} help="Tagihan rumah sakit terakhir, biaya pemakaman, dan urusan administrasi." />
+        <NumberInput label="Manfaat asuransi jiwa yang sudah dimiliki" prefix="Rp" value={existing} onChange={setExisting} step={10000000} help="Total uang pertanggungan asuransi jiwa yang sudah kamu punya, lihat di polis." />
+        {calcBox("Kebutuhan uang pertanggungan", rp(coverNeed))}
       </FormStep>
     </div>}
     results={<GriReportTables summary={insSummary} detail={insDetail} />}
     reportOverride={griReport("insurance", insSummary, insDetail)}
-    onSave={() => onSaveResult({ id: "insurance", title: isId ? "Kebutuhan Asuransi" : "Insurance Needs", value: fmtShort(gapTotal) + " gap", plan: { type: "income_protection", targetAmount: gapTotal, income: nIncome, timeframe: 5, preparedAssets: nLife + nCritical } })}
-    nextSteps={(() => {
-      const tips = [];
-      if (shortLife > 0) tips.push(isId ? <>Tambah uang pertanggungan jiwa sekitar <b>{fmtShort(shortLife)}</b> agar kebutuhan keluarga tertutup.</> : <>Add about <b>{fmtShort(shortLife)}</b> of life cover so the family's needs are met.</>);
-      if (shortCritical > 0) tips.push(isId ? <>Tambah santunan sakit kritis sekitar <b>{fmtShort(shortCritical)}</b> (3 tahun penghasilan).</> : <>Add about <b>{fmtShort(shortCritical)}</b> of critical illness cover (3 years of income).</>);
-      if (!hasHealth) tips.push(isId ? "Pastikan ada asuransi kesehatan rawat inap, minimal BPJS Kesehatan yang aktif." : "Make sure you have inpatient health cover, at least an active BPJS Kesehatan.");
-      if (nPremium > 0 && premiumPct > 10) tips.push(isId ? `Premi sekarang ${premiumPct.toLocaleString("id-ID", { maximumFractionDigits: 1 })}% dari penghasilan, di atas patokan 7–10%. Tinjau ulang polis yang tumpang tindih.` : `Premiums are ${premiumPct.toLocaleString("en-US", { maximumFractionDigits: 1 })}% of income, above the 7–10% benchmark. Review overlapping policies.`);
-      if (!tips.length) tips.push(isId ? "Proteksimu sudah memenuhi patokan. Tinjau ulang setiap ada perubahan besar: menikah, punya anak, atau ambil KPR." : "Your cover meets the benchmarks. Review it after big life changes: marriage, a child, or a mortgage.");
-      return tips.slice(0, 3);
-    })()}
-    onNavigate={onNavigate} primaryResults={[{label:isId?"TOTAL UANG PERTANGGUNGAN IDEAL":"IDEAL LIFE COVERAGE",value:fmtShort(needLife),sub:isId?"Kebutuhan proteksi jiwa":"Life protection need"},{label:isId?"PREMI PER BULAN":"PREMIUM PER MONTH",value:fmtShort(nPremium),sub:nIncome>0?(isId?premiumPct.toLocaleString("id-ID",{maximumFractionDigits:1})+"% dari income":premiumPct.toLocaleString("en-US",{maximumFractionDigits:1})+"% of income"):"-"}]}
+    onSave={() => onSaveResult({ id: "insurance", title: "Kebutuhan Asuransi", value: rp(coverNeed), plan: { type: "income_protection", targetAmount: coverNeed, income: nIncome / 12, timeframe: n, preparedAssets: nExisting } })}
+    nextSteps={coverNeed > 0
+      ? [<>Kamu butuh tambahan uang pertanggungan asuransi jiwa sekitar <b>{rp(coverNeed)}</b> agar keluarga tetap terlindungi.</>, "Tinjau ulang setiap ada perubahan besar: menikah, punya anak, atau ambil KPR."]
+      : ["Manfaat asuransi jiwa yang kamu miliki sudah menutup kebutuhan. Tinjau ulang setiap ada perubahan besar: menikah, punya anak, atau ambil KPR."]}
+    onNavigate={onNavigate} primaryResults={[{ label: "KEBUTUHAN UANG PERTANGGUNGAN", value: rp(coverNeed), sub: "Asuransi jiwa" }]}
       calcId="insurance" relatedId="insurance"
   />;
 }
-
 function BreakdownRow({ label, value, sub, highlight, muted }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, padding: "9px 0", borderBottom: "1px solid rgb(var(--c-border))", color: muted ? "rgb(var(--c-muted))" : "rgb(var(--c-charcoal))", minWidth: 0 }}>
