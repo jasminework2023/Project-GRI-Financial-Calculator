@@ -1139,7 +1139,7 @@ function EduCalc({ onSaveResult, onNavigate }) {
   const eduReport = () => ({
     inputs: [],
     summary: {
-      head: ["Jenjang", "Biaya saat ini", "Dana harus siap*", "Target Tabungan/Bulan"], weights: [37, 21, 21, 21],
+      head: ["Jenjang", "Biaya Saat Ini", "Biaya Mendatang*", "Target Tabungan/Bulan"], weights: [37, 21, 21, 21],
       rows: [
         ...plan.map((p) => ({ label: p.short, cells: [`${p.name}\nmasuk ${p.entry}, ${p.n > 0 ? `${p.n} tahun lagi` : "tahun ini"}`, rp(p.now), rp(p.fut), p.n > 0 ? rp(p.monthly) : "Siapkan sekarang"] })),
         { kind: "total", label: "TOTAL", cells: ["TOTAL", rp(totNow), rp(totFut), rp(totMonthly)] },
@@ -1211,7 +1211,7 @@ function EduCalc({ onSaveResult, onNavigate }) {
       <div style={{ minWidth: 0 }}>
         <h4 className="gri-table-title">Ringkasan hasil</h4>
         <div className="gri-table-wrap"><table className="gri-table">
-          <thead><tr><th>Jenjang</th><th className="num">Biaya saat ini</th><th className="num">Dana harus siap*</th><th className="num">Target Tabungan/Bulan</th></tr></thead>
+          <thead><tr><th>Jenjang</th><th className="num">Biaya Saat Ini</th><th className="num">Biaya Mendatang*</th><th className="num">Target Tabungan/Bulan</th></tr></thead>
           <tbody>
             {plan.map((p) => <tr key={p.key}><td>{p.name}<small>masuk {p.entry}, {p.n > 0 ? `${p.n} tahun lagi` : "tahun ini"}</small></td><td className="num">{rp(p.now)}</td><td className="num">{rp(p.fut)}</td><td className="num">{p.n > 0 ? rp(p.monthly) : "Siapkan sekarang"}</td></tr>)}
             {plan.length === 0 && <tr><td colSpan={4}>Pilih minimal satu jenjang.</td></tr>}
@@ -1244,7 +1244,7 @@ function EduCalc({ onSaveResult, onNavigate }) {
     ]}
     primaryResults={[
       { label: "TARGET TABUNGAN/BULAN", value: rp(totMonthly), sub: `Untuk ${plan.length} jenjang` + (childName.trim() ? ` · ${childName.trim()}` : "") },
-      { label: "DANA HARUS SIAP", value: rp(totFut), sub: `Biaya saat ini ${rp(totNow)}` },
+      { label: "BIAYA MENDATANG", value: rp(totFut), sub: `Biaya saat ini ${rp(totNow)}` },
     ]}
     reportOverride={eduReport}
     calcId="edu"
