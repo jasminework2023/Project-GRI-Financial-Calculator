@@ -175,7 +175,7 @@ export function collectDetails(container: Element | null): DetailBlock[] {
     if (isLeaf(el)) {
       const t = text(el);
       if (!t) return;
-      if (isFirst && t.length <= 40 && !hasDigit(t)) blocks.push({ type: "heading", text: t });
+      if (isFirst && tag !== "LI" && t.length <= 40 && !hasDigit(t)) blocks.push({ type: "heading", text: t });
       else blocks.push({ type: "text", text: tag === "LI" ? `• ${t}` : t });
       return;
     }
