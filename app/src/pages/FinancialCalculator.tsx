@@ -26,7 +26,7 @@ export const CALCULATOR_META = [
   { id: "zakat", title: "Zakat dan Wakaf", desc: "Simulasikan zakat penghasilan, zakat maal, dan wakaf.", titleEn: "Zakat & Waqf", descEn: "Simulate income zakat, wealth zakat (zakat maal), and waqf." },
   { id: "invest", title: "Investasi", desc: "Hitung kebutuhan investasi rutin untuk mencapai target.", titleEn: "Investing", descEn: "Calculate the regular investment needed to reach your target." },
   { id: "insurance", title: "Kebutuhan Asuransi", desc: "Estimasi kebutuhan uang pertanggungan berdasarkan income.", titleEn: "Insurance Needs", descEn: "Estimate the coverage amount you need based on income." },
-  { id: "debt-payoff", title: "Pelunasan Utang", desc: "Hitung strategi pelunasan utang dan tambahan pembayaran bulanan.", titleEn: "Debt Payoff", descEn: "Calculate a debt payoff strategy and the extra monthly payment needed." }
+  { id: "debt-payoff", title: "Manajemen Utang", desc: "Atur strategi pelunasan utang dan tambahan pembayaran bulanan.", titleEn: "Debt Management", descEn: "Calculate a debt payoff strategy and the extra monthly payment needed." }
 ];
 
 const COLORS = ["#7C9CFF", "#C6F24E", "#FFB800", "#E5A4FF", "#5EE5B0", "#FF9A6B"];
@@ -36,7 +36,7 @@ const HUB_SECTIONS = [
     { id: "checkup", icon: Activity, text: { id: { title: "Financial Checkup", desc: "Cek cashflow, utang, dana darurat, dan likuiditas" }, en: { title: "Financial Checkup", desc: "Check cash flow, debt, emergency fund, and liquidity" } } },
     { id: "invest", icon: TrendingUp, text: { id: { title: "Investasi", desc: "Setoran rutin untuk capai target" }, en: { title: "Investing", desc: "Regular contributions to reach your goal" } } },
     { id: "insurance", icon: Shield, text: { id: { title: "Asuransi", desc: "Uang pertanggungan ideal dari income" }, en: { title: "Insurance", desc: "Ideal coverage amount based on income" } } },
-    { id: "debt-payoff", icon: CreditCard, text: { id: { title: "Pelunasan Utang", desc: "Strategi melunasi utang lebih cepat" }, en: { title: "Debt Payoff", desc: "Strategy to pay off debt faster" } } },
+    { id: "debt-payoff", icon: CreditCard, text: { id: { title: "Manajemen Utang", desc: "Strategi melunasi utang lebih cepat" }, en: { title: "Debt Management", desc: "Strategy to pay off debt faster" } } },
   ] },
   { key: "life-plans", title: { id: "RENCANA HIDUP", en: "LIFE PLANS" }, items: [
     { id: "rumah", icon: Home, text: { id: { title: "Rumah", desc: "KPR atau sewa, konvensional maupun syariah" }, en: { title: "Home", desc: "Mortgage or rent, conventional or Sharia-compliant" } } },
@@ -498,7 +498,7 @@ function DebtPayoffCalc({ onSaveResult, onNavigate }) {
       reportOverride={griReport("debt-payoff", dSummary, dDetail)}
       onSave={() => onSaveResult({
         id: "debt-payoff",
-        title: isId ? "Pelunasan Utang" : "Debt Payoff",
+        title: isId ? "Manajemen Utang" : "Debt Management",
         value: isId ? `${duration(payoffMonths)} · Rp ${formatIDR(Math.round(totalMonthly))}/bln` : `${duration(payoffMonths)} · Rp ${formatIDR(Math.round(totalMonthly))}/mo`,
         plan: { type: "debt-payoff", targetAmount: principal, monthlyAmount: totalMonthly, timeframe: Number.isFinite(payoffMonths) ? payoffMonths / 12 : 0 },
       })}

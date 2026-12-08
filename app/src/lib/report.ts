@@ -271,7 +271,7 @@ const REPORT_TEMPLATES: Record<string, ReportTemplate> = {
     bridge: "Angka di atas adalah perlindungan yang dibutuhkan keluargamu. Yuk, konsultasikan pilihan proteksi yang sesuai dengan kebutuhan dan kemampuan.",
   },
   "debt-payoff": {
-    title: "Perencanaan Pelunasan Utang",
+    title: "Perencanaan Manajemen Utang",
     quote: "Utang yang terkelola dengan baik membuat keuangan lebih sehat dan pikiran lebih tenang. Dengan strategi yang tepat, pelunasan bisa dilakukan secara bertahap dan terarah.",
     intro: "Berikut strategi pelunasan utang sesuai data yang telah diisi.",
     bridge: "Sisa utang dapat menjadi beban bagi keluarga jika terjadi risiko. Pastikan utang tetap terlunasi tanpa membebani orang-orang tercinta.",
