@@ -473,6 +473,17 @@ function DebtPayoffCalc({ onSaveResult, onNavigate }) {
 // ============================================================
 // 2. SIMULASI RUMAH (KPR vs Sewa Comparison)
 // ============================================================
+// Card "Data diri" di awal form (Nama, Usia); ikut tampil di laporan PDF.
+function DataDiriStep({ n, idPrefix, name, setName, age, setAge }) {
+  const textInput = { width: "100%", boxSizing: "border-box", padding: "0 13px", fontSize: 13 } as React.CSSProperties;
+  return <FormStep n={n} title="Data diri">
+    <div className="gri-edu-grid2">
+      <div className="wp-calc-field"><label htmlFor={idPrefix + "-person-name"} className="wp-calc-label">Nama</label><input id={idPrefix + "-person-name"} data-report-field="Nama" type="text" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="Nama" style={textInput} /></div>
+      <div className="wp-calc-field"><label htmlFor={idPrefix + "-person-age"} className="wp-calc-label">Usia</label><input id={idPrefix + "-person-age"} data-report-field="Usia" data-report-suffix="tahun" type="text" inputMode="numeric" value={age} maxLength={3} onChange={(e) => setAge(e.target.value.replace(/[^0-9]/g, ""))} placeholder="tahun" style={textInput} /></div>
+    </div>
+  </FormStep>;
+}
+
 function RumahCalc({ onSaveResult, onNavigate }) {
   const [language, setLanguage] = React.useState(getAppLanguage());
   React.useEffect(() => { const update = () => setLanguage(getAppLanguage()); window.addEventListener("wealthplanner:language-changed", update); return () => window.removeEventListener("wealthplanner:language-changed", update); }, []);
@@ -484,6 +495,7 @@ function RumahCalc({ onSaveResult, onNavigate }) {
   const [financingType,setFinancingType]=React.useState("conventional"); const [fixedRate,setFixedRate]=React.useState(5.5); const [fixedYears,setFixedYears]=React.useState(5); const [floatingRate,setFloatingRate]=React.useState(9); const [tenor,setTenor]=React.useState(20); const [syariahMargin,setSyariahMargin]=React.useState(5); const [rentalPrice,setRentalPrice]=React.useState(5000000); const [annualRentIncrease,setAnnualRentIncrease]=React.useState(5); const [investmentReturn,setInvestmentReturn]=React.useState(6); const [annualHomeAppreciation,setAnnualHomeAppreciation]=React.useState(0);
   // Skema KPR baru: "standard" = fix & floating (konvensional) / margin flat murabahah (syariah); "tiered" = fix berjenjang / margin berjenjang.
   const [rateScheme,setRateScheme]=React.useState("standard");
+  const [personName,setPersonName]=React.useState(""); const [personAge,setPersonAge]=React.useState("");
   const [convTiers,setConvTiers]=React.useState([{years:2,rate:5},{years:3,rate:7},{years:0,rate:9}]);
   const [syariahTiers,setSyariahTiers]=React.useState([{years:2,rate:6},{years:3,rate:8},{years:0,rate:10}]);
   React.useEffect(()=>{
@@ -583,7 +595,7 @@ function RumahCalc({ onSaveResult, onNavigate }) {
     {tiers.length>tierRows.length&&<div style={{fontSize:11,color:"#B45309",marginTop:6}}>{isId?"Total lama tahap melebihi tenor. Tahap yang lewat tenor tidak dihitung.":"Steps exceed the tenor. Steps beyond the tenor are ignored."}</div>}
   </div>;
   const newInputs = <>
-    <FormStep n={2} title={isId?"Rumahnya":"The home"} desc={isId?"Harga dan uang muka yang kamu siapkan.":"The price and the down payment you've prepared."}>
+    <FormStep n={3} title={isId?"Rumahnya":"The home"} desc={isId?"Harga dan uang muka yang kamu siapkan.":"The price and the down payment you've prepared."}>
     <NumberInput label={isId?"Harga rumah / nilai properti":"Home price / property value"} prefix="Rp" value={homePrice} onChange={setHomePrice} step={10000000}/>
     <div>
     <NumberInput label={isId?"Uang muka (DP)":"Down payment"} prefix="Rp" value={downPayment} onChange={setDownPayment} step={10000000}/>
@@ -591,7 +603,7 @@ function RumahCalc({ onSaveResult, onNavigate }) {
     </div>
     <NumberInput label={isId?"Total pinjaman / pembiayaan":"Total loan / financing"} prefix="Rp" value={loanAmount} onChange={setLoanAmount} step={10000000}/>
     </FormStep>
-    <FormStep n={3} title={financingType==="conventional"?(isId?"Bunga & tenor":"Interest & tenor"):(isId?"Margin & tenor":"Margin & tenor")} desc={isTiered?(isId?"Isi lama dan rate tiap tahap sesuai brosur bank. Tahap terakhir otomatis sampai akhir tenor.":"Enter each step's length and rate from the bank's brochure. The last step runs to the end of the tenor."):financingType==="conventional"?(isId?"Lihat brosur bank. Biasanya bunga fixed beberapa tahun, lalu floating.":"Check the bank's brochure. Usually fixed for a few years, then floating."):(isId?"Margin murabahah disepakati di awal dan tidak berubah.":"The murabaha margin is agreed upfront and doesn't change.")}>
+    <FormStep n={4} title={financingType==="conventional"?(isId?"Bunga & tenor":"Interest & tenor"):(isId?"Margin & tenor":"Margin & tenor")} desc={isTiered?(isId?"Isi lama dan rate tiap tahap sesuai brosur bank. Tahap terakhir otomatis sampai akhir tenor.":"Enter each step's length and rate from the bank's brochure. The last step runs to the end of the tenor."):financingType==="conventional"?(isId?"Lihat brosur bank. Biasanya bunga fixed beberapa tahun, lalu floating.":"Check the bank's brochure. Usually fixed for a few years, then floating."):(isId?"Margin murabahah disepakati di awal dan tidak berubah.":"The murabaha margin is agreed upfront and doesn't change.")}>
     <Slider label="Tenor" value={tenor} onChange={setTenor} min={1} max={30} format={v=>`${v} ${isId?"tahun":"years"}`}/>
     {isTiered ? tierEditor : financingType==="conventional" ? <>
       <Slider label={isId?"Bunga fixed":"Fixed interest rate"} help={isId?"Bunga yang terkunci selama periode tertentu di awal KPR (sering disebut bunga promo).":"The rate locked for a set period at the start of the mortgage (often called a promo rate)."} value={fixedRate} onChange={setFixedRate} min={0} max={15} step={.25} format={v=>`${v}%/tahun`}/>
@@ -600,7 +612,7 @@ function RumahCalc({ onSaveResult, onNavigate }) {
     </> : <Slider label={isId?"Estimasi margin murabahah":"Estimated murabaha margin"} help={isId?"Margin keuntungan bank syariah per tahun dari pokok pembiayaan. Angka di sini ilustrasi, bukan penawaran.":"The sharia bank's yearly margin on the financing principal. This number is illustrative, not an offer."} value={syariahMargin} onChange={setSyariahMargin} min={0} max={15} step={.25} format={v=>`${v}%/${isId?"tahun (ilustrasi)":"year (illustrative)"}`}/>}
     </FormStep>
   </>;
-  const existingInputs = <FormStep n={2} title={isId?"KPR yang sedang berjalan":"Your current mortgage"} desc={isId?"Cek di aplikasi bank atau surat tagihan.":"Check your banking app or statement."}>
+  const existingInputs = <FormStep n={3} title={isId?"KPR yang sedang berjalan":"Your current mortgage"} desc={isId?"Cek di aplikasi bank atau surat tagihan.":"Check your banking app or statement."}>
     <NumberInput label={isId?"Sisa pokok pinjaman / pembiayaan":"Outstanding loan / financing principal"} prefix="Rp" value={outstanding} onChange={setOutstanding} step={10000000}/>
     <Slider label={isId?"Sisa tenor":"Remaining term"} value={remainingYears} onChange={setRemainingYears} min={1} max={30} format={v=>`${v} ${isId?"tahun":"years"}`}/>
     <Slider label={isId?"Suku bunga saat ini":"Current interest rate"} value={currentRate} onChange={setCurrentRate} min={0} max={20} step={.25} format={v=>`${v}%/tahun`}/>
@@ -628,8 +640,44 @@ function RumahCalc({ onSaveResult, onNavigate }) {
     {label:(kprMode==="existing"||isConv?(isId?"Total bunga":"Total interest"):(isId?"Total margin":"Total margin"))+" · "+interestPct+(isId?"% dari pinjaman":"% of loan"),value:rpTight(totalInterest),strong:true},
     {label:kprMode==="existing"||isConv?(isId?"Total angsuran pokok dan bunga":"Total principal and interest"):(isId?"Total angsuran pokok dan margin":"Total principal and margin"),value:rpTight(totalPaid)},
   ];
+  // Ringkasan hasil: satu tabel (web & PDF). Input + hasil, lalu kelompok Asumsi.
+  const pctY=v=>String(v).replace(".",",")+"%/tahun";
+  const rpS=v=>"Rp "+formatIDR(Math.round(v));
+  const payTxt=hasRange?rpS(lowPay)+" – "+rpS(highPay):rpS(monthlyPayment);
+  const kprSummary=[
+    ...(kprMode==="new"?[
+      {label:"Harga properti",value:rpS(homePrice)},
+      {label:"Uang muka (DP)",value:rpS(downPayment)},
+      {label:"Total pinjaman / pembiayaan",value:rpS(safeLoan)},
+      {label:"Jenis pembiayaan",value:(isConv?"KPR Konvensional":"KPR Syariah")+(isTiered?(isConv?" · fix berjenjang":" · margin berjenjang"):"")},
+      {label:"Tenor",value:effectiveTenor+" tahun"},
+      ...(isTiered?tierPlan.map(t=>({label:(isConv?"Bunga ":"Margin ")+yrsTxt(t).toLowerCase(),value:pctY(t.rate)})):isConv?[
+        ...(fixedMonths>0?[{label:"Bunga fixed",value:pctY(fixedRate)},{label:"Periode fixed",value:fixedYears+" tahun"}]:[]),
+        {label:fixedMonths>0?"Bunga floating setelah fixed":"Bunga floating",value:pctY(floatingRate)},
+      ]:[{label:"Margin murabahah",value:pctY(syariahMargin)}]),
+    ]:[
+      {label:"Sisa pokok pinjaman",value:rpS(safeLoan)},
+      {label:"Sisa tenor",value:effectiveTenor+" tahun"},
+      {label:"Suku bunga saat ini",value:pctY(currentRate)},
+    ]),
+    ...(isTiered?tierPlan.map(t=>({label:"Cicilan per bulan "+yrsTxt(t).toLowerCase(),value:rpS(t.payment)})):
+      kprMode==="new"&&isConv&&fixedMonths>0&&remainingAfterFixed>0?[
+        {label:"Cicilan per bulan masa fixed",value:rpS(fixedPayment),strong:true},
+        {label:"Cicilan per bulan setelah fixed",value:rpS(floatingPayment),strong:true},
+      ]:[{label:"Cicilan per bulan",value:rpS(monthlyPayment),strong:true}]),
+    {label:kprMode==="existing"||isConv?"Total bunga":"Total margin",value:rpS(totalInterest)},
+    {label:kprMode==="existing"||isConv?"Total angsuran pokok dan bunga":"Total angsuran pokok dan margin",value:rpS(totalPaid)},
+    {label:"Biaya sewa rumah per bulan (Plan 2)",value:rpS(rentalPrice)},
+    {label:"Kenaikan sewa per tahun",value:pctY(annualRentIncrease)},
+    ...(incomeRatio!==null?[{label:"Penghasilan bersih per bulan",value:rpS(monthlyIncome)},{label:"Cicilan terberat dibanding penghasilan",value:pct1(incomeRatio)+"% · "+affordLabel}]:[]),
+  ];
+  const kprAssumptions=[
+    {label:"Imbal hasil investasi per tahun",value:pctY(investmentReturn)},
+    {label:"Kenaikan harga rumah per tahun",value:pctY(annualHomeAppreciation)},
+  ];
+  const kprReport=()=>({inputs:[],summary:{head:["Keterangan","Nilai"],rows:[...kprSummary,{kind:"group",label:"Asumsi"},...kprAssumptions]}});
   // Saran langkah berikutnya, dari angka yang sudah dihitung di atas.
-  const n3 = kprMode==="new" ? 4 : 3;
+  const n3 = kprMode==="new" ? 5 : 4;
   const kprNext = [
     incomeRatio===null ? (isId?"Isi penghasilan bersih di langkah \u201cCek kemampuan bayar\u201d untuk melihat apakah cicilan ini aman.":"Enter your net income under \u201cAffordability check\u201d to see whether this installment is safe.")
       : affordKind==="ok" ? (isId?<>Cicilan terberat {pct1(incomeRatio)}% dari penghasilan, masih di bawah 30%.</>:<>The highest installment is {pct1(incomeRatio)}% of income, below 30%.</>)
@@ -640,7 +688,8 @@ function RumahCalc({ onSaveResult, onNavigate }) {
       : (isId?"Kalau bunga floating terasa berat, tanyakan ke bank soal biaya pelunasan dipercepat atau opsi pindah bank (take over).":"If the floating rate feels heavy, ask your bank about early repayment fees or refinancing with another bank."),
   ];
   return <CalcLayout nextSteps={kprNext} inputs={< >
-    <FormStep n={1} title={isId?"Situasi KPR-mu":"Your mortgage situation"} desc={isId?"Pilih yang paling sesuai.":"Pick the one that fits."}>
+    <DataDiriStep n={1} idPrefix="kpr" name={personName} setName={setPersonName} age={personAge} setAge={setPersonAge} />
+    <FormStep n={2} title={isId?"Situasi KPR-mu":"Your mortgage situation"} desc={isId?"Pilih yang paling sesuai.":"Pick the one that fits."}>
     <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
       <button type="button" aria-pressed={kprMode==="new"} onClick={()=>setKprMode("new")} style={{padding:"11px 10px",borderRadius:10,border:kprMode==="new"?"2px solid rgb(var(--c-accent-text))":"1px solid rgb(var(--c-border))",background:kprMode==="new"?"rgb(var(--c-forest-50))":"rgb(var(--c-surface))",fontSize:12,fontWeight:700}}>{isId?"KPR Baru":"New Mortgage"}</button>
       <button type="button" aria-pressed={kprMode==="existing"} onClick={()=>setKprMode("existing")} style={{padding:"11px 10px",borderRadius:10,border:kprMode==="existing"?"2px solid rgb(var(--c-accent-text))":"1px solid rgb(var(--c-border))",background:kprMode==="existing"?"rgb(var(--c-forest-50))":"rgb(var(--c-surface))",fontSize:12,fontWeight:700}}>{isId?"KPR Berjalan":"Existing Mortgage"}</button>
@@ -659,6 +708,17 @@ function RumahCalc({ onSaveResult, onNavigate }) {
     </div>}
     </FormStep>
   </>} results={<>
+    <div className="gri-report-skip" style={{minWidth:0,marginBottom:14}}>
+      <h4 className="gri-table-title">Ringkasan hasil</h4>
+      <div className="gri-table-wrap"><table className="gri-table">
+        <thead><tr><th>Keterangan</th><th className="num">Nilai</th></tr></thead>
+        <tbody>
+          {kprSummary.map(r=><tr key={r.label} className={r.strong?"subtotal":undefined}><td>{r.label}</td><td className="num">{r.value}</td></tr>)}
+          <tr className="group"><td colSpan={2}><b>Asumsi</b></td></tr>
+          {kprAssumptions.map(r=><tr key={r.label}><td>{r.label}</td><td className="num">{r.value}</td></tr>)}
+        </tbody>
+      </table></div>
+    </div>
     <div className="wp-kpr-detail-grid">
     <div className="card wp-kpr-card">
       <h4 style={{margin:"0 0 6px",fontSize:14,fontWeight:800,color:"rgb(var(--c-charcoal))"}}>{isId?"Tabel Angsuran":"Installment Schedule"}</h4>
@@ -689,7 +749,7 @@ function RumahCalc({ onSaveResult, onNavigate }) {
     <div style={{marginTop:16,padding:"12px 16px",background:"rgb(var(--c-cream))",borderRadius:14,fontSize:11,color:"rgb(var(--c-muted))",lineHeight:1.55}}> {isId?"Disclaimer: hasil adalah simulasi/estimasi edukatif, bukan penawaran pembiayaan. Biaya provisi, administrasi, asuransi, pajak, notaris, dan biaya lain belum diperhitungkan.":"Disclaimer: this is an educational estimate, not a financing offer. Provision, administration, insurance, tax, notary, and other costs are excluded."}</div>
     <div style={{marginTop:14,padding:12,borderRadius:14,background:"rgb(var(--c-forest-50))",color:"rgb(var(--c-forest-800))",fontSize:12,lineHeight:1.55}}><strong style={{display:"block",marginBottom:5}}>{isId?"Tahukah kamu?":"Did you know?"}</strong>{isId?"Pelunasan KPR tidak selalu otomatis menyelesaikan seluruh kewajiban ketika pencari nafkah meninggal. Siapkan strategi pelunasan KPR dan proteksi jiwa agar keluarga tetap punya pilihan untuk mempertahankan rumahnya.":"Paying off a mortgage is not always automatic when the primary earner dies. Plan for mortgage repayment and life protection so your family can retain the option to keep their home."}</div>
     <a href={getKonsultasiUrl()} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginTop:12,minHeight:46,padding:"12px 16px",borderRadius:12,background:"rgb(var(--c-forest-800))",color:"rgb(var(--c-surface))",fontSize:13,fontWeight:800,textDecoration:"none"}}>{isId?"Konsultasikan Rencana":"Discuss Your Plan"} <ArrowRight size={16}/></a>
-  </>} onSave={()=>onSaveResult({id:"rumah",title:"KPR",value:`Rp ${formatIDR(Math.round(safeLoan))} · Rp ${formatIDR(Math.round(monthlyPayment))}/bln`,plan:{type:"home",targetAmount:kprMode==="existing"?safeLoan:homePrice,obligationAmount:safeLoan,monthlyAmount:monthlyPayment,timeframe:effectiveTenor,preparedAssets:kprMode==="new"?downPayment:0,financingType,kprMode,homePrice,downPayment,loanAmount,outstanding,remainingYears,currentRate,currentInstallment,fixedRate,fixedYears,floatingRate,tenor,syariahMargin,rentalPrice,annualRentIncrease,investmentReturn,annualHomeAppreciation,rateScheme,tiers}})} onNavigate={onNavigate} heroVariant="list" primaryResults={kprHero}
+  </>} onSave={()=>onSaveResult({id:"rumah",title:"KPR",value:`Rp ${formatIDR(Math.round(safeLoan))} · Rp ${formatIDR(Math.round(monthlyPayment))}/bln`,plan:{type:"home",targetAmount:kprMode==="existing"?safeLoan:homePrice,obligationAmount:safeLoan,monthlyAmount:monthlyPayment,timeframe:effectiveTenor,preparedAssets:kprMode==="new"?downPayment:0,financingType,kprMode,homePrice,downPayment,loanAmount,outstanding,remainingYears,currentRate,currentInstallment,fixedRate,fixedYears,floatingRate,tenor,syariahMargin,rentalPrice,annualRentIncrease,investmentReturn,annualHomeAppreciation,rateScheme,tiers}})} onNavigate={onNavigate} reportOverride={kprReport} primaryResults={[{label:"CICILAN PER BULAN",value:payTxt,sub:(hasRange?"Berubah sesuai periode bunga · ":"")+"Tenor "+effectiveTenor+" tahun"},{label:kprMode==="existing"?"SISA POKOK PINJAMAN":"TOTAL PINJAMAN",value:rpTight(safeLoan),sub:(kprMode==="existing"||isConv?"Total bunga ":"Total margin ")+rpTight(totalInterest)}]}
       calcId="rumah" relatedId="kpr"/>;
 }
 
