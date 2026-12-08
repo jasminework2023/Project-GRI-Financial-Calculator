@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/kalkulator/:path*", "destination": "/index.html" },
-    { "source": "/konsultasi-asuransi", "destination": "/konsultasi-asuransi.html" }
+    { "source": "/konsultasi-asuransi", "destination": "/konsultasi-asuransi.html" },
+    { "source": "/((?!assets/|.*\\.[a-zA-Z0-9]+$).*)", "destination": "/index.html" }
   ]
 }
