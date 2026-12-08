@@ -144,7 +144,7 @@ footer b{color:var(--ink)}
   <div class="quote"><div style="font-size:17px;font-weight:800">Hitung kebutuhan proteksi sesuai tujuan finansialmu.</div></div>
   <div class="say">
     <img src="/assets/jasmine-profile.jpeg" alt="Jasmine" onerror="this.style.display='none'" />
-    <div class="bubble" id="bub">Hi, aku Jasmine — Sharia Life Planner. Kita mulai dari informasi dasar yuk.</div>
+    <div class="bubble" id="bub">Hi, aku Jasmine — Insurance Consultant. Kita mulai dari informasi dasar yuk.</div>
   </div>
 
   <div id="form">
@@ -268,7 +268,7 @@ footer b{color:var(--ink)}
     </div>
   </div>
 
-  <footer><b>Jannatul Jasmine</b>Sharia Life Planner
+  <footer><b>Jannatul Jasmine</b>Insurance Consultant
     <p style="margin:6px 0 14px">Membantu kamu merencanakan proteksi finansial sesuai kebutuhan dan kemampuan.</p>
     <p>Hasil perhitungan merupakan simulasi awal untuk membantu perencanaan proteksi, bukan ilustrasi premi resmi atau penawaran final. Besaran kontribusi dan manfaat aktual mengikuti hasil ilustrasi resmi serta ketentuan produk yang berlaku.</p></footer>
 </div>
@@ -326,7 +326,7 @@ document.querySelectorAll('input[data-v]').forEach(el=>{
     if(el.id==='nama'){
       const n=firstName();
       document.querySelectorAll('.nm').forEach(x=>x.textContent=n||'kamu');
-      $('bub').innerHTML=n?'<b>Hi, '+esc(n)+'! 👋</b><br>Yuk, lanjut isi datanya.':'Hi, aku Jasmine — Sharia Life Planner. Kita mulai dari informasi dasar yuk.';
+      $('bub').innerHTML=n?'<b>Hi, '+esc(n)+'! 👋</b><br>Yuk, lanjut isi datanya.':'Hi, aku Jasmine — Insurance Consultant. Kita mulai dari informasi dasar yuk.';
     }
     clearTimeout(timers[el.id]);
     timers[el.id]=setTimeout(()=>{if(valid[el.dataset.v](el.value))reveal(el.dataset.next);},700);
