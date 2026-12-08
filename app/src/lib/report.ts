@@ -450,16 +450,59 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
   };
 
   // Tabel polos (tanpa warna-warni): header abu muda, zebra netral, angka rata kanan, baris penting tebal.
-  const summaryTable = (head: string[] | undefined, rows: SummaryRow[], note?: string, colWeights?: number[]) => {
+  const tableGeom = (head: string[] | undefined, colWeights?: number[], dense: boolean | number = false) => {
     const header = head && head.length ? head : ["Keterangan", "Nilai"];
     const cols = header.length;
     const weights = colWeights && colWeights.length === cols ? colWeights : cols === 2 ? [64, 36] : [40, ...Array.from({ length: cols - 1 }, () => 60 / (cols - 1))];
     const wsum = weights.reduce((a, b) => a + b, 0);
     const widths = weights.map((w) => (w / wsum) * contentW);
     const xs = widths.map((_, i) => M + widths.slice(0, i).reduce((a, b) => a + b, 0));
-    const size = cols >= 6 ? 7.8 : cols >= 5 ? 8.4 : 9.4;
+    const level = Number(dense) || 0; // 0 normal, 1 rapat, 2 padat (tabel panjang)
+    const size = (cols >= 6 ? 7.8 : cols >= 5 ? 8.4 : 9.4) - (level >= 2 ? 0.9 : 0);
     const pad = cols >= 6 ? 2.2 : 3;
-    const vpad = 2.6;
+    const vpad = level >= 2 ? 0.9 : level === 1 ? 1.5 : 2.6;
+    return { header, cols, widths, xs, size, pad, vpad };
+  };
+  // Tinggi tabel (tanpa menggambar), supaya tabel bisa dijaga utuh dalam satu halaman.
+  const measureTable = (head: string[] | undefined, rows: SummaryRow[], note?: string, colWeights?: number[], dense: boolean | number = false) => {
+    const { header, widths, size, pad, vpad } = tableGeom(head, colWeights, dense);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(size - 0.6);
+    const hw = header.map((h, i) => doc.splitTextToSize(pdfText(h).toUpperCase(), widths[i] - pad * 2));
+    let t = Math.max(...hw.map((l) => l.length)) * lineH(size - 0.6) + vpad * 2 + 0.6;
+    rows.forEach((row) => {
+      if (row.kind === "group") {
+        doc.setFont("helvetica", "normal"); doc.setFontSize(size - 0.8);
+        const sub = row.sub ? doc.splitTextToSize(pdfText(row.sub), contentW - pad * 2) : [];
+        t += 2.5 + vpad * 2 + lineH(size + 0.8) + (sub.length ? sub.length * lineH(size - 0.8) + 1.6 : 0) + 0.6;
+        return;
+      }
+      const cells = row.cells || [row.label, row.value || ""];
+      const bold = row.strong || row.kind === "subtotal" || row.kind === "total";
+      const fs = row.strong ? size + 0.8 : size;
+      doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(fs);
+      const wrapped = cells.map((c, i) => doc.splitTextToSize(String(c || "").split("\n").map(pdfText).join("\n"), widths[i] - pad * 2));
+      t += Math.max(...wrapped.map((l) => l.length)) * lineH(fs) + vpad * 2;
+    });
+    t += 4;
+    if (note) {
+      doc.setFont("helvetica", "italic"); doc.setFontSize(8);
+      const lines = String(note).split("\n").flatMap((part) => doc.splitTextToSize(pdfText(part), contentW));
+      t += lines.length * (lineH(8) + 0.6) + 1.6;
+    }
+    return t;
+  };
+  // Judul bagian + tabel dijaga satu halaman. Tabel yang terlalu panjang dirapatkan dulu;
+  // kalau tetap lebih dari satu halaman, mulai di halaman baru (judul kolom diulang).
+  const fullPage = () => bottom - top;
+  const placeTable = (titleH: number, head: string[] | undefined, rows: SummaryRow[], note?: string, colWeights?: number[]) => {
+    const hs = [0, 1, 2].map((lv) => titleH + measureTable(head, rows, note, colWeights, lv));
+    for (const lv of [0, 1, 2]) if (y + hs[lv] <= bottom) return lv; // muat di sisa halaman
+    for (const lv of [0, 1, 2]) if (hs[lv] <= fullPage()) { newPage(); return lv; } // pindah utuh ke halaman baru
+    if (y > top + 30) newPage();
+    return 2;
+  };
+  const summaryTable = (head: string[] | undefined, rows: SummaryRow[], note?: string, colWeights?: number[], dense: boolean | number = false) => {
+    const { header, cols, widths, xs, size, pad, vpad } = tableGeom(head, colWeights, dense);
     const drawHead = () => {
       doc.setFont("helvetica", "bold"); doc.setFontSize(size - 0.6); doc.setTextColor(...C.mintInk);
       const wrapped = header.map((h, i) => doc.splitTextToSize(pdfText(h).toUpperCase(), widths[i] - pad * 2));
@@ -468,7 +511,6 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
       wrapped.forEach((l, i) => doc.text(l, i === 0 ? xs[i] + pad : xs[i] + widths[i] - pad, y + vpad + lineH(size - 0.6) * 0.85, i === 0 ? undefined : { align: "right" }));
       y += h;
     };
-    { const need = rows.length * 8 + 16; ensure(need <= 110 ? need : 50); } // tabel pendek utuh; tabel panjang boleh mulai di sisa halaman
     drawHead();
     let zebra = 0;
     rows.forEach((row) => {
@@ -569,8 +611,10 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
   y += 4;
 
   // ===== Ringkasan =====
+  let sumDense: number = 0;
+  if (report.summary?.rows.length) sumDense = placeTable(14, report.summary.head, report.summary.rows, report.summary.note, report.summary.weights);
   sectionTitle("Ringkasan hasil", 30);
-  if (report.summary?.rows.length) summaryTable(report.summary.head, report.summary.rows, report.summary.note, report.summary.weights);
+  if (report.summary?.rows.length) summaryTable(report.summary.head, report.summary.rows, report.summary.note, report.summary.weights, sumDense);
   else if (report.headline?.value) {
     doc.setFontSize(9);
     const subLines = report.headline.sub ? doc.splitTextToSize(pdfText(report.headline.sub), contentW - 12) : [];
@@ -589,7 +633,10 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
 
   // ===== Rincian perhitungan =====
   if (report.details.length || report.inputs.length) {
-    sectionTitle("Rincian perhitungan", report.details[0]?.type === "summary" ? 56 : 30);
+    const first = report.details[0];
+    let detDense: number = 0;
+    if (first?.type === "summary") detDense = placeTable(14, first.head, first.rows, first.note, first.weights);
+    sectionTitle("Rincian perhitungan", first?.type === "summary" ? 24 : 30);
     let pendingKv: ReportRow[] = [];
     const flush = () => { if (pendingKv.length) { kvTable(pendingKv); pendingKv = []; } };
     report.details.forEach((b) => {
@@ -597,7 +644,7 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
       flush();
       if (b.type === "heading") subTitle(b.text);
       else if (b.type === "text") paragraph(b.text, 8.6, C.muted);
-      else if (b.type === "summary") summaryTable(b.head, b.rows, b.note, b.weights);
+      else if (b.type === "summary") summaryTable(b.head, b.rows, b.note, b.weights, b === first ? detDense : placeTable(0, b.head, b.rows, b.note, b.weights));
       else gridTable(b);
     });
     flush();

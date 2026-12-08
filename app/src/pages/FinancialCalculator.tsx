@@ -255,7 +255,7 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
   const ratio = (label, actual, rule, pct) => ({ label, cells: [label, pctId(actual), `${rule === "Maksimal" ? "Maks." : "Min."} ${pctId(pct)}`, posStatus(rule, actual, pct)] });
   const summaryRows = [
     { label: "Total pemasukan per tahun", cells: ["Total pemasukan per tahun", rp(income), "-", "-"] },
-    { label: "Total pengeluaran per tahun", cells: ["Total pengeluaran per tahun", rp(totalOut), rp(idealTotal), totalOut <= income ? "Ideal" : "Melebihi pemasukan"] },
+    { label: "Total pengeluaran per tahun", cells: ["Total pengeluaran per tahun", rp(totalOut), `Maks. ${rp(income)}`, totalOut <= income ? "Ideal" : "Melebihi pemasukan"] },
     { label: "Surplus (defisit) per tahun", cells: ["Surplus (defisit) per tahun", rp(surplus), "Min. Rp 0", surplus >= 0 ? "Ideal" : "Defisit"] },
     ratio("Rasio tabungan & investasi", share(pos.saving), "Minimal", 10),
     ratio("Rasio cicilan utang", debtPct, "Maksimal", 30),
@@ -404,9 +404,9 @@ function DebtPayoffCalc({ onSaveResult, onNavigate }) {
   const isId = language === "id";
 
   const [outstanding, setOutstanding] = React.useState(800000000);
-  const [monthlyPayment, setMonthlyPayment] = React.useState(5503098);
+  const [monthlyPayment, setMonthlyPayment] = React.useState(7650000);
   const [interestRate, setInterestRate] = React.useState(8);
-  const [extraPayment, setExtraPayment] = React.useState(0);
+  const [extraPayment, setExtraPayment] = React.useState(1000000);
   const [personName, setPersonName] = React.useState("");
   const [personAge, setPersonAge] = React.useState("");
 
@@ -427,9 +427,14 @@ function DebtPayoffCalc({ onSaveResult, onNavigate }) {
     return Math.ceil(months);
   }, [principal, totalMonthly, monthlyRate]);
 
-  const interestTotal = payoffMonths === Infinity
-    ? Infinity
-    : Math.max(0, payoffMonths * totalMonthly - principal);
+  // Total bunga dihitung bulan per bulan, termasuk pembayaran terakhir yang lebih kecil.
+  const simInterest = (pay, months) => {
+    if (!Number.isFinite(months)) return Infinity;
+    let bal = principal, total = 0;
+    for (let m = 0; m < months && bal > 0.5; m++) { const i = bal * monthlyRate; total += i; bal = Math.max(0, bal + i - pay); }
+    return total;
+  };
+  const interestTotal = simInterest(totalMonthly, payoffMonths);
 
   const baseMonths = React.useMemo(() => {
     if (principal <= 0) return 0;
@@ -452,7 +457,7 @@ function DebtPayoffCalc({ onSaveResult, onNavigate }) {
   };
 
   const rp = (v) => Number.isFinite(v) ? "Rp " + formatIDR(Math.round(v)) : "Tidak lunas";
-  const baseInterest = Number.isFinite(baseMonths) ? Math.max(0, baseMonths * payment - principal) : Infinity;
+  const baseInterest = simInterest(payment, baseMonths);
   const dSummary = { rows: [
     { label: "Sisa pokok utang", value: rp(principal) },
     { label: "Bunga efektif per tahun", value: `${String(annualRate).replace(".", ",")}%` },
@@ -838,7 +843,7 @@ function InvestCalc({ onSaveResult, onNavigate }) {
 
   const instrumentNames = {
     moneyMarket: isId ? "Pasar Uang" : "Money Market",
-    fixedIncome: isId ? "Sukuk / pendapatan tetap" : "Sukuk / fixed income",
+    fixedIncome: isId ? "Obligasi / pendapatan tetap" : "Bonds / fixed income",
     equity: isId ? "Saham / reksa dana saham" : "Stocks / equity funds",
     gold: isId ? "Emas" : "Gold",
     other: isId ? "Lainnya (properti, dll.)" : "Others (property, etc.)",
@@ -1197,7 +1202,7 @@ function EduCalc({ onSaveResult, onNavigate }) {
   const eduReport = () => ({
     inputs: [],
     summary: {
-      head: ["Jenjang", "Biaya Saat Ini", "Biaya Mendatang*", "Target Tabungan/Bulan"], weights: [37, 21, 21, 21],
+      head: ["Jenjang", "Biaya saat ini", "Biaya mendatang*", "Target tabungan/bulan"], weights: [37, 21, 21, 21],
       rows: [
         ...plan.map((p) => ({ label: p.short, cells: [`${p.name}\nmasuk ${p.entry}, ${p.n > 0 ? `${p.n} tahun lagi` : "tahun ini"}`, rp(p.now), rp(p.fut), p.n > 0 ? rp(p.monthly) : "Siapkan sekarang"] })),
         { kind: "total", label: "TOTAL", cells: ["TOTAL", rp(totNow), rp(totFut), rp(totMonthly)] },
@@ -1269,7 +1274,7 @@ function EduCalc({ onSaveResult, onNavigate }) {
       <div style={{ minWidth: 0 }}>
         <h4 className="gri-table-title">Ringkasan hasil</h4>
         <div className="gri-table-wrap"><table className="gri-table">
-          <thead><tr><th>Jenjang</th><th className="num">Biaya Saat Ini</th><th className="num">Biaya Mendatang*</th><th className="num">Target Tabungan/Bulan</th></tr></thead>
+          <thead><tr><th>Jenjang</th><th className="num">Biaya saat ini</th><th className="num">Biaya mendatang*</th><th className="num">Target tabungan/bulan</th></tr></thead>
           <tbody>
             {plan.map((p) => <tr key={p.key}><td>{p.name}<small>masuk {p.entry}, {p.n > 0 ? `${p.n} tahun lagi` : "tahun ini"}</small></td><td className="num">{rp(p.now)}</td><td className="num">{rp(p.fut)}</td><td className="num">{p.n > 0 ? rp(p.monthly) : "Siapkan sekarang"}</td></tr>)}
             {plan.length === 0 && <tr><td colSpan={4}>Pilih minimal satu jenjang.</td></tr>}
@@ -1348,12 +1353,12 @@ function NikahCalc({ onSaveResult, onNavigate }) {
     { label: "Tabungan menikah yang sudah ada", value: rp(saved) },
     { label: "Nilai tabungan saat menikah", value: rp(savedFut) },
     { label: "Kekurangan dana pernikahan", value: rp(gap) },
-    { label: "Target Tabungan/Bulan", value: gap <= 0 ? "Sudah cukup" : n > 0 ? rp(monthly) : "Siapkan sekarang", strong: true },
+    { label: "Target tabungan/bulan", value: gap <= 0 ? "Sudah cukup" : n > 0 ? rp(monthly) : "Siapkan sekarang", strong: true },
   ];
   const assumptions = [
     { label: "Inflasi per tahun", value: pctId(inflation) },
     { label: "Imbal hasil tabungan yang ada", value: pctId(savedReturn) },
-    { label: "Imbal hasil investasi syariah", value: pctId(sharia) },
+    { label: "Imbal hasil investasi", value: pctId(sharia) },
   ];
   const report = () => ({
     templateKey: "nikah",
@@ -1362,7 +1367,7 @@ function NikahCalc({ onSaveResult, onNavigate }) {
     details: rows.length > 0 && gap > 0 ? [{
       type: "summary", head: ["Tahun", "Setoran", "Saldo tabungan baru", "Nilai tabungan lama", "Biaya menikah"], weights: [20, 20, 20, 20, 20],
       rows: rows.map((x) => ({ label: `Tahun ke-${x.t}`, cells: [`Tahun ke-${x.t}${x.age ? `\nusia ${x.age} th` : ""}`, rp(annual), rp(x.bal), rp(x.old), rp(x.need)] })),
-      note: "Saldo di akhir tahun. Setoran per tahun = Target Tabungan/Bulan x 12. Imbal hasil adalah asumsi, bukan jaminan.",
+      note: "Saldo di akhir tahun. Setoran per tahun = target tabungan/bulan x 12. Imbal hasil adalah asumsi, bukan jaminan.",
     }] : [],
   });
   const gapBox = (label, value) => <div className="wp-calc-field" style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "10px 12px", borderRadius: 12, background: "rgb(var(--c-cream))", fontSize: 12 }}>
@@ -1382,7 +1387,7 @@ function NikahCalc({ onSaveResult, onNavigate }) {
         <Slider label="Imbal hasil tabungan yang sudah ada" value={savedReturn} onChange={setSavedReturn} min={0} max={15} step={0.5} format={pctFmt} />
         {gapBox("Nilai tabungan saat menikah", rp(savedFut))}
         {gapBox("Kekurangan dana pernikahan", rp(gap))}
-        <Slider label="Imbal hasil investasi syariah per tahun" value={sharia} onChange={setSharia} min={0} max={15} step={0.5} format={pctFmt} help="Asumsi imbal hasil untuk tabungan baru yang disisihkan tiap bulan." />
+        <Slider label="Asumsi imbal hasil investasi per tahun" value={sharia} onChange={setSharia} min={0} max={15} step={0.5} format={pctFmt} help="Asumsi imbal hasil untuk tabungan baru yang disisihkan tiap bulan." />
       </FormStep>
     </>}
     results={<>
