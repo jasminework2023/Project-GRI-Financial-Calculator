@@ -1520,151 +1520,98 @@ function PensionCalc({ onSaveResult, onNavigate }) {
 // 7. HAJI & UMROH CALCULATOR
 // ============================================================
 function HajiCalc({ onSaveResult, onNavigate }) {
-  const [language, setLanguage] = React.useState(getAppLanguage());
-  React.useEffect(() => {
-    const updateLanguage = () => setLanguage(getAppLanguage());
-    window.addEventListener("wealthplanner:language-changed", updateLanguage);
-    return () => window.removeEventListener("wealthplanner:language-changed", updateLanguage);
-  }, []);
-  const isId = language === "id";
-
   const tahunSaatIni = new Date().getFullYear();
-  const [daftarHaji, setDaftarHaji] = React.useState(40000000);
-  const [nilaiManfaatSubsidi, setNilaiManfaatSubsidi] = React.useState(0);
-  const [targetTahunInput, setTargetTahunInput] = React.useState(String(tahunSaatIni + 2));
-  const [dpSetoran, setDpSetoran] = React.useState(10000000);
-  const [inflasi, setInflasi] = React.useState(5);
-  const [returnInvestasi, setReturnInvestasi] = React.useState(0);
   const [personName, setPersonName] = React.useState("");
   const [personAge, setPersonAge] = React.useState("");
+  const [biaya, setBiaya] = React.useState(60000000);
+  const [yrsDaftar, setYrsDaftar] = React.useState(2);
+  const [naik, setNaik] = React.useState(5);
+  const [dp, setDp] = React.useState(25000000);
+  const [ret, setRet] = React.useState(6);
+  const [tunggu, setTunggu] = React.useState(15);
+  const [keluarga, setKeluarga] = React.useState(10000000);
 
-  const finite = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
-  const targetParsed = targetTahunInput.trim() === "" ? tahunSaatIni : Number(targetTahunInput);
-  const targetBerangkat = Number.isFinite(targetParsed) ? targetParsed : tahunSaatIni;
-  const tahunMenuju = Math.max(0, targetBerangkat - tahunSaatIni);
-  const biayaHaji = Math.max(0, finite(daftarHaji));
-  const bantuanAwal = Math.max(0, finite(nilaiManfaatSubsidi));
-  const dp = Math.max(0, finite(dpSetoran));
-  const inflasiRate = Math.max(0, finite(inflasi));
-  const returnRate = Math.max(0, finite(returnInvestasi));
-  const totalBiayaDenganInflasi = finite(biayaHaji * Math.pow(1 + inflasiRate / 100, tahunMenuju));
-  const estimasiBantuan = finite(bantuanAwal * Math.pow(1 + inflasiRate / 100, tahunMenuju));
-  const estimasiBiayaJemaah = Math.max(finite(totalBiayaDenganInflasi - estimasiBantuan), 0);
-  const sisaDana = Math.max(finite(estimasiBiayaJemaah - dp), 0);
-  const totalBulan = tahunMenuju * 12;
-  const returnBulanan = returnRate / 100 / 12;
-  const annuityDenominator = Math.pow(1 + returnBulanan, totalBulan) - 1;
-  const budgetBulananRaw = totalBulan <= 0
-    ? sisaDana
-    : returnBulanan === 0
-      ? sisaDana / totalBulan
-      : annuityDenominator > 0
-        ? sisaDana * returnBulanan / annuityDenominator
-        : 0;
-  const budgetBulanan = Math.max(finite(budgetBulananRaw), 0);
-  const budgetTanpaInvestasi = totalBulan > 0 ? finite(sisaDana / totalBulan) : 0;
-  const hemat = Math.max(finite(budgetTanpaInvestasi - budgetBulanan), 0);
-  const percent = (value) => {
-    const rounded = Math.round(finite(value) * 10) / 10;
-    return `${rounded.toLocaleString(isId ? "id-ID" : "en-US", { maximumFractionDigits: 1 })}%`;
-  };
-  const clampTargetYear = () => {
-    const parsed = targetTahunInput.trim() === "" ? tahunSaatIni : Number(targetTahunInput);
-    const safeYear = Number.isFinite(parsed) ? Math.round(parsed) : tahunSaatIni;
-    setTargetTahunInput(String(Math.min(tahunSaatIni + 30, Math.max(tahunSaatIni, safeYear))));
-  };
-
+  const safe = (v) => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
   const rp = (v) => "Rp " + formatIDR(Math.round(v || 0));
-  const pctY = (v) => `${String(v).replace(".", ",")}%/tahun`;
+  const pctFmt = (n) => `${Number(n).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
+  const nBiaya = safe(biaya), nDp = safe(dp), nKeluarga = safe(keluarga);
+  const d = Math.round(safe(yrsDaftar)), w = Math.round(safe(tunggu));
+  const g = safe(naik) / 100, rm = safe(ret) / 100 / 12;
+  // Tabungan bulanan agar mencapai target dalam n bulan (setoran di akhir bulan, imbal hasil dibagi 12).
+  const monthly = (target, months) => target <= 0 ? 0 : months <= 0 ? target : rm === 0 ? target / months : target * rm / (Math.pow(1 + rm, months) - 1);
+  const biayaNanti = nBiaya * Math.pow(1 + g, d + w);
+  const tabDaftar = monthly(nDp, d * 12);
+  const kurang = Math.max(0, biayaNanti - nDp);
+  const totalPelunasan = kurang + nKeluarga;
+  const tabPelunasan = monthly(totalPelunasan, w * 12);
+
   const ageNow = Number(personAge) || 0;
   const hSummary = { rows: [
-    { label: "Biaya haji saat ini (acuan)", value: rp(biayaHaji) },
-    { label: "Target tahun keberangkatan", value: `${targetBerangkat} (${tahunMenuju > 0 ? `${tahunMenuju} tahun lagi` : "tahun ini"})` },
-    { label: "Biaya haji saat berangkat", value: rp(totalBiayaDenganInflasi) },
-    { label: "Perkiraan nilai manfaat & subsidi", value: rp(estimasiBantuan) },
-    { label: "Biaya yang dibayar jemaah", value: rp(estimasiBiayaJemaah) },
-    { label: "DP / setoran awal", value: rp(dp) },
-    { label: "Kekurangan dana haji", value: rp(sisaDana) },
-    { label: "Target Tabungan/Bulan", value: sisaDana <= 0 ? "Sudah cukup" : totalBulan > 0 ? rp(budgetBulanan) : "Siapkan sekarang", strong: true },
-    { kind: "group", label: "Asumsi" },
-    { label: "Inflasi biaya haji", value: pctY(inflasiRate) },
-    { label: "Imbal hasil tabungan haji", value: pctY(returnRate) },
-  ] };
+    { label: "Estimasi biaya haji saat ini", value: rp(nBiaya) },
+    { label: "Rencana mendaftar dalam", value: d > 0 ? `${d} tahun` : "Tahun ini" },
+    { label: "Asumsi kenaikan biaya haji per tahun", value: pctFmt(safe(naik)) },
+    { label: "Estimasi biaya haji saat berangkat", value: rp(biayaNanti) },
+    { label: "Setoran awal pendaftaran", value: rp(nDp) },
+    { label: "Asumsi imbal hasil investasi per tahun", value: pctFmt(safe(ret)) },
+    { label: "Target tabungan setoran awal/bulan", value: d > 0 ? rp(tabDaftar) : `${rp(nDp)} (sekarang)`, strong: true },
+    { label: "Perkiraan masa tunggu keberangkatan", value: `${w} tahun` },
+    { label: "Sisa biaya haji yang perlu disiapkan", value: rp(kurang) },
+    { label: "Dana untuk keluarga selama berhaji", value: rp(nKeluarga) },
+    { label: "Total dana pelunasan & keluarga", value: rp(totalPelunasan) },
+    { kind: "total", label: "Target tabungan pelunasan/bulan", value: w > 0 ? rp(tabPelunasan) : `${rp(totalPelunasan)} (sekarang)` },
+  ], note: "Estimasi biaya haji saat berangkat = biaya saat ini x (1 + kenaikan)^(tahun sampai mendaftar + masa tunggu). Sisa biaya = biaya saat berangkat - setoran awal. Tabungan per bulan dihitung agar target tercapai tepat waktu dengan imbal hasil investasi yang diasumsikan." };
+
   const hRows = [];
-  { let bal = dp; for (let t = 1; t <= Math.min(tahunMenuju, 30); t++) { for (let m = 0; m < 12; m++) bal = bal * (1 + returnBulanan) + budgetBulanan; hRows.push({ label: `Tahun ke-${t}`, cells: [`${tahunSaatIni + t}${ageNow ? `\nusia ${ageNow + t}` : ""}`, rp(budgetBulanan * 12), rp(bal), rp(Math.max(0, biayaHaji * Math.pow(1 + inflasiRate / 100, t) - bantuanAwal * Math.pow(1 + inflasiRate / 100, t)))] }); } }
-  const hDetail = { head: ["Tahun", "Setoran per tahun", "Saldo dana haji", "Biaya jemaah"], weights: [22, 26, 26, 26], rows: hRows,
-    note: "Saldo di akhir tahun, termasuk DP / setoran awal. Untuk haji reguler, biaya yang dibayar jemaah (Bipih) lebih kecil dari total biaya penyelenggaraan (BPIH) karena ada nilai manfaat dan subsidi; nilainya dapat berubah setiap tahun." };
-  const labelStyle = { display: "block", fontSize: 12, fontWeight: 600, color: "rgb(var(--c-forest-800))", marginBottom: 6 };
-  const yearInputStyle = {
-    width: "100%", boxSizing: "border-box", border: "1px solid rgb(var(--c-border))",
-    borderRadius: 10, padding: "11px 12px", fontSize: 13,
-    background: "rgb(var(--c-surface))", color: "rgb(var(--c-charcoal))",
-  };
-  const resultCardStyle = {
-    minWidth: 0, background: "rgb(var(--c-forest-50))",
-    border: "1px solid rgb(var(--c-forest-100))", borderRadius: 16, padding: 14,
-    boxSizing: "border-box",
-  };
-  const resultLabelStyle = {
-    minHeight: 30, fontSize: 10, fontWeight: 700, letterSpacing: ".06em",
-    color: "rgb(var(--c-forest-800))", textTransform: "uppercase", marginBottom: 8,
-  };
-  const resultValueStyle = { fontSize: 24, fontWeight: 800, lineHeight: 1.15, color: "rgb(var(--c-accent-text))", overflowWrap: "anywhere" };
-  const subStyle = { fontSize: 11, color: "rgb(var(--c-forest-800))", lineHeight: 1.45, marginTop: 7, overflowWrap: "anywhere" };
+  let bal = 0;
+  for (let t = 1; t <= Math.min(d + w, 40); t++) {
+    const phase1 = t <= d;
+    const pay = phase1 ? tabDaftar : tabPelunasan;
+    if (t === d + 1) bal = 0;
+    for (let m = 0; m < 12; m++) bal = bal * (1 + rm) + pay;
+    hRows.push({ label: String(tahunSaatIni + t), cells: [
+      `${tahunSaatIni + t}${ageNow ? `\nusia ${ageNow + t}` : ""}`,
+      phase1 ? "Setoran awal" : "Pelunasan",
+      rp(pay * 12),
+      rp(bal),
+      rp(nBiaya * Math.pow(1 + g, t)),
+    ] });
+  }
+  const hDetail = { head: ["Tahun", "Tahap", "Tabungan per tahun", "Saldo akhir tahun", "Estimasi biaya haji"], weights: [16, 18, 22, 22, 22], rows: hRows,
+    note: d > 0
+      ? `Tahap setoran awal: ${d} tahun pertama, saldo dipakai untuk mendaftar. Tahap pelunasan: selama masa tunggu ${w} tahun, untuk sisa biaya haji dan dana keluarga.`
+      : `Setoran awal dibayar sekarang. Tahap pelunasan berjalan selama masa tunggu ${w} tahun, untuk sisa biaya haji dan dana keluarga.` };
 
   return (
     <CalcLayout
-      inputs={
-        <>
-          <DataDiriStep n={1} idPrefix="haji" name={personName} setName={setPersonName} age={personAge} setAge={setPersonAge} />
-          <FormStep n={2} title={isId ? "Biaya & rencana berangkat" : "Cost & departure plan"}>
-          <NumberInput label={isId ? "Biaya haji saat ini (acuan)" : "Current Hajj cost (reference)"} help={isId ? "Biaya per orang yang berlaku tahun ini: dari pengumuman resmi pemerintah untuk haji reguler, atau dari travel pilihanmu untuk haji khusus/umroh." : "This year's cost per person: from the official government announcement for regular Hajj, or from your chosen travel agent for special Hajj/Umrah."} prefix="Rp" value={daftarHaji} onChange={setDaftarHaji} step={1000000} />
-          <NumberInput
-            help={isId ? "Nilai manfaat adalah hasil pengelolaan dana setoran haji yang dipakai menutup sebagian biaya haji reguler, sehingga yang dibayar jemaah (Bipih) lebih kecil dari total biaya penyelenggaraan (BPIH)." : "The benefit value comes from managing pilgrims' Hajj deposits and covers part of the regular Hajj cost, so what the pilgrim pays (Bipih) is less than the total operating cost (BPIH)."}
-            label={isId ? "Perkiraan Nilai Manfaat Haji & Subsidi Pemerintah" : "Estimated Hajj Benefit Value & Government Subsidy"}
-            prefix="Rp" value={nilaiManfaatSubsidi} onChange={setNilaiManfaatSubsidi} step={1000000}
-            hint={isId ? "Masukkan estimasi gabungan bantuan pembiayaan. Isi 0 jika belum ada estimasi." : "Enter the combined estimate of financing assistance. Enter 0 if you have no estimate yet."}
-          />
-          <div>
-            <label style={labelStyle}>{isId ? "Target tahun keberangkatan" : "Target departure year"}</label>
-            <input
-              type="text" inputMode="numeric" pattern="[0-9]*"
-              aria-label={isId ? "Target tahun keberangkatan" : "Target departure year"}
-              placeholder={isId ? "Masukkan tahun" : "Enter year"}
-              value={targetTahunInput}
-              onChange={(event) => setTargetTahunInput(event.target.value.replace(/[^0-9]/g, ""))}
-              onBlur={clampTargetYear}
-              style={yearInputStyle}
-            />
-          </div>
-          </FormStep>
-          <FormStep n={3} title={isId ? "Dana yang sudah ada" : "Funds you already have"}>
-          <NumberInput label={isId ? "DP / Setoran awal" : "Down payment / Initial deposit"} prefix="Rp" value={dpSetoran} onChange={setDpSetoran} step={1000000} />
-          </FormStep>
-          <FormStep n={4} title={isId ? "Asumsi" : "Assumptions"}>
-          <Slider label={isId ? "Estimasi inflasi biaya haji" : "Estimated Hajj cost inflation"} help={isId ? "Perkiraan kenaikan biaya haji per tahun sampai tahun keberangkatan." : "Expected yearly increase in Hajj cost until your departure year."} value={inflasi} onChange={setInflasi} min={0} max={10} step={0.5} format={percent} />
-          <Slider label={isId ? "Estimasi return investasi tahunan" : "Estimated annual investment return"} help={isId ? "Isi 0 kalau ditabung biasa. Isi di atas 0 kalau disimpan di instrumen syariah yang memberi imbal hasil. Tidak dijamin." : "Use 0 for a plain savings account. Above 0 if kept in a sharia instrument that pays a return. Not guaranteed."} value={returnInvestasi} onChange={setReturnInvestasi} min={0} max={20} step={0.5} format={percent} />
-          </FormStep>
-        </>
-      }
+      inputs={<div style={{ display: "grid", gap: 16, minWidth: 0 }}>
+        <DataDiriStep n={1} idPrefix="haji" name={personName} setName={setPersonName} age={personAge} setAge={setPersonAge} />
+        <FormStep n={2} title="Biaya haji & setoran awal" desc="Perkiraan biaya haji dan dana untuk mendaftar (setoran awal).">
+          <NumberInput label="Estimasi biaya haji saat ini" prefix="Rp" value={biaya} onChange={setBiaya} step={1000000} help="Biaya haji per orang yang dibayar jemaah tahun ini. Untuk haji reguler, lihat pengumuman resmi pemerintah; untuk haji khusus, tanyakan ke travel pilihanmu." />
+          <Slider label="Rencana mendaftar dalam" value={yrsDaftar} onChange={setYrsDaftar} min={0} max={10} step={1} format={(v) => v > 0 ? `${v} tahun` : "Tahun ini"} />
+          <Slider label="Asumsi kenaikan biaya haji per tahun" value={naik} onChange={setNaik} min={0} max={15} step={0.5} format={pctFmt} />
+          <NumberInput label="Setoran awal pendaftaran" prefix="Rp" value={dp} onChange={setDp} step={1000000} help="Dana yang disetorkan saat mendaftar untuk mendapat nomor porsi." />
+          <Slider label="Asumsi imbal hasil investasi per tahun" value={ret} onChange={setRet} min={0} max={15} step={0.5} format={pctFmt} help="Isi 0 jika ditabung biasa. Tidak dijamin." />
+        </FormStep>
+        <FormStep n={3} title="Masa tunggu & pelunasan" desc="Dana yang perlu disiapkan sampai waktu keberangkatan.">
+          <Slider label="Perkiraan masa tunggu keberangkatan" value={tunggu} onChange={setTunggu} min={0} max={40} step={1} format={(v) => `${v} tahun`} help="Lama antrean dari mendaftar sampai berangkat, sesuai daerah domisili." />
+          <NumberInput label="Dana untuk keluarga selama berhaji" prefix="Rp" value={keluarga} onChange={setKeluarga} step={1000000} help="Biaya hidup keluarga di rumah selama kamu berangkat, ditambah persiapan lain." />
+        </FormStep>
+      </div>}
       results={<GriReportTables summary={hSummary} detail={hDetail} />}
       reportOverride={griReport("haji", hSummary, hDetail)}
       onSave={() => onSaveResult({
         id: "haji",
-        title: isId ? "Haji & Umroh" : "Hajj & Umrah",
-        value: `${targetBerangkat} · Rp ${formatIDR(Math.round(budgetBulanan))}/${isId ? "bln" : "mo"}`,
-        plan: { type: "hajj", targetAmount: estimasiBiayaJemaah, monthlyAmount: budgetBulanan, timeframe: tahunMenuju, preparedAssets: dp, targetYear: targetBerangkat },
+        title: "Biaya Haji",
+        value: `Rp ${formatIDR(Math.round(tabPelunasan))}/bln`,
+        plan: { type: "hajj", targetAmount: biayaNanti + nKeluarga, monthlyAmount: d > 0 ? tabDaftar : tabPelunasan, timeframe: d + w, preparedAssets: 0, targetYear: tahunSaatIni + d + w },
       })}
       onNavigate={onNavigate}
       nextSteps={[
-        sisaDana <= 0
-          ? (isId ? "Dana yang ada sudah menutup estimasi biaya jemaah. Simpan di rekening terpisah supaya tidak terpakai." : "Your funds already cover the estimated pilgrim cost. Keep them in a separate account so they aren't spent.")
-          : totalBulan > 0
-            ? (isId ? <>Sisihkan <b>Rp {formatIDR(Math.round(budgetBulanan))}/bulan</b> sampai {targetBerangkat} di rekening atau instrumen syariah khusus haji.</> : <>Set aside <b>Rp {formatIDR(Math.round(budgetBulanan))}/month</b> until {targetBerangkat} in a dedicated sharia account or instrument.</>)
-            : (isId ? <>Keberangkatan tahun ini: masih kurang <b>Rp {formatIDR(Math.round(sisaDana))}</b>.</> : <>Departing this year: still <b>Rp {formatIDR(Math.round(sisaDana))}</b> short.</>),
-        isId ? "Cek ulang biaya acuan setiap tahun saat biaya baru diumumkan, lalu perbarui angkanya di sini." : "Check the reference cost each year when new fees are announced, then update it here.",
+        d > 0 ? <>Sisihkan <b>{rp(tabDaftar)}/bulan</b> selama {d} tahun untuk setoran awal pendaftaran.</> : <>Siapkan setoran awal <b>{rp(nDp)}</b> untuk mendaftar tahun ini.</>,
+        <>Setelah mendaftar, sisihkan <b>{rp(tabPelunasan)}/bulan</b> selama masa tunggu untuk pelunasan dan dana keluarga.</>,
+        "Cek ulang biaya haji setiap tahun saat biaya baru diumumkan, lalu perbarui angkanya di sini.",
       ]}
-      primaryResults={[{label:isId?"TOTAL BIAYA HAJI (SETELAH INFLASI)":"TOTAL HAJJ COST (AFTER INFLATION)",value:formatIDR(Math.round(totalBiayaDenganInflasi)),sub:isId?"Sebelum bantuan / subsidi":"Before assistance / subsidy"},{label:isId?"TABUNGAN BULANAN":"MONTHLY SAVING",value:formatIDR(Math.round(budgetBulanan)),sub:isId?"Budget hingga tahun keberangkatan":"Budget until departure year"}]}
+      primaryResults={[{ label: "TABUNGAN SETORAN AWAL/BULAN", value: rp(tabDaftar), sub: d > 0 ? `Selama ${d} tahun` : "Dibayar sekarang" }, { label: "TABUNGAN PELUNASAN/BULAN", value: rp(tabPelunasan), sub: `Selama masa tunggu ${w} tahun` }]}
       calcId="haji"
       relatedId={null}
     />
