@@ -137,13 +137,13 @@ footer b{color:var(--ink)}
 </head>
 <body>
 <div class="app">
-  <header><a href="/" aria-label="Kembali ke semua kalkulator">← Semua kalkulator</a></header>
+  <header><a href="/" id="back" aria-label="Kembali ke semua kalkulator">← Semua kalkulator</a></header>
   <p class="eyebrow">Konsultasi Asuransi</p>
   <h1 class="page-title">Berapa proteksi yang kamu butuhkan?</h1>
 
   <div class="quote"><div style="font-size:17px;font-weight:800">Hitung kebutuhan proteksi sesuai tujuan finansialmu.</div></div>
   <div class="say">
-    <img src="/assets/jasmine-profile.jpeg" alt="Jasmine" onerror="this.style.display='none'" />
+    <img id="agentPhoto" src="/assets/jasmine-profile.jpeg" alt="Jasmine" onerror="this.style.display='none'" />
     <div class="bubble" id="bub">Hi, aku Jasmine — Insurance Consultant. Kita mulai dari informasi dasar yuk.</div>
   </div>
 
@@ -264,16 +264,32 @@ footer b{color:var(--ink)}
         <div><b>🫀 Penyakit Kritis</b><span>Perlindungan ketika penyakit kritis mengganggu kondisi finansial.</span></div>
         <div><b>👨‍👩‍👧 Asuransi Jiwa</b><span>Menjaga keberlangsungan finansial keluarga.</span></div>
       </div>
-      <a class="btn alt" target="_blank" rel="noopener" href="https://gri.my.id/f1/GJ5115">Konsultasi dengan Jasmine →</a>
+      <a class="btn alt" id="agentConsult" target="_blank" rel="noopener" href="https://gri.my.id/f1/GJ5115">Konsultasi dengan Jasmine →</a>
     </div>
   </div>
 
-  <footer><b>Jannatul Jasmine</b>Insurance Consultant
+  <footer><b id="agentName">Jannatul Jasmine</b><span id="agentTitle">Insurance Consultant</span>
     <p style="margin:6px 0 14px">Membantu kamu merencanakan proteksi finansial sesuai kebutuhan dan kemampuan.</p>
     <p>Hasil perhitungan merupakan simulasi awal untuk membantu perencanaan proteksi, bukan ilustrasi premi resmi atau penawaran final. Besaran kontribusi dan manfaat aktual mengikuti hasil ilustrasi resmi serta ketentuan produk yang berlaku.</p></footer>
 </div>
 
 <script>
+
+// ===== AGEN =====
+// Default: Jasmine. Kalau dibuka dari portal agen (/<slug> -> ?agen=<slug>), pakai profil agen itu
+// yang disimpan portal di localStorage, supaya nama, foto, dan WhatsApp mengikuti agen asal.
+const AGENT = (()=>{
+  const base={slug:'',name:'Jannatul Jasmine',first:'Jasmine',title:'Insurance Consultant',photoUrl:'/assets/jasmine-profile.jpeg',whatsapp:'6285890065850',consultUrl:'https://gri.my.id/f1/GJ5115'};
+  try{
+    const slug=(new URLSearchParams(location.search).get('agen')||'').toLowerCase();
+    const saved=JSON.parse(localStorage.getItem('gri_current_agent')||'null');
+    if(slug&&saved&&saved.slug===slug){
+      const name=saved.name||base.name;
+      return {slug,name,first:saved.nickname||name.split(/\s+/)[0],title:saved.title||'Financial Consultant',photoUrl:saved.photoUrl||'',whatsapp:String(saved.whatsapp||'').replace(/[^0-9]/g,'')||base.whatsapp,consultUrl:saved.consultUrl||''};
+    }
+  }catch(e){}
+  return base;
+})();
 
 // ===== CONFIG =====
 const CONFIG = {
@@ -281,13 +297,22 @@ const CONFIG = {
   mdlaRatesUrl: '/mdla-rates.json',
   contributionFrequency: 'annual',
   budgetPct: 0.10,
-  waNumber: '6285890065850',
+  waNumber: AGENT.whatsapp,
   coverageAge: 110,
   flexiPpts: {A:[5,10], B:[5,10,15], C:[5,10,15]},
   flexiTerms: {A:[null], B:[null], C:[15,25,35]},
   mdlaTerms: {A:[20,30], B:[20,30,40,50,60], C:[20,30,40,50,60,70,80,90]},
   mdlaPpts: [5,10,15,20]
 };
+(function applyAgent(){
+  const set=(id,fn)=>{const el=document.getElementById(id);if(el)fn(el);};
+  set('agentName',el=>el.textContent=AGENT.name);
+  set('agentTitle',el=>el.textContent=AGENT.title);
+  set('agentPhoto',el=>{if(AGENT.photoUrl){el.src=AGENT.photoUrl;el.alt=AGENT.name;}else el.style.display='none';});
+  set('bub',el=>el.textContent='Hi, aku '+AGENT.first+' — '+AGENT.title+'. Kita mulai dari informasi dasar yuk.');
+  set('agentConsult',el=>{el.textContent='Konsultasi dengan '+AGENT.first+' →';el.href=AGENT.consultUrl||('https://wa.me/'+AGENT.whatsapp+'?text='+encodeURIComponent('Halo '+AGENT.first+', saya ingin konsultasi proteksi.'));});
+  if(AGENT.slug){set('back',el=>el.href='/'+AGENT.slug);document.title='Konsultasi Asuransi — '+AGENT.name+' · GRI';}
+})();
 const GOALS = {income:'income keluarga',warisan:'warisan',edu:'dana pendidikan',haji:'target pelunasan haji',pensiun:'dana pensiun',debt:'pelunasan utang',wakaf:'wakaf'};
 const NEED_STEPS = {income:'s-exp',warisan:'s-wr',edu:'s-ed',haji:'s-hj',pensiun:'s-dp',debt:'s-db',wakaf:'s-wk'};
 const NEED_NAMES = {income:'Proteksi Income',warisan:'Warisan',edu:'Dana Pendidikan',haji:'Pelunasan Haji',pensiun:'Dana Pensiun',debt:'Pelunasan Utang',wakaf:'Wakaf'};
@@ -326,7 +351,7 @@ document.querySelectorAll('input[data-v]').forEach(el=>{
     if(el.id==='nama'){
       const n=firstName();
       document.querySelectorAll('.nm').forEach(x=>x.textContent=n||'kamu');
-      $('bub').innerHTML=n?'<b>Hi, '+esc(n)+'! 👋</b><br>Yuk, lanjut isi datanya.':'Hi, aku Jasmine — Insurance Consultant. Kita mulai dari informasi dasar yuk.';
+      $('bub').innerHTML=n?'<b>Hi, '+esc(n)+'! 👋</b><br>Yuk, lanjut isi datanya.':'Hi, aku '+esc(AGENT.first)+' — '+esc(AGENT.title)+'. Kita mulai dari informasi dasar yuk.';
     }
     clearTimeout(timers[el.id]);
     timers[el.id]=setTimeout(()=>{if(valid[el.dataset.v](el.value))reveal(el.dataset.next);},700);
@@ -511,7 +536,7 @@ function renderSummary(){
     '<h4>Masa pembayaran</h4><p>'+data.option.ppt+' tahun</p>'+
     '<p style="margin-bottom:0">Besaran manfaat dan ketentuan pembayaran perlu dikonfirmasi melalui ilustrasi resmi.</p>';
   armReveal();
-  const msg='Halo Jasmine, aku '+CTX.nama+' ('+CTX.age+' tahun, '+(CTX.g==='m'?'laki-laki':'perempuan')+').\n'+
+  const msg='Halo '+AGENT.first+', aku '+CTX.nama+' ('+CTX.age+' tahun, '+(CTX.g==='m'?'laki-laki':'perempuan')+').\n'+
     'Aku sudah mencoba kalkulator proteksi di wealthplanner.id.\n'+
     '• Preferensi: '+pref+'\n'+
     '• Tujuan: '+goal+'\n'+
@@ -600,8 +625,8 @@ $('go').addEventListener('click',async()=>{
     if(!state.planSelections.A&&!state.planSelections.B&&!state.planSelections.C)throw new Error('NO_PRODUCT_RATES');
     renderOptions();
   }catch(x){
-    $('prod').innerHTML='<p class="note">Data tarif untuk kombinasi usia dan kebutuhan UP ini belum tersedia. Kami tidak menampilkan angka perkiraan. Silakan konsultasikan dengan Jasmine untuk pengecekan ilustrasi yang sesuai.</p>';
-    $('wa').href='https://wa.me/'+CONFIG.waNumber+'?text='+encodeURIComponent('Halo Jasmine, aku '+nama+'. Aku ingin konsultasi kebutuhan proteksi '+NEED_NAMES[state.need]+' dengan preferensi '+(state.preference==='syariah'?'Syariah':'Konvensional')+'.');
+    $('prod').innerHTML='<p class="note">Data tarif untuk kombinasi usia dan kebutuhan UP ini belum tersedia. Kami tidak menampilkan angka perkiraan. Silakan konsultasikan dengan '+esc(AGENT.first)+' untuk pengecekan ilustrasi yang sesuai.</p>';
+    $('wa').href='https://wa.me/'+CONFIG.waNumber+'?text='+encodeURIComponent('Halo '+AGENT.first+', aku '+nama+'. Aku ingin konsultasi kebutuhan proteksi '+NEED_NAMES[state.need]+' dengan preferensi '+(state.preference==='syariah'?'Syariah':'Konvensional')+'.');
   }
   $('result').hidden=false;
   $('result').scrollIntoView({behavior:'smooth',block:'start'});

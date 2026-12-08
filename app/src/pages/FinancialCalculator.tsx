@@ -1,14 +1,19 @@
 /* Real calculator engine ported from wealthplanner.id public calculator. */
 // @ts-nocheck
 import React from "react";
-import { ArrowRight, Check, Plus, Activity, TrendingUp, Shield, Home, GraduationCap, Clock, CreditCard, CircleArrowUp, Scale, ChevronRight, Info, Trash2 } from "lucide-react";
+import { ArrowRight, Check, Plus, Activity, TrendingUp, Shield, Home, GraduationCap, Clock, CreditCard, CircleArrowUp, Scale, ChevronRight, Info, Trash2, Download } from "lucide-react";
 import { useFinanceData } from "../lib/useFinanceData";
 import { loadFinancialPlans } from "../lib/financialPlans";
 import { getAppLanguage } from "../lib/format";
 import { tieredSchedule, normalizeTiers, MAX_KPR_TIERS } from "../lib/kprTiered";
+import { konsultasiHref } from "../lib/agents";
+import { collectReportFromDom } from "../lib/report";
+import { LeadReportModal } from "../components/LeadReportModal";
 
-/** Halaman Konsultasi Asuransi (dibawa dari website wealthplanner.id). */
-export const KONSULTASI_URL = "/konsultasi-asuransi.html";
+/** Halaman Konsultasi Asuransi (dibawa dari website wealthplanner.id). Membawa ?agen=<slug> saat dibuka dari portal agen. */
+let currentKonsultasiUrl = konsultasiHref(null);
+export function setKonsultasiAgent(agent) { currentKonsultasiUrl = konsultasiHref(agent); }
+export function getKonsultasiUrl() { return currentKonsultasiUrl; }
 
 export const CALCULATOR_META = [
   { id: "checkup", title: "Financial Check-Up", desc: "Cek kesehatan cashflow, utang, dana darurat, dan likuiditas.", titleEn: "Financial Check-Up", descEn: "Check the health of your cash flow, debt, emergency fund, and liquidity." },
@@ -327,7 +332,7 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
     <div style={{ border: "1px solid rgb(var(--c-border))", borderRadius: 18, padding: 16 }}><h4 style={{ margin: "0 0 14px", color: "rgb(var(--c-charcoal))" }}>{isId ? "Rincian skor" : "Score breakdown"}</h4><div style={{ display: "grid", gap: 15 }}>{rows.map((row) => <div key={row.key}><div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}><span style={{ fontSize: 12, fontWeight: 700, color: "rgb(var(--c-charcoal))" }}>{row.label}</span><span style={{ fontSize: 12, fontWeight: 800, color: "rgb(var(--c-accent-text))", whiteSpace: "nowrap" }}>{row.value} · {row.points}/20</span></div><div style={{ height: 7, borderRadius: 99, background: "rgb(var(--c-border))", marginTop: 7, overflow: "hidden" }}><div style={{ height: "100%", width: (row.points / 20 * 100) + "%", background: row.points / 20 >= .8 ? "rgb(var(--c-accent))" : row.points / 20 >= .5 ? "rgb(var(--c-muted))" : "rgb(var(--c-down))", borderRadius: 99 }}/></div><div style={{ marginTop: 4, fontSize: 10, color: "rgb(var(--c-muted))" }}>{row.hint}</div></div>)}</div></div>
     </>}
     <div style={{ padding: 15, borderRadius: 14, background: "rgb(var(--c-cream))", border: "1px solid rgb(var(--c-border))", fontSize: 12, lineHeight: 1.6, color: "rgb(var(--c-charcoal))" }}><strong>{isId ? "Tahukah kamu?" : "Did you know?"}</strong><div style={{ marginTop: 5 }}>{isId ? "Kesehatan finansial bukan hanya soal besarnya penghasilan, tetapi juga kemampuan mengelola cicilan, menyiapkan dana darurat, dan menjaga proteksi." : "Financial health is not just about income; it also depends on managing debt, building an emergency fund, and maintaining protection."}</div></div>
-    <a href={KONSULTASI_URL} style={{ display: "block", textAlign: "center", padding: "14px 16px", borderRadius: 14, background: "rgb(var(--c-forest-800))", color: "#fff", fontWeight: 700, textDecoration: "none" }}>{isId ? "Diskusikan rencana keuanganmu" : "Discuss your financial plan"} →</a>
+    <a href={getKonsultasiUrl()} style={{ display: "block", textAlign: "center", padding: "14px 16px", borderRadius: 14, background: "rgb(var(--c-forest-800))", color: "#fff", fontWeight: 700, textDecoration: "none" }}>{isId ? "Diskusikan rencana keuanganmu" : "Discuss your financial plan"} →</a>
   </div>} onSave={() => onSaveResult({ id: "checkup", title: isId ? "Pemeriksaan Kesehatan Keuangan" : "Financial Check-Up", value: !hasBaseline ? (isId ? "Belum ada data" : "No data yet") : (isId ? "Skor " + score + "/100 · " + grade : "Score " + score + "/100 · " + grade) + (isSimulation ? (isId ? " (simulasi)" : " (simulation)") : ""), plan: { type: "cashflow", targetAmount: 0, monthlyAmount: income, preparedAssets: cash + investments, timeframe: 1 } })} onNavigate={onNavigate} primaryResults={hasBaseline?[{label:isId?"SKOR KESEHATAN KEUANGAN":"FINANCIAL HEALTH SCORE",value:score+"/100",sub:"Grade "+grade+" · "+gradeName+(isSimulation&&accountScore!==null?(isId?" · simulasi (skor asli "+accountScore+")":" · simulation (actual score "+accountScore+")"):"")},{label:isId?"DANA DARURAT":"EMERGENCY FUND",value:decimal(emergencyMonths)+(isId?" bulan":" months"),sub:isId?"Cakupan pengeluaran bulanan":"Monthly expense coverage"}]:[{label:isId?"SKOR KESEHATAN KEUANGAN":"FINANCIAL HEALTH SCORE",value:"—",sub:isId?"Belum ada data bulan ini":"No data this month yet"}]}
       calcId="checkup" relatedId="checkup"/>;
 }
@@ -683,7 +688,7 @@ function RumahCalc({ onSaveResult, onNavigate }) {
     {kprMode==="new"&&financingType==="syariah"&&<div className="card" style={{marginTop:14,background:"rgb(var(--c-cream))"}}><h4 style={{marginBottom:8}}>{isId?"Bagaimana KPR Syariah bekerja?":"How does Sharia mortgage work?"}</h4><p style={{fontSize:12,lineHeight:1.6,color:"rgb(var(--c-forest-800))",margin:0}}>{isTiered?(isId?"Pada skema margin berjenjang, margin per tahap disepakati di akad dan cicilan dihitung ulang di awal tiap tahap. Angka di sini adalah ilustrasi edukatif, bukan penawaran lembaga tertentu.":"In a tiered-margin scheme, the margin for each step is agreed in the contract and the installment is recalculated at each step. This is an educational illustration, not an offer from a specific provider."):isId?"Pada skenario murabahah, margin disepakati di awal dan pembayaran mengikuti struktur akad produk. Angka di sini adalah ilustrasi edukatif, bukan penawaran lembaga tertentu.":"In a murabaha scenario, the margin is agreed upfront and payments follow the product contract. This is an educational illustration, not an offer from a specific provider."}</p></div>}
     <div style={{marginTop:16,padding:"12px 16px",background:"rgb(var(--c-cream))",borderRadius:14,fontSize:11,color:"rgb(var(--c-muted))",lineHeight:1.55}}> {isId?"Disclaimer: hasil adalah simulasi/estimasi edukatif, bukan penawaran pembiayaan. Biaya provisi, administrasi, asuransi, pajak, notaris, dan biaya lain belum diperhitungkan.":"Disclaimer: this is an educational estimate, not a financing offer. Provision, administration, insurance, tax, notary, and other costs are excluded."}</div>
     <div style={{marginTop:14,padding:12,borderRadius:14,background:"rgb(var(--c-forest-50))",color:"rgb(var(--c-forest-800))",fontSize:12,lineHeight:1.55}}><strong style={{display:"block",marginBottom:5}}>{isId?"Tahukah kamu?":"Did you know?"}</strong>{isId?"Pelunasan KPR tidak selalu otomatis menyelesaikan seluruh kewajiban ketika pencari nafkah meninggal. Siapkan strategi pelunasan KPR dan proteksi jiwa agar keluarga tetap punya pilihan untuk mempertahankan rumahnya.":"Paying off a mortgage is not always automatic when the primary earner dies. Plan for mortgage repayment and life protection so your family can retain the option to keep their home."}</div>
-    <a href={KONSULTASI_URL} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginTop:12,minHeight:46,padding:"12px 16px",borderRadius:12,background:"rgb(var(--c-forest-800))",color:"rgb(var(--c-surface))",fontSize:13,fontWeight:800,textDecoration:"none"}}>{isId?"Konsultasikan Rencana":"Discuss Your Plan"} <ArrowRight size={16}/></a>
+    <a href={getKonsultasiUrl()} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginTop:12,minHeight:46,padding:"12px 16px",borderRadius:12,background:"rgb(var(--c-forest-800))",color:"rgb(var(--c-surface))",fontSize:13,fontWeight:800,textDecoration:"none"}}>{isId?"Konsultasikan Rencana":"Discuss Your Plan"} <ArrowRight size={16}/></a>
   </>} onSave={()=>onSaveResult({id:"rumah",title:"KPR",value:`Rp ${formatIDR(Math.round(safeLoan))} · Rp ${formatIDR(Math.round(monthlyPayment))}/bln`,plan:{type:"home",targetAmount:kprMode==="existing"?safeLoan:homePrice,obligationAmount:safeLoan,monthlyAmount:monthlyPayment,timeframe:effectiveTenor,preparedAssets:kprMode==="new"?downPayment:0,financingType,kprMode,homePrice,downPayment,loanAmount,outstanding,remainingYears,currentRate,currentInstallment,fixedRate,fixedYears,floatingRate,tenor,syariahMargin,rentalPrice,annualRentIncrease,investmentReturn,annualHomeAppreciation,rateScheme,tiers}})} onNavigate={onNavigate} heroVariant="list" primaryResults={kprHero}
       calcId="rumah" relatedId="kpr"/>;
 }
@@ -887,7 +892,7 @@ function InvestCalc({ onSaveResult, onNavigate }) {
           <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 12, background: "rgb(var(--c-forest-50))", color: "rgb(var(--c-forest-800))", fontSize: 12, lineHeight: 1.55 }}>
             {isId ? "Tahukah kamu? Investasi yang bagus bukan sekadar menghasilkan return tinggi. Susun target nominal dan waktunya, lalu sesuaikan strategi investasi dengan profil risiko serta kebutuhan likuiditasmu." : "Did you know? A good investment is not just about high returns. Set a target amount and timeline, then match your investment strategy to your risk profile and liquidity needs."}
           </div>
-          <a href={KONSULTASI_URL} style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: 10, textAlign: "center", textDecoration: "none", borderRadius: 12, padding: "12px 14px", fontSize: 13, fontWeight: 700, background: "rgb(var(--c-accent))", color: "rgb(var(--c-accent-ink))" }}>{isId ? "Konsultasikan Rencana" : "Consult Your Plan"}</a>
+          <a href={getKonsultasiUrl()} style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: 10, textAlign: "center", textDecoration: "none", borderRadius: 12, padding: "12px 14px", fontSize: 13, fontWeight: 700, background: "rgb(var(--c-accent))", color: "rgb(var(--c-accent-ink))" }}>{isId ? "Konsultasikan Rencana" : "Consult Your Plan"}</a>
 
         </>
       }
@@ -1031,7 +1036,7 @@ function InsuranceCalc({ onSaveResult, onNavigate }) {
       </Card>
       <div style={small}>{isId ? "Patokan umum untuk edukasi, bukan rekomendasi produk." : "General benchmarks for education, not a product recommendation."}</div>
       <div style={{ background: "rgb(var(--c-forest-50))", borderRadius: 12, padding: 12, fontSize: 12, lineHeight: 1.55, color: "rgb(var(--c-forest-800))", overflowWrap: "anywhere" }}>{isId ? "Tahukah kamu? Besar proteksi ideal bukan sekadar mengikuti nominal polis orang lain. Hitung kebutuhan santunan berdasarkan penghasilan, tanggungan, utang, dan tujuan keluarga agar perlindungannya sesuai kebutuhan." : "Did you know? The ideal amount of protection is not about copying someone else's policy. Calculate the benefit you need based on income, dependents, debts, and family goals so your coverage fits your needs."}</div>
-      <a href={KONSULTASI_URL} style={{ display: "block", width: "100%", boxSizing: "border-box", background: "rgb(var(--c-accent))", color: "rgb(var(--c-accent-ink))", borderRadius: 10, padding: "12px 14px", fontSize: 13, fontWeight: 700, textAlign: "center", textDecoration: "none" }}>{isId ? "Konsultasikan Rencana" : "Consult Your Plan"}</a>
+      <a href={getKonsultasiUrl()} style={{ display: "block", width: "100%", boxSizing: "border-box", background: "rgb(var(--c-accent))", color: "rgb(var(--c-accent-ink))", borderRadius: 10, padding: "12px 14px", fontSize: 13, fontWeight: 700, textAlign: "center", textDecoration: "none" }}>{isId ? "Konsultasikan Rencana" : "Consult Your Plan"}</a>
     </div>}
     onSave={() => onSaveResult({ id: "insurance", title: isId ? "Kebutuhan Asuransi" : "Insurance Needs", value: fmtShort(gapTotal) + " gap", plan: { type: "income_protection", targetAmount: gapTotal, income: nIncome, timeframe: 5, preparedAssets: nLife + nCritical } })}
     nextSteps={(() => {
@@ -1336,7 +1341,7 @@ function EduCalc({ onSaveResult, onNavigate }) {
         })}
       </div>
       <div className="wp-edu-note">{isId ? "Catatan: uang pangkal sekali bayar dihitung di tahun pertama. Biaya lain mengikuti frekuensi pembayaran × durasi. Inflasi dan return adalah asumsi, sesuaikan." : "Note: one-time entrance fees are counted in the first year. Other costs follow the selected payment frequency × duration. Inflation and returns are assumptions; adjust as needed."}</div>
-      <a className="wp-edu-cta" href={KONSULTASI_URL}>{isId ? "Diskusikan rencana keuanganmu" : "Discuss Your Plan"} →</a>
+      <a className="wp-edu-cta" href={getKonsultasiUrl()}>{isId ? "Diskusikan rencana keuanganmu" : "Discuss Your Plan"} →</a>
     </>}
     onSave={() => onSaveResult({
       id: "edu",
@@ -1448,7 +1453,7 @@ function PensionCalc({ onSaveResult, onNavigate }) {
               ? "Simulasi ini merupakan estimasi edukatif berdasarkan asumsi inflasi dan return investasi, bukan jaminan hasil investasi. Sesuaikan asumsi dengan kondisi dan profil risiko kamu."
               : "This is an educational estimate based on assumed inflation and investment returns, not a guarantee of investment results. Adjust the assumptions to your circumstances and risk profile."}
           </div>
-          <a href={KONSULTASI_URL} style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: 10, textAlign: "center", padding: "12px 14px", borderRadius: 10, background: "rgb(var(--c-accent))", color: "rgb(var(--c-accent-ink))", textDecoration: "none", fontSize: 13, fontWeight: 700 }}>
+          <a href={getKonsultasiUrl()} style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: 10, textAlign: "center", padding: "12px 14px", borderRadius: 10, background: "rgb(var(--c-accent))", color: "rgb(var(--c-accent-ink))", textDecoration: "none", fontSize: 13, fontWeight: 700 }}>
             {isId ? "Diskusikan rencana pensiunmu" : "Discuss your retirement plan"}
           </a>
         </>
@@ -1610,7 +1615,7 @@ function HajiCalc({ onSaveResult, onNavigate }) {
               ? "Tahukah kamu? Persiapan haji bukan hanya soal biaya pelunasan, tetapi juga kesiapan menghadapi risiko kesehatan dan meninggal dunia. Rencanakan dana haji sekaligus pelajari opsi proteksi dan skema badal haji sesuai ketentuan yang berlaku."
               : "Did you know? Hajj preparation is not only about the final payment, but also readiness for health risks and death. Plan your Hajj funds while learning about protection options and badal Hajj arrangements, subject to applicable rules."}
           </div>
-          <a href={KONSULTASI_URL} aria-label={isId ? "Konsultasikan Rencana" : "Consult Your Plan"} style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: 10, textAlign: "center", background: "rgb(var(--c-accent))", color: "rgb(var(--c-accent-ink))", borderRadius: 10, padding: "12px 14px", fontSize: 13, fontWeight: 700, textDecoration: "none" }}>
+          <a href={getKonsultasiUrl()} aria-label={isId ? "Konsultasikan Rencana" : "Consult Your Plan"} style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: 10, textAlign: "center", background: "rgb(var(--c-accent))", color: "rgb(var(--c-accent-ink))", borderRadius: 10, padding: "12px 14px", fontSize: 13, fontWeight: 700, textDecoration: "none" }}>
             {isId ? "Konsultasikan Rencana" : "Consult Your Plan"}
           </a>
         </>
@@ -2183,7 +2188,7 @@ function ZakatCalc({ onSaveResult, onNavigate }) {
       <div style={{ padding: 12, borderRadius: 12, background: "rgb(var(--c-forest-50))", color: "rgb(var(--c-forest-800))", fontSize: 12, lineHeight: 1.55, overflowWrap: "anywhere" }}>
         {isId ? "Tahukah kamu? Wakaf bisa menjadi amal jariyah yang manfaatnya terus mengalir. Kamu bisa merencanakan wakaf melalui alokasi aset atau mengeksplorasi skema proteksi jiwa dengan manfaat santunan yang diniatkan untuk wakaf, sesuai ketentuan polis dan lembaga wakaf." : "Did you know? Waqf can be a continuing charity (sadaqah jariyah) whose benefits keep flowing. You can plan waqf through asset allocation or explore life-protection schemes whose benefit is intended for waqf, subject to the policy terms and the waqf institution."}
       </div>
-      <a href={KONSULTASI_URL} style={{ display: "block", width: "100%", boxSizing: "border-box", textAlign: "center", padding: "12px 14px", borderRadius: 10, background: "rgb(var(--c-accent))", color: "rgb(var(--c-accent-ink))", textDecoration: "none", fontSize: 13, fontWeight: 700 }}>{isId ? "Konsultasikan Rencana" : "Consult Your Plan"}</a>
+      <a href={getKonsultasiUrl()} style={{ display: "block", width: "100%", boxSizing: "border-box", textAlign: "center", padding: "12px 14px", borderRadius: 10, background: "rgb(var(--c-accent))", color: "rgb(var(--c-accent-ink))", textDecoration: "none", fontSize: 13, fontWeight: 700 }}>{isId ? "Konsultasikan Rencana" : "Consult Your Plan"}</a>
     </div>}
     onSave={() => onSaveResult({ id: "zakat", title: isId ? "Zakat dan Wakaf" : "Zakat and Waqf", value: saveValue, plan: null })}
     onNavigate={onNavigate}
@@ -2295,10 +2300,17 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
 
   const [first, ...rest] = primaryResults;
   const resultsRef = React.useRef(null);
+  const layoutRef = React.useRef(null);
+  const [reportOpen, setReportOpen] = React.useState(false);
+  const meta = CALCULATOR_META.find((x) => x.id === calcId);
+  const getReport = React.useCallback(() => collectReportFromDom(layoutRef.current, {
+    calculatorId: calcId,
+    calculatorTitle: calcId === "rumah" ? "Rumah & KPR" : (meta?.title || "Kalkulator"),
+  }), [calcId, meta]);
   const scrollToResults = () => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
-    <div className="wp-calc-layout">
+    <div className="wp-calc-layout" ref={layoutRef}>
       <div className="wp-calc-grid">
         <div className="wp-calc-input-card">
           <div className="wp-calc-input-head">
@@ -2335,6 +2347,10 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
             <h4>{copy.next}</h4>
             <ol>{nextSteps.filter(Boolean).map((step, index) => <li key={index}><i>{index + 1}</i><span>{step}</span></li>)}</ol>
           </section>}
+          {first && <button type="button" className="gri-report-btn" onClick={() => setReportOpen(true)}>
+            <Download size={17} />
+            <span><b>{isId ? "Unduh Laporan PDF" : "Download PDF Report"}</b><small>{isId ? "Ringkasan hitungan + langkah berikutnya" : "Calculation summary + next steps"}</small></span>
+          </button>}
           <div className="wp-calc-actions">
             <Button variant="secondary" size="sm" onClick={save} icon={saved ? <Check size={14} /> : <Plus size={14} />}>
               {saved ? copy.saved : copy.save}
@@ -2348,6 +2364,7 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
         <h3>{copy.detail}</h3>
         <div className="wp-calc-output-detail">{results}</div>
       </div>
+      <LeadReportModal open={reportOpen} onClose={() => setReportOpen(false)} getReport={getReport} />
       {first && <div className="wp-calc-mobile-bar">
         <div className="min-w-0"><span>{resultLabel(first.label)}</span><b>{first.value}</b></div>
         <button type="button" onClick={scrollToResults}>{copy.seeResult}</button>
@@ -2430,19 +2447,6 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
   );
 }
 
-// Pertanyaan per kalkulator untuk tampilan hub (mockup). Hanya teks; mesin kalkulator tidak berubah.
-const HUB_QUESTIONS = {
-  checkup: { id: "Seberapa sehat keuanganmu?", en: "How healthy are your finances?" },
-  rumah: { id: "Berapa cicilan rumah yang aman?", en: "How much home installment is safe?" },
-  edu: { id: "Berapa dana pendidikan anak?", en: "How much do you need for education?" },
-  pension: { id: "Berapa dana pensiunmu nanti?", en: "How much will you need to retire?" },
-  warisan: { id: "Bagaimana warisan dibagi?", en: "How is an inheritance divided?" },
-  haji: { id: "Berapa biaya Haji?", en: "How much does Hajj cost?" },
-  zakat: { id: "Berapa zakat & wakafmu?", en: "How much zakat & waqf?" },
-  invest: { id: "Investasimu jadi berapa nanti?", en: "How much will your investment grow?" },
-  insurance: { id: "Berapa uang pertanggungan yang kamu butuh?", en: "How much coverage do you need?" },
-  "debt-payoff": { id: "Kapan utangmu lunas?", en: "When will your debt be paid off?" },
-};
 const HUB_ORDER = ["rumah", "edu", "pension", "warisan", "haji", "zakat", "invest", "insurance", "debt-payoff"];
 const PLAN_TYPE_LABEL = { cashflow: "Cashflow", home: "Rumah", education: "Dana Pendidikan", retirement: "Dana Pensiun", hajj: "Haji", investment: "Investasi", income_protection: "Asuransi", inheritance: "Warisan" };
 
@@ -2462,43 +2466,29 @@ export function FinancialCalculator({ onOpen }: { onOpen: (id: string) => void }
 
   return (
     <div data-tour="calculator-header" className="wp-calculator-hub wpm-page mx-auto flex w-full max-w-[1120px] flex-col gap-5 pb-4 lg:gap-6">
-      <header className="hidden lg:block">
-        <h1 className="wpm-h1">{isId ? "Kalkulator" : "Calculator"}</h1>
-        <p className="wpm-sub">{isId ? "Hitung dulu, baru putuskan. Hasilnya bisa disimpan jadi rencana." : "Calculate first, then decide. Results can be saved as a plan."}</p>
-      </header>
 
       <section className="wpm-hero flex items-center justify-between gap-6 p-6 lg:p-9">
         <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-[#3FCF95]">Financial Check-Up</p>
-          <h2 className="mt-2 text-[26px] font-bold leading-tight tracking-[-0.03em] text-white lg:text-[38px]">{isId ? "Seberapa sehat keuanganmu?" : "How healthy are your finances?"}</h2>
+          <h2 className="text-[24px] font-bold leading-tight tracking-[-0.03em] text-white lg:text-[32px]">Financial Check-Up</h2>
           <p className="mt-3 max-w-[520px] text-[14px] leading-relaxed text-white/70 lg:text-[15px]">{isId ? "Cek cashflow, utang, dana darurat, dan likuiditas dalam satu kali jalan." : "Check cash flow, debt, emergency fund, and liquidity in one go."}</p>
           <button type="button" onClick={() => onOpen("checkup")} className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#3FCF95] px-5 text-[14px] font-semibold text-[#0B3B28]">{isId ? "Mulai check-up" : "Start check-up"} <ArrowRight size={16}/></button>
         </div>
         <span aria-hidden="true" className="hidden h-[132px] w-[132px] shrink-0 items-center justify-center rounded-full border-[10px] border-white/10 text-[#3FCF95] sm:flex"><Activity size={40} strokeWidth={1.8}/></span>
       </section>
 
-      <a href={KONSULTASI_URL} className="wpm-card flex min-w-0 items-center gap-4 p-4 text-left transition hover:-translate-y-0.5 sm:p-6">
-        <span className="wpm-icon-tile"><Shield size={18} strokeWidth={1.9}/></span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold leading-snug wpm-ink sm:text-[17px]">{isId ? "Konsultasi Asuransi" : "Insurance Consultation"}</span>
-          <span className="mt-1 block text-[12.5px] wpm-mut">{isId ? "Hitung uang pertanggungan ideal, budget premi, dan pilihan proteksi Syariah atau Konvensional." : "Work out your ideal coverage, premium budget, and Sharia or conventional protection options."}</span>
-        </span>
-        <ChevronRight size={18} className="shrink-0 wpm-mut" aria-hidden="true"/>
-      </a>
 
       <section data-tour="calculator-list" className="min-w-0">
-        <div className="mb-3 flex items-baseline justify-between"><h2 className="wpm-section">{isId ? "Untuk rencana besar" : "For big plans"}</h2><span className="text-[13px] wpm-mut">{items.length} {isId ? "kalkulator" : "calculators"}</span></div>
+        <div className="mb-3 flex items-baseline justify-between"><h2 className="wpm-section">{isId ? "Pilih impian yang mau kamu hitung" : "Pick the goal you want to calculate"}</h2></div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
           {items.map((item, index) => {
             const Icon = item.icon;
             const text = item.text[isId ? "id" : "en"];
-            const question = HUB_QUESTIONS[item.id]?.[isId ? "id" : "en"] || text.title;
             return (
-              <button key={item.id} type="button" data-tour={index === 0 ? "calculator-first-item" : undefined} onClick={() => onOpen(item.id)} aria-label={`${text.title}: ${question}`} className="wpm-card flex min-w-0 items-center gap-4 p-4 text-left transition hover:-translate-y-0.5 sm:flex-col sm:items-start sm:p-6">
+              <button key={item.id} type="button" data-tour={index === 0 ? "calculator-first-item" : undefined} onClick={() => onOpen(item.id)} className="wpm-card flex min-w-0 items-center gap-4 p-4 text-left transition hover:-translate-y-0.5 sm:flex-col sm:items-start sm:p-6">
                 <span className="wpm-icon-tile"><Icon size={18} strokeWidth={1.9}/></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-semibold leading-snug wpm-ink sm:text-[17px]">{question}</span>
-                  <span className="mt-1 block text-[12.5px] wpm-mut sm:mt-3">{text.title} · {text.desc}</span>
+                  <span className="block text-[15px] font-semibold leading-snug wpm-ink sm:text-[17px]">{item.id === "rumah" ? (isId ? "Rumah & KPR" : "Home & Mortgage") : text.title}</span>
+                  <span className="mt-1 block text-[12.5px] wpm-mut sm:mt-2">{text.desc}</span>
                 </span>
                 <ChevronRight size={18} className="shrink-0 wpm-mut sm:hidden" aria-hidden="true"/>
               </button>
@@ -2506,6 +2496,15 @@ export function FinancialCalculator({ onOpen }: { onOpen: (id: string) => void }
           })}
         </div>
       </section>
+
+      <a href={getKonsultasiUrl()} id="konsultasi-asuransi" className="gri-konsultasi-card flex min-w-0 items-center gap-4 p-5 text-left transition hover:-translate-y-0.5 sm:p-7">
+        <span className="wpm-icon-tile"><Shield size={18} strokeWidth={1.9}/></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold leading-snug wpm-ink sm:text-[17px]">{isId ? "Lindungi rencanamu: Konsultasi Asuransi" : "Protect your plan: Insurance Consultation"}</span>
+          <span className="mt-1 block text-[12.5px] wpm-mut">{isId ? "Setelah tahu kebutuhanmu, cek berapa proteksi yang ideal supaya impian di atas tetap tercapai walau terjadi risiko. Pilihan Syariah atau Konvensional." : "Work out your ideal coverage, premium budget, and Sharia or conventional protection options."}</span>
+        </span>
+        <ChevronRight size={18} className="shrink-0 wpm-mut" aria-hidden="true"/>
+      </a>
 
       <section className="min-w-0">
         <div className="mb-3 flex items-baseline justify-between"><h2 className="wpm-section">{isId ? "Rencana tersimpan" : "Saved plans"}</h2></div>
@@ -2546,8 +2545,7 @@ export function CalculatorDetail({ id, onBack, onSaveResult, onNavigate }) {
       <button type="button" className="calc-hint-button" onClick={() => setShowHint(v => !v)} aria-label={isId ? "Info kalkulator" : "Calculator information"} aria-expanded={showHint}><Info size={17} strokeWidth={2.2}/></button>
     </div>
     <header className="calc-detail-head">
-      <p className="calc-detail-eyebrow">{isId ? (id === "rumah" ? "KPR/KPA" : meta.title) : (id === "rumah" ? "Mortgage" : (meta.titleEn || meta.title))}</p>
-      <h1 className="calc-detail-title">{HUB_QUESTIONS[id]?.[isId ? "id" : "en"] || (isId ? meta.title : (meta.titleEn || meta.title))}</h1>
+            <h1 className="calc-detail-title">{id === "rumah" ? (isId ? "Rumah & KPR" : "Home & Mortgage") : (isId ? meta.title : (meta.titleEn || meta.title))}</h1>
       {showHint && <p className="calc-detail-subtitle">{!isId && meta.descEn ? meta.descEn : meta.desc}</p>}
     </header>
     <CalculatorBody id={id} onSaveResult={onSaveResult} onNavigate={onNavigate}/>
