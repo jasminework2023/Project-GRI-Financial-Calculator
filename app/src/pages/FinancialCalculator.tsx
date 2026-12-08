@@ -741,17 +741,16 @@ function RumahCalc({ onSaveResult, onNavigate }) {
       <div className="wp-kpr-table-wrap wp-kpr-table-short"><table className="wp-kpr-table">
         <thead><tr><th>{isId?"Tahun":"Year"}</th><th>{isId?"Bayar KPR":"Mortgage paid"}</th><th>{isId?"Bayar sewa":"Rent paid"}</th><th>{isId?"Nilai Rumah*":"Home value*"}</th><th>{isId?"Hasil Investasi**":"Investment result**"}</th></tr></thead>
         <tbody>{yearlyComparison.map((r)=>{const equity=Math.max(0,Number(homePrice||0)*Math.pow(1+Math.max(-99,Number(annualHomeAppreciation||0))/100,r.month/12)-Math.max(0,fullSchedule[r.month-1]?.balance??0));const buyerWealth=equity+r.buyerInvestment;const kprAhead=buyerWealth>=r.investmentBalance;return <tr key={r.month}>
-          <td>{r.month%12===0?r.month/12:(isId?"Bln "+r.month:"Mo "+r.month)}</td><td>{formatIDR(Math.round(r.kprCumulative))}</td><td>{formatIDR(Math.round(r.rentalCumulative))}</td>
-          <td className={kprAhead?"wp-kpr-win":""}>{formatIDR(Math.round(buyerWealth))}</td><td className={kprAhead?"":"wp-kpr-win"}>{formatIDR(Math.round(r.investmentBalance))}</td>
+          <td>{r.month%12===0?r.month/12:(isId?"Bln "+r.month:"Mo "+r.month)}</td><td>{"Rp "+formatIDR(Math.round(r.kprCumulative))}</td><td>{"Rp "+formatIDR(Math.round(r.rentalCumulative))}</td>
+          <td className={kprAhead?"wp-kpr-win":""}>{"Rp "+formatIDR(Math.round(buyerWealth))}</td><td className={kprAhead?"":"wp-kpr-win"}>{"Rp "+formatIDR(Math.round(r.investmentBalance))}</td>
         </tr>})}</tbody>
       </table></div>
       {isId?<ul style={{fontSize:11,lineHeight:1.5,color:"rgb(var(--c-muted))",margin:"10px 0 0",paddingLeft:16}}>
-        <li>Semua angka dalam Rupiah.</li>
         <li>Bayar KPR / Bayar Sewa: total yang sudah dibayarkan sampai akhir tahun tersebut.</li>
         <li>Nilai Rumah*: nilai aset rumah yang kamu miliki dari KPR.</li>
         <li>Hasil Investasi**: perkembangan dana jika kamu memilih menyewa, lalu menginvestasikan uang yang tidak dipakai untuk KPR.</li>
         <li>Angka hijau menandakan pilihan yang lebih menguntungkan di tahun tersebut.</li>
-      </ul>:<p style={{fontSize:11,lineHeight:1.5,color:"rgb(var(--c-muted))",margin:"10px 0 0"}}>Amounts in Rupiah. Mortgage paid / Rent paid: total paid by the end of that year. Home value*: the home asset you own through the mortgage. Investment result**: how your money grows if you rent and invest what you would not spend on the mortgage. Green marks the better option that year.</p>}
+      </ul>:<p style={{fontSize:11,lineHeight:1.5,color:"rgb(var(--c-muted))",margin:"10px 0 0"}}>Mortgage paid / Rent paid: total paid by the end of that year. Home value*: the home asset you own through the mortgage. Investment result**: how your money grows if you rent and invest what you would not spend on the mortgage. Green marks the better option that year.</p>}
     </div>
     </div>
     {kprMode==="new"&&financingType==="syariah"&&<div className="card" style={{marginTop:14,background:"rgb(var(--c-cream))"}}><h4 style={{marginBottom:8}}>{isId?"Bagaimana KPR Syariah bekerja?":"How does Sharia mortgage work?"}</h4><p style={{fontSize:12,lineHeight:1.6,color:"rgb(var(--c-forest-800))",margin:0}}>{isTiered?(isId?"Pada skema margin berjenjang, margin per tahap disepakati di akad dan cicilan dihitung ulang di awal tiap tahap. Angka di sini adalah ilustrasi edukatif, bukan penawaran lembaga tertentu.":"In a tiered-margin scheme, the margin for each step is agreed in the contract and the installment is recalculated at each step. This is an educational illustration, not an offer from a specific provider."):isId?"Pada skenario murabahah, margin disepakati di awal dan pembayaran mengikuti struktur akad produk. Angka di sini adalah ilustrasi edukatif, bukan penawaran lembaga tertentu.":"In a murabaha scenario, the margin is agreed upfront and payments follow the product contract. This is an educational illustration, not an offer from a specific provider."}</p></div>}
