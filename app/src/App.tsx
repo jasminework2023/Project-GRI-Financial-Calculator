@@ -57,7 +57,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   }, [theme]);
 
   React.useEffect(() => {
-    document.title = agent ? `${agent.name} · GRI Financial Consultant` : "GRI · Hitung Impian dan Tujuan Finansialmu";
+    document.title = agent ? `${agent.name} · GRI DSS` : "GRI DSS · Hitung Impian dan Tujuan Finansialmu";
   }, [agent]);
 
   const wa = whatsappLink(agent, `Halo ${agent?.name || ""}, saya ingin konsultasi perencanaan keuangan.`);

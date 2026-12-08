@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Konsultasi Asuransi — GRI Financial Calculator</title>
+<title>Konsultasi Asuransi — GRI DSS</title>
 <meta name="description" content="Hitung kebutuhan proteksi sesuai tujuan finansialmu." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -311,7 +311,7 @@ const CONFIG = {
   set('agentPhoto',el=>{if(AGENT.photoUrl){el.src=AGENT.photoUrl;el.alt=AGENT.name;}else el.style.display='none';});
   set('bub',el=>el.textContent='Hi, aku '+AGENT.first+' — '+AGENT.title+'. Kita mulai dari informasi dasar yuk.');
   set('agentConsult',el=>{el.textContent='Konsultasi dengan '+AGENT.first+' →';el.href=AGENT.consultUrl||('https://wa.me/'+AGENT.whatsapp+'?text='+encodeURIComponent('Halo '+AGENT.first+', saya ingin konsultasi proteksi.'));});
-  if(AGENT.slug){set('back',el=>el.href='/'+AGENT.slug);document.title='Konsultasi Asuransi — '+AGENT.name+' · GRI';}
+  if(AGENT.slug){set('back',el=>el.href='/'+AGENT.slug);document.title='Konsultasi Asuransi — '+AGENT.name+' · GRI DSS';}
 })();
 const GOALS = {income:'income keluarga',warisan:'warisan',edu:'dana pendidikan',haji:'target pelunasan haji',pensiun:'dana pensiun',debt:'pelunasan utang',wakaf:'wakaf'};
 const NEED_STEPS = {income:'s-exp',warisan:'s-wr',edu:'s-ed',haji:'s-hj',pensiun:'s-dp',debt:'s-db',wakaf:'s-wk'};
@@ -537,7 +537,7 @@ function renderSummary(){
     '<p style="margin-bottom:0">Besaran manfaat dan ketentuan pembayaran perlu dikonfirmasi melalui ilustrasi resmi.</p>';
   armReveal();
   const msg='Halo '+AGENT.first+', aku '+CTX.nama+' ('+CTX.age+' tahun, '+(CTX.g==='m'?'laki-laki':'perempuan')+').\n'+
-    'Aku sudah mencoba kalkulator proteksi di wealthplanner.id.\n'+
+    'Aku sudah mencoba kalkulator proteksi di GRI DSS.\n'+
     '• Preferensi: '+pref+'\n'+
     '• Tujuan: '+goal+'\n'+
     '• Alternatif yang kupilih: '+PLAN_TITLES[plan]+'\n'+
