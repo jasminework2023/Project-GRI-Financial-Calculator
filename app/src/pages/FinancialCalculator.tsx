@@ -1169,9 +1169,9 @@ function EduCalc({ onSaveResult, onNavigate }) {
           {field("edu-child-age", "Usia anak", <input id="edu-child-age" data-report-field="Usia anak" data-report-suffix="tahun" type="text" inputMode="numeric" value={childAge} maxLength={2} onChange={(e) => setChildAge(e.target.value.replace(/[^0-9]/g, ""))} placeholder="tahun" style={textInput} />)}
         </div>
       </FormStep>
-      <FormStep n={2} title="Jenjang yang direncanakan" desc="Pilih jenjang, lalu isi usia masuk, lama sekolah, inflasi, dan biaya tiap komponen.">
+      <FormStep n={2} title="Jenjang yang direncanakan" desc="Pilih jenjang mana saja yang mau direncanakan (tidak harus mulai dari TK). Klik lagi untuk menghapus.">
         <div className="gri-edu-chips">
-          {levels.map((l) => <button key={l.key} type="button" aria-pressed={l.enabled} className={l.enabled ? "on" : ""} onClick={() => { updateLevel(l.key, { enabled: !l.enabled }); if (!l.enabled) setOpenKey(l.key); }}>{l.short}</button>)}
+          {levels.map((l) => <button key={l.key} type="button" aria-pressed={l.enabled} title={l.enabled ? `Hapus ${l.short}` : `Tambah ${l.short}`} className={l.enabled ? "on" : ""} onClick={() => { updateLevel(l.key, { enabled: !l.enabled }); if (!l.enabled) setOpenKey(l.key); }}>{l.enabled ? <Check size={13} aria-hidden="true" /> : <Plus size={13} aria-hidden="true" />}{l.short}</button>)}
         </div>
         <div className="gri-edu-levels">
           {levels.filter((l) => l.enabled).map((l) => {
@@ -1183,6 +1183,7 @@ function EduCalc({ onSaveResult, onNavigate }) {
                 <span className="gri-edu-level-total">{rp(p.fut)}</span>
               </button>
               {open && <div className="gri-edu-level-body">
+                <div className="gri-edu-level-actions"><button type="button" className="gri-edu-remove" onClick={() => updateLevel(l.key, { enabled: false })}><Trash2 size={13} aria-hidden="true" />Hapus jenjang {l.short}</button></div>
                 <div className="gri-edu-grid3">
                   <label>Usia masuk<span className="gri-edu-affix"><input className="gri-edu-input" inputMode="numeric" value={l.entryAge} onChange={(e) => updateLevel(l.key, { entryAge: Number(e.target.value.replace(/[^0-9]/g, "")) || 0 })} /><em>tahun</em></span></label>
                   <label>Lama sekolah<span className="gri-edu-affix"><input className="gri-edu-input" inputMode="numeric" value={l.years} onChange={(e) => updateLevel(l.key, { years: Number(e.target.value.replace(/[^0-9]/g, "")) || 0 })} /><em>tahun</em></span></label>
@@ -2118,11 +2119,14 @@ function ZakatCalc({ onSaveResult, onNavigate }) {
         <div style={noteStyle}>{isId ? "Simulasi edukatif. Konfirmasi nisab dan haul ke lembaga zakat resmi." : "Educational estimate. Confirm the nisab and haul with an official zakat institution."}</div>
       </>}
       {tab === "waqf" && <>
-        <Card style={{ padding: 14 }}>
-          <h4 style={summaryTitle}>{isId ? "Ringkasan hasil" : "Summary"}</h4>
-          {waqfSummary.map((row) => <BreakdownRow key={row.label} label={row.label} value={row.value} highlight={row.strong} />)}
-          <div style={{ fontSize: 10.5, color: "rgb(var(--c-muted))", marginTop: 8, fontStyle: "italic" }}>{waqfNote}</div>
-        </Card>
+        <div style={{ minWidth: 0 }}>
+          <h4 className="gri-table-title">{isId ? "Ringkasan hasil" : "Summary"}</h4>
+          <div className="gri-table-wrap"><table className="gri-table">
+            <thead><tr><th>Keterangan</th><th className="num">Nilai</th></tr></thead>
+            <tbody>{waqfSummary.map((row) => <tr key={row.label} className={row.strong ? "subtotal" : undefined}><td>{row.label}</td><td className="num">{row.value}</td></tr>)}</tbody>
+          </table></div>
+          <p className="gri-table-note">{waqfNote}</p>
+        </div>
         {waqfRows.length > 0 && <Card style={{ padding: 14, overflowX: "auto" }}>
           <h4 style={summaryTitle}>{isId ? "Perkembangan dana wakaf per tahun" : "Waqf fund by year"}</h4>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11, fontVariantNumeric: "tabular-nums" }}>

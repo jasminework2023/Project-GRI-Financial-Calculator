@@ -207,6 +207,8 @@ const C = {
   gold: [227, 190, 60] as const,
   goldSoft: [253, 248, 231] as const,
   tealSoft: [234, 246, 251] as const,
+  mint: [63, 207, 149] as const, // hijau tombol "Unduh Laporan PDF", untuk header tabel
+  mintInk: [11, 59, 40] as const,
 };
 
 /** Isi laporan per kalkulator: judul, kata mutiara, kalimat pembuka, dan penghubung ke proteksi. */
@@ -346,11 +348,11 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
         if (kind === "body" && block.head.length) drawRow(block.head, "head", false);
         doc.setFont("helvetica", kind === "body" ? "normal" : "bold"); doc.setFontSize(size);
       }
-      if (kind === "head") { doc.setFillColor(...C.soft); doc.rect(M, y, contentW, h, "F"); doc.setDrawColor(...C.ink2); doc.setLineWidth(0.35); doc.line(M, y + h, W - M, y + h); doc.setLineWidth(0.2); }
+      if (kind === "head") { doc.setFillColor(...C.mint); doc.rect(M, y, contentW, h, "F"); }
       else if (kind === "foot") { doc.setDrawColor(...C.ink2); doc.line(M, y, W - M, y); }
       else if (shade) { /* polos */ }
       if (kind === "body") { doc.setDrawColor(...C.line); doc.line(M, y + h, W - M, y + h); }
-      if (kind === "head") doc.setTextColor(...C.ink2); else doc.setTextColor(...C.ink);
+      if (kind === "head") doc.setTextColor(...C.mintInk); else doc.setTextColor(...C.ink);
       wrapped.forEach((lines, i) => {
         const raw = cells[i] || "";
         const right = i > 0 && (kind === "head" ? block.rows.some((r) => isNumericCell(r[i] || "")) : isNumericCell(raw));
@@ -382,11 +384,10 @@ export async function buildReportPdf(report: ReportData, lead: ReportLead, agent
     const pad = 3;
     const vpad = 2.6;
     const drawHead = () => {
-      doc.setFont("helvetica", "bold"); doc.setFontSize(size - 0.6); doc.setTextColor(...C.muted);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(size - 0.6); doc.setTextColor(...C.mintInk);
       const wrapped = header.map((h, i) => doc.splitTextToSize(pdfText(h).toUpperCase(), widths[i] - pad * 2));
       const h = Math.max(...wrapped.map((l) => l.length)) * lineH(size - 0.6) + vpad * 2 + 0.6;
-      doc.setFillColor(...C.soft); doc.rect(M, y, contentW, h, "F");
-      doc.setDrawColor(...C.ink2); doc.setLineWidth(0.3); doc.line(M, y + h, W - M, y + h); doc.setLineWidth(0.2);
+      doc.setFillColor(...C.mint); doc.rect(M, y, contentW, h, "F");
       wrapped.forEach((l, i) => doc.text(l, i === 0 ? xs[i] + pad : xs[i] + widths[i] - pad, y + vpad + lineH(size - 0.6) * 0.85, i === 0 ? undefined : { align: "right" }));
       y += h;
     };
