@@ -89,7 +89,7 @@ export function collectReportFromDom(root: HTMLElement | null, base: Pick<Report
 }
 
 const SKIP_TAGS = new Set(["A", "BUTTON", "SVG", "STYLE", "INPUT", "SELECT", "TEXTAREA", "IMG", "CANVAS"]);
-const SKIP_CLASSES = ["wp-calc-legacy-result", "wp-edu-bar", "wp-calc-tip-wrap", "wp-edu-stage-actions", "wp-edu-chev", "wp-edu-legend"];
+const SKIP_CLASSES = ["wp-calc-legacy-result", "gri-report-skip", "wp-edu-bar", "wp-calc-tip-wrap", "wp-edu-stage-actions", "wp-edu-chev", "wp-edu-legend"];
 const BLOCK_TAGS = new Set(["DIV", "P", "TABLE", "SECTION", "UL", "OL", "LI", "H1", "H2", "H3", "H4", "H5", "H6", "DETAILS", "SUMMARY", "HEADER", "FOOTER", "ARTICLE"]);
 const MAX_TABLE_ROWS = 40;
 
@@ -219,6 +219,12 @@ const REPORT_TEMPLATES: Record<string, ReportTemplate> = {
     quote: "Pendidikan adalah aset paling berharga yang bisa kita wariskan untuk anak. Dana pendidikan perlu direncanakan dengan matang sehingga impian anak terwujud.",
     intro: "Berikut ini adalah perhitungan perencanaan dana pendidikan sesuai data yang telah diisi.",
     bridge: "Dana pendidikan adalah perencanaan keuangan jangka panjang. Pastikan tujuan finansial ini terlindungi agar sekolah anak aman sesuai rencana, walau terjadi risiko pada orang tua sebagai pencari nafkah.",
+  },
+  rumah: {
+    title: "Perencanaan Rumah & KPR",
+    quote: "Rumah adalah tempat keluarga bertumbuh. Dengan perhitungan yang matang, cicilan KPR bisa dijalani dengan tenang tanpa mengganggu tujuan keuangan lainnya.",
+    intro: "Berikut ini adalah perhitungan perencanaan rumah dan KPR sesuai data yang telah diisi.",
+    bridge: "KPR adalah komitmen jangka panjang. Pastikan cicilan tetap terbayar dan rumah tetap menjadi milik keluarga, walau terjadi risiko pada pencari nafkah.",
   },
   "zakat-waqf": {
     title: "Perencanaan Wakaf",
