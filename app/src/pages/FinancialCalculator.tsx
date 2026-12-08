@@ -1,7 +1,7 @@
 /* Real calculator engine ported from wealthplanner.id public calculator. */
 // @ts-nocheck
 import React from "react";
-import { ArrowRight, Check, Plus, Activity, TrendingUp, Shield, Home, GraduationCap, Clock, CreditCard, CircleArrowUp, Scale, ChevronRight, Info, Trash2, Download } from "lucide-react";
+import { ArrowRight, Check, Plus, Activity, TrendingUp, Shield, Home, GraduationCap, Clock, CreditCard, CircleArrowUp, Scale, ChevronRight, Info, Trash2, Download, Heart } from "lucide-react";
 import { useFinanceData } from "../lib/useFinanceData";
 import { loadFinancialPlans } from "../lib/financialPlans";
 import { getAppLanguage } from "../lib/format";
@@ -22,6 +22,7 @@ export const CALCULATOR_META = [
   { id: "pension", title: "Dana Pensiun", desc: "Proyeksikan kebutuhan pensiun dan tabungan bulanan.", titleEn: "Retirement Fund", descEn: "Project your retirement needs and monthly savings." },
   { id: "warisan", title: "Perencanaan Warisan", desc: "Simulasikan pembagian aset berdasarkan input ahli waris.", titleEn: "Inheritance Planning", descEn: "Simulate how assets are divided based on your heirs." },
   { id: "haji", title: "Haji & Umroh", desc: "Rencanakan target biaya dan budget pelunasan.", titleEn: "Hajj & Umrah", descEn: "Plan your target cost and payoff budget." },
+  { id: "nikah", title: "Dana Pernikahan", desc: "Hitung biaya menikah di masa depan dan tabungan bulanannya.", titleEn: "Wedding Fund", descEn: "Calculate future wedding costs and the monthly savings needed." },
   { id: "zakat", title: "Zakat dan Wakaf", desc: "Simulasikan zakat penghasilan, zakat maal, dan wakaf.", titleEn: "Zakat & Waqf", descEn: "Simulate income zakat, wealth zakat (zakat maal), and waqf." },
   { id: "invest", title: "Investasi", desc: "Hitung kebutuhan investasi rutin untuk mencapai target.", titleEn: "Investing", descEn: "Calculate the regular investment needed to reach your target." },
   { id: "insurance", title: "Kebutuhan Asuransi", desc: "Estimasi kebutuhan uang pertanggungan berdasarkan income.", titleEn: "Insurance Needs", descEn: "Estimate the coverage amount you need based on income." },
@@ -41,6 +42,7 @@ const HUB_SECTIONS = [
     { id: "rumah", icon: Home, text: { id: { title: "Rumah", desc: "KPR atau sewa, konvensional maupun syariah" }, en: { title: "Home", desc: "Mortgage or rent, conventional or Sharia-compliant" } } },
     { id: "edu", icon: GraduationCap, text: { id: { title: "Dana Pendidikan", desc: "Biaya sampai anak lulus" }, en: { title: "Education Fund", desc: "Costs until your child graduates" } } },
     { id: "pension", icon: Clock, text: { id: { title: "Dana Pensiun", desc: "Kebutuhan pensiun & tabungan bulanan" }, en: { title: "Retirement Fund", desc: "Retirement needs & monthly savings" } } },
+    { id: "nikah", icon: Heart, text: { id: { title: "Dana Pernikahan", desc: "Biaya menikah & tabungan bulanan" }, en: { title: "Wedding Fund", desc: "Wedding costs & monthly savings" } } },
     { id: "haji", icon: CreditCard, text: { id: { title: "Haji", desc: "Target biaya & budget pelunasan" }, en: { title: "Hajj", desc: "Target cost & payoff budget" } } },
     { id: "zakat", icon: CircleArrowUp, text: { id: { title: "Zakat dan Wakaf", desc: "Zakat maal, penghasilan, dan wakaf" }, en: { title: "Zakat & Waqf", desc: "Zakat on wealth, income, and waqf" } } },
     { id: "warisan", icon: Scale, text: { id: { title: "Warisan", desc: "Pembagian aset ke ahli waris" }, en: { title: "Inheritance", desc: "Dividing assets among heirs" } } },
@@ -159,6 +161,7 @@ function CalculatorBody({ id, onSaveResult, onNavigate }) {
     case "warisan": return <WarisanCalc onSaveResult={onSaveResult} onNavigate={onNavigate} />;
     case "haji": return <HajiCalc onSaveResult={onSaveResult} onNavigate={onNavigate} />;
     case "zakat": return <ZakatCalc onSaveResult={onSaveResult} onNavigate={onNavigate} />;
+    case "nikah": return <NikahCalc onSaveResult={onSaveResult} onNavigate={onNavigate} />;
     case "invest": return <InvestCalc onSaveResult={onSaveResult} onNavigate={onNavigate} />;
     case "insurance": return <InsuranceCalc onSaveResult={onSaveResult} onNavigate={onNavigate} />;
     case "debt-payoff": return <DebtPayoffCalc onSaveResult={onSaveResult} onNavigate={onNavigate} />;
@@ -1313,6 +1316,118 @@ function EduCalc({ onSaveResult, onNavigate }) {
 }
 
 // ============================================================
+// PERENCANAAN DANA PERNIKAHAN
+// ============================================================
+// Biaya menikah hari ini dinaikkan inflasi selama n tahun. Tabungan yang sudah ada tumbuh
+// dengan imbal hasilnya sendiri. Kekurangannya ditutup dengan setoran tahunan (anuitas, imbal
+// hasil syariah) yang dibagi 12, sama seperti kalkulator Wakaf.
+function NikahCalc({ onSaveResult, onNavigate }) {
+  const [personName, setPersonName] = React.useState("");
+  const [personAge, setPersonAge] = React.useState("");
+  const [costNow, setCostNow] = React.useState(150000000);
+  const [years, setYears] = React.useState(3);
+  const [inflation, setInflation] = React.useState(5);
+  const [saved, setSaved] = React.useState(20000000);
+  const [savedReturn, setSavedReturn] = React.useState(3);
+  const [sharia, setSharia] = React.useState(6);
+
+  const rp = (v) => "Rp " + formatIDR(Math.round(Number.isFinite(v) ? v : 0));
+  const pctId = (n) => `${Number(n).toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`;
+  const pctFmt = (n) => `${Number(n).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
+  const n = Math.max(0, Math.round(years));
+  const costFut = costNow * Math.pow(1 + inflation / 100, n);
+  const savedFut = saved * Math.pow(1 + savedReturn / 100, n);
+  const gap = Math.max(0, costFut - savedFut);
+  const r = sharia / 100;
+  const annual = gap > 0 ? (n > 0 ? (r > 0 ? gap * r / (Math.pow(1 + r, n) - 1) : gap / n) : gap) : 0;
+  const monthly = n > 0 ? annual / 12 : 0;
+  const ageNum = Number(personAge) || 0;
+
+  const rows = [];
+  { let bal = 0; for (let t = 1; t <= Math.min(n, 40); t++) { const ret = bal * r; bal += ret + annual; rows.push({ t, age: ageNum > 0 ? ageNum + t : null, ret, bal, old: saved * Math.pow(1 + savedReturn / 100, t), need: costNow * Math.pow(1 + inflation / 100, t) }); } }
+
+  const summary = [
+    { label: "Biaya menikah saat ini", value: rp(costNow) },
+    { label: "Rencana menikah dalam", value: `${n} tahun` },
+    { label: "Biaya menikah mendatang", value: rp(costFut) },
+    { label: "Tabungan menikah yang sudah ada", value: rp(saved) },
+    { label: "Nilai tabungan saat menikah", value: rp(savedFut) },
+    { label: "Kekurangan dana pernikahan", value: rp(gap) },
+    { label: "Target Tabungan/Bulan", value: gap <= 0 ? "Sudah cukup" : n > 0 ? rp(monthly) : "Siapkan sekarang", strong: true },
+  ];
+  const assumptions = [
+    { label: "Inflasi per tahun", value: pctId(inflation) },
+    { label: "Imbal hasil tabungan yang ada", value: pctId(savedReturn) },
+    { label: "Imbal hasil investasi syariah", value: pctId(sharia) },
+  ];
+  const report = () => ({
+    templateKey: "nikah",
+    inputs: [],
+    summary: { head: ["Keterangan", "Nilai"], rows: [...summary, { kind: "group", label: "Asumsi" }, ...assumptions] },
+    details: rows.length > 0 && gap > 0 ? [{
+      type: "summary", head: ["Tahun", "Setoran", "Saldo tabungan baru", "Nilai tabungan lama", "Biaya menikah"], weights: [20, 20, 20, 20, 20],
+      rows: rows.map((x) => ({ label: `Tahun ke-${x.t}`, cells: [`Tahun ke-${x.t}${x.age ? `\nusia ${x.age} th` : ""}`, rp(annual), rp(x.bal), rp(x.old), rp(x.need)] })),
+      note: "Saldo di akhir tahun. Setoran per tahun = Target Tabungan/Bulan x 12. Imbal hasil adalah asumsi, bukan jaminan.",
+    }] : [],
+  });
+  const gapBox = (label, value) => <div className="wp-calc-field" style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "10px 12px", borderRadius: 12, background: "rgb(var(--c-cream))", fontSize: 12 }}>
+    <span style={{ color: "rgb(var(--c-forest-800))", fontWeight: 600 }}>{label}</span>
+    <b style={{ fontVariantNumeric: "tabular-nums" }}>{value}</b>
+  </div>;
+
+  return <CalcLayout
+    inputs={<>
+      <DataDiriStep n={1} idPrefix="nikah" name={personName} setName={setPersonName} age={personAge} setAge={setPersonAge} />
+      <FormStep n={2} title="Perhitungan perencanaan pernikahan">
+        <NumberInput label="Perkiraan biaya menikah saat ini" prefix="Rp" value={costNow} onChange={setCostNow} step={1000000} help="Total biaya: lamaran, akad, resepsi, mahar, busana, dokumentasi, dan lainnya, dengan harga hari ini." />
+        <Slider label="Rencana menikah dalam" value={years} onChange={setYears} min={0} max={20} step={1} format={(v) => `${v} tahun`} />
+        <Slider label="Perkiraan inflasi per tahun" value={inflation} onChange={setInflation} min={0} max={15} step={0.5} format={pctFmt} />
+        {gapBox("Biaya menikah mendatang", rp(costFut))}
+        <NumberInput label="Tabungan menikah yang sudah ada" prefix="Rp" value={saved} onChange={setSaved} step={1000000} />
+        <Slider label="Imbal hasil tabungan yang sudah ada" value={savedReturn} onChange={setSavedReturn} min={0} max={15} step={0.5} format={pctFmt} />
+        {gapBox("Nilai tabungan saat menikah", rp(savedFut))}
+        {gapBox("Kekurangan dana pernikahan", rp(gap))}
+        <Slider label="Imbal hasil investasi syariah per tahun" value={sharia} onChange={setSharia} min={0} max={15} step={0.5} format={pctFmt} help="Asumsi imbal hasil untuk tabungan baru yang disisihkan tiap bulan." />
+      </FormStep>
+    </>}
+    results={<>
+      <div className="gri-report-skip" style={{ minWidth: 0 }}>
+        <h4 className="gri-table-title">Ringkasan hasil</h4>
+        <div className="gri-table-wrap"><table className="gri-table">
+          <thead><tr><th>Keterangan</th><th className="num">Nilai</th></tr></thead>
+          <tbody>
+            {summary.map((row) => <tr key={row.label} className={row.strong ? "subtotal" : undefined}><td>{row.label}</td><td className="num">{row.value}</td></tr>)}
+            <tr className="group"><td colSpan={2}><b>Asumsi</b></td></tr>
+            {assumptions.map((row) => <tr key={row.label}><td>{row.label}</td><td className="num">{row.value}</td></tr>)}
+          </tbody>
+        </table></div>
+      </div>
+      {rows.length > 0 && gap > 0 && <div className="gri-report-skip" style={{ minWidth: 0 }}>
+        <h4 className="gri-table-title">Rincian perhitungan</h4>
+        <div className="gri-table-wrap"><table className="gri-table">
+          <thead><tr><th>Tahun</th><th className="num">Setoran</th><th className="num">Saldo tabungan baru</th><th className="num">Nilai tabungan lama</th><th className="num">Biaya menikah</th></tr></thead>
+          <tbody>{rows.map((x) => <tr key={x.t}><td>Tahun ke-{x.t}{x.age ? ` (${x.age} th)` : ""}</td><td className="num">{rp(annual)}</td><td className="num">{rp(x.bal)}</td><td className="num">{rp(x.old)}</td><td className="num">{rp(x.need)}</td></tr>)}</tbody>
+        </table></div>
+        <p className="gri-table-note">Saldo di akhir tahun. Imbal hasil adalah asumsi, bukan jaminan.</p>
+      </div>}
+    </>}
+    onSave={() => onSaveResult({ id: "nikah", title: "Dana Pernikahan", value: `${rp(monthly)}/bln · ${n} tahun`, plan: { type: "wedding", targetAmount: costFut, monthlyAmount: monthly, timeframe: n, preparedAssets: saved } })}
+    onNavigate={onNavigate}
+    primaryResults={[
+      { label: "TARGET TABUNGAN/BULAN", value: gap <= 0 ? "Rp 0" : rp(n > 0 ? monthly : gap), sub: gap <= 0 ? "Tabungan yang ada sudah cukup" : n > 0 ? `Selama ${n} tahun · ${rp(annual)}/tahun` : "Dana dibutuhkan tahun ini" },
+      { label: "BIAYA MENIKAH MENDATANG", value: rp(costFut), sub: `Kekurangan ${rp(gap)}` },
+    ]}
+    nextSteps={[
+      gap > 0 && n > 0 ? <>Sisihkan <b>{rp(monthly)}/bulan</b> di rekening khusus dana pernikahan, terpisah dari dana darurat.</> : null,
+      "Susun anggaran per pos (akad, resepsi, mahar, dokumentasi) bersama pasangan dan perbarui angkanya di sini.",
+    ]}
+    reportOverride={report}
+    calcId="nikah"
+    relatedId={null}
+  />;
+}
+
+// ============================================================
 // 6. PENSION CALCULATOR
 // ============================================================
 function PensionCalc({ onSaveResult, onNavigate }) {
@@ -2463,7 +2578,7 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
   );
 }
 
-const HUB_ORDER = ["rumah", "edu", "pension", "warisan", "haji", "zakat", "invest", "insurance", "debt-payoff"];
+const HUB_ORDER = ["rumah", "edu", "nikah", "pension", "warisan", "haji", "zakat", "invest", "insurance", "debt-payoff"];
 const PLAN_TYPE_LABEL = { cashflow: "Cashflow", home: "Rumah", education: "Dana Pendidikan", retirement: "Dana Pensiun", hajj: "Haji", investment: "Investasi", income_protection: "Asuransi", inheritance: "Warisan" };
 
 export function FinancialCalculator({ onOpen }: { onOpen: (id: string) => void }) {
