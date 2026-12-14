@@ -80,15 +80,38 @@ function Tag({ children, variant="default" }) {
   return <span style={{display:"inline-flex",alignItems:"center",borderRadius:999,padding:"5px 9px",minHeight:28,fontSize:10,fontWeight:700,letterSpacing:".04em",background:"var(--calc-surface)",color:"var(--calc-text)",border:"1px solid var(--calc-border)"}}>{children}</span>;
 }
 function Section({ children, style }) { return <section style={style}><div style={{maxWidth:1200,margin:"0 auto"}}>{children}</div></section>; }
+// Input nominal: titik pemisah ribuan langsung muncul saat mengetik (format Indonesia),
+// posisi kursor dijaga supaya tidak loncat ke ujung saat titik bertambah/berkurang.
+function useThousandsTyping(onDigits) {
+  const ref = React.useRef(null);
+  const caret = React.useRef(null);
+  const [raw, setRaw] = React.useState(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || caret.current === null || document.activeElement !== el) return;
+    let seen = 0, pos = 0;
+    while (pos < el.value.length && seen < caret.current) { if (/\d/.test(el.value[pos])) seen++; pos++; }
+    caret.current = null;
+    try { el.setSelectionRange(pos, pos); } catch (e) {}
+  });
+  const handle = (e) => {
+    const v = e.target.value, at = e.target.selectionStart ?? v.length;
+    caret.current = v.slice(0, at).replace(/\D/g, "").replace(/^0+(?=\d)/, "").length;
+    const d = v.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+    setRaw(d === "" ? "" : formatThousands(Number(d)));
+    onDigits(d);
+  };
+  return { ref, raw, setRaw, handle };
+}
 function NumberInput({ label, value, onChange, prefix, suffix, min=0, step=1, hint, help }) {
-  const [raw,setRaw]=React.useState(null);
+  const { ref, raw, setRaw, handle } = useThousandsTyping((d) => { if (d !== "") onChange(Number(d)); });
   const display=raw!==null?raw:formatThousands(value);
   const inputId = `calc-input-${String(label).toLowerCase().replace(/[^a-z0-9]+/g,"-")}`;
   return <div className="wp-calc-field">
     {help?<div className="wp-calc-label-row"><label htmlFor={inputId} className="wp-calc-label">{label}</label><HelpTip text={help} label={label}/></div>:<label htmlFor={inputId} className="wp-calc-label">{label}</label>}
     <div style={{display:"flex",alignItems:"stretch"}}>
       {prefix&&<div className="wp-calc-affix" style={{borderRight:0,borderRadius:"14px 0 0 14px"}}>{prefix}</div>}
-      <input id={inputId} inputMode="numeric" value={display} onChange={e=>{const d=e.target.value.replace(/[^0-9]/g,"");setRaw(d);if(d!=="")onChange(Number(d));}} onBlur={()=>{const n=raw===""||raw===null?min:Number(raw);onChange(Math.max(min,n));setRaw(null)}} style={{width:"100%",border:"1px solid rgb(var(--c-border))",borderRadius:prefix?(suffix?0:"0 14px 14px 0"):(suffix?"14px 0 0 14px":14),padding:"12px 13px",outline:"none",fontSize:13,boxSizing:"border-box",background:"rgb(var(--c-surface))",color:"rgb(var(--c-charcoal))",fontVariantNumeric:"tabular-nums"}}/>
+      <input ref={ref} id={inputId} inputMode="numeric" value={display} onChange={handle} onBlur={()=>{const n=raw===""||raw===null?min:Number(String(raw).replace(/\D/g,""));onChange(Math.max(min,n));setRaw(null)}} style={{width:"100%",border:"1px solid rgb(var(--c-border))",borderRadius:prefix?(suffix?0:"0 14px 14px 0"):(suffix?"14px 0 0 14px":14),padding:"12px 13px",outline:"none",fontSize:13,boxSizing:"border-box",background:"rgb(var(--c-surface))",color:"rgb(var(--c-charcoal))",fontVariantNumeric:"tabular-nums"}}/>
       {suffix&&<div className="wp-calc-affix" style={{borderLeft:0,borderRadius:"0 14px 14px 0"}}>{suffix}</div>}
     </div>
     {hint&&<div style={{fontSize:11,color:"rgb(var(--c-muted))",marginTop:5}}>{hint}</div>}
@@ -1195,10 +1218,10 @@ function BreakdownRow({ label, value, sub, highlight, muted }) {
 // 5. EDUCATION FUND CALCULATOR
 // ============================================================
 function EduMoney({ value, onChange, label }) {
-  const [raw, setRaw] = React.useState(null);
+  const { ref, raw, setRaw, handle } = useThousandsTyping((d) => onChange(d === "" ? 0 : Number(d)));
   const display = raw !== null ? raw : (value ? formatThousands(value) : "");
-  return <input className="gri-edu-input gri-edu-money" aria-label={label} inputMode="numeric" placeholder="0" value={display}
-    onChange={(e) => { const d = e.target.value.replace(/[^0-9]/g, ""); setRaw(d); onChange(d === "" ? 0 : Number(d)); }}
+  return <input ref={ref} className="gri-edu-input gri-edu-money" aria-label={label} inputMode="numeric" placeholder="0" value={display}
+    onChange={handle}
     onBlur={() => setRaw(null)} />;
 }
 
