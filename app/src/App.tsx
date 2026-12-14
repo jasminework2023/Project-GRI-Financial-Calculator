@@ -67,7 +67,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <header className="gri-topbar">
         <div className="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link to={agentBasePath(agent) || "/"} className="gri-brand">
-            <span className="gri-brand-mark" aria-hidden="true">G</span>
+            <img className="gri-brand-mark" src="/assets/gri-mark.png" alt="" aria-hidden="true" width={38} height={38} />
             <span className="min-w-0">
               <b>GRI<span className="gri-brand-long"> · Gemah Ripah Indonesia</span></b>
               <small>{agent ? `${agent.name} · ${agent.title}` : isId ? "Komunitas konsultan keuangan" : "Financial consultant community"}</small>
@@ -123,7 +123,7 @@ function PortalHero() {
   return (
     <section className="gri-portal-hero">
       <div className="min-w-0">
-        <p className="gri-portal-eyebrow">{isId ? "Perencanaan keuangan bersama GRI" : "Financial planning with GRI"}</p>
+        <p className="gri-portal-eyebrow">{isId ? "Kalkulator Finansial by Gemah Ripah Indonesia" : "Financial Calculator by Gemah Ripah Indonesia"}</p>
         <h1 className="gri-portal-title">{isId ? "Hitung Impian dan Tujuan Finansialmu!" : "Calculate Your Dreams and Financial Goals!"}</h1>
         <p className="gri-portal-sub">
           {isId
