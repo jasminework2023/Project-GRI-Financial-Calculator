@@ -1394,26 +1394,28 @@ function NikahCalc({ onSaveResult, onNavigate }) {
   const savedFut = saved * Math.pow(1 + savedReturn / 100, n);
   const gap = Math.max(0, costFut - savedFut);
   const r = sharia / 100;
-  const annual = gap > 0 ? (n > 0 ? (r > 0 ? gap * r / (Math.pow(1 + r, n) - 1) : gap / n) : gap) : 0;
-  const monthly = n > 0 ? annual / 12 : 0;
+  // Sama dengan AWPS: setoran tiap akhir bulan, imbal hasil per bulan = imbal hasil tahunan / 12.
+  const im = r / 12, months = n * 12;
+  const monthly = gap > 0 && months > 0 ? (im > 0 ? gap * im / (Math.pow(1 + im, months) - 1) : gap / months) : 0;
+  const annual = monthly * 12;
   const ageNum = Number(personAge) || 0;
 
   const rows = [];
-  { let bal = 0; for (let t = 1; t <= Math.min(n, 40); t++) { const ret = bal * r; bal += ret + annual; rows.push({ t, age: ageNum > 0 ? ageNum + t : null, ret, bal, old: saved * Math.pow(1 + savedReturn / 100, t), need: costNow * Math.pow(1 + inflation / 100, t) }); } }
+  { let bal = 0; for (let t = 1; t <= Math.min(n, 40); t++) { const start = bal; for (let k = 0; k < 12; k++) bal = bal * (1 + im) + monthly; const ret = bal - start - annual; rows.push({ t, age: ageNum > 0 ? ageNum + t : null, ret, bal, old: saved * Math.pow(1 + savedReturn / 100, t), need: costNow * Math.pow(1 + inflation / 100, t) }); } }
 
   const summary = [
-    { label: "Biaya menikah saat ini", value: rp(costNow) },
-    { label: "Rencana menikah dalam", value: `${n} tahun` },
-    { label: "Biaya menikah mendatang", value: rp(costFut) },
+    { label: "Perkiraan biaya menikah sekarang", value: rp(costNow) },
+    { label: "Tahun lagi rencana menikah", value: `${n} tahun` },
+    { label: "Perkiraan biaya menikah yang akan datang", value: rp(costFut) },
     { label: "Tabungan menikah yang sudah ada", value: rp(saved) },
-    { label: "Nilai tabungan saat menikah", value: rp(savedFut) },
-    { label: "Kekurangan dana pernikahan", value: rp(gap) },
-    { label: "Target tabungan/bulan", value: gap <= 0 ? "Sudah cukup" : n > 0 ? rp(monthly) : "Siapkan sekarang", strong: true },
+    { label: "Dana menikah di masa depan yang sudah ada", value: rp(savedFut) },
+    { label: "Kekurangan biaya menikah yang dibutuhkan", value: rp(gap) },
+    { label: "Tabungan per bulan", value: gap <= 0 ? "Sudah cukup" : n > 0 ? rp(monthly) : "Siapkan sekarang", strong: true },
   ];
   const assumptions = [
-    { label: "Inflasi per tahun", value: pctId(inflation) },
+    { label: "Perkiraan tingkat inflasi per tahun", value: pctId(inflation) },
     { label: "Ekspektasi return tabungan yang sudah ada", value: pctId(savedReturn) },
-    { label: "Imbal hasil investasi", value: pctId(sharia) },
+    { label: "Harapan hasil investasi syariah per tahun", value: pctId(sharia) },
   ];
   const report = () => ({
     templateKey: "nikah",
@@ -1422,7 +1424,7 @@ function NikahCalc({ onSaveResult, onNavigate }) {
     details: rows.length > 0 && gap > 0 ? [{
       type: "summary", head: ["Tahun", "Setoran", "Saldo tabungan baru", "Nilai tabungan lama", "Biaya menikah"], weights: [20, 20, 20, 20, 20],
       rows: rows.map((x) => ({ label: `Tahun ke-${x.t}`, cells: [`Tahun ke-${x.t}${x.age ? `\nusia ${x.age} th` : ""}`, rp(annual), rp(x.bal), rp(x.old), rp(x.need)] })),
-      note: "Saldo di akhir tahun. Setoran per tahun = target tabungan/bulan x 12. Imbal hasil adalah asumsi, bukan jaminan.",
+      note: "Saldo di akhir tahun. Setoran per tahun = tabungan per bulan x 12, disetor tiap akhir bulan dan berkembang bulanan. Imbal hasil adalah asumsi, bukan jaminan.",
     }] : [],
   });
   const gapBox = (label, value) => <div className="wp-calc-field" style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "10px 12px", borderRadius: 12, background: "rgb(var(--c-cream))", fontSize: 12 }}>
@@ -1434,15 +1436,16 @@ function NikahCalc({ onSaveResult, onNavigate }) {
     inputs={<>
       <DataDiriStep n={1} idPrefix="nikah" name={personName} setName={setPersonName} age={personAge} setAge={setPersonAge} />
       <FormStep n={2} title="Perhitungan perencanaan pernikahan">
-        <NumberInput label="Perkiraan biaya menikah saat ini" prefix="Rp" value={costNow} onChange={setCostNow} step={1000000} help="Total biaya: lamaran, akad, resepsi, mahar, busana, dokumentasi, dan lainnya, dengan harga hari ini." />
-        <Slider label="Rencana menikah dalam" value={years} onChange={setYears} min={0} max={20} step={1} format={(v) => `${v} tahun`} />
-        <Slider label="Perkiraan inflasi per tahun" value={inflation} onChange={setInflation} min={0} max={15} step={0.5} format={pctFmt} />
-        {gapBox("Biaya menikah mendatang", rp(costFut))}
+        <NumberInput label="Berapa perkiraan biaya menikah sekarang?" prefix="Rp" value={costNow} onChange={setCostNow} step={1000000} help="Total biaya: lamaran, akad, resepsi, mahar, busana, dokumentasi, dan lainnya, dengan harga hari ini." />
+        <Slider label="Berapa tahun lagi rencana menikah" value={years} onChange={setYears} min={0} max={20} step={1} format={(v) => `${v} tahun`} />
+        <Slider label="Perkiraan tingkat inflasi per tahun" value={inflation} onChange={setInflation} min={0} max={15} step={0.5} format={pctFmt} />
+        {gapBox("Perkiraan biaya menikah yang akan datang", rp(costFut))}
         <NumberInput label="Tabungan menikah yang sudah ada" prefix="Rp" value={saved} onChange={setSaved} step={1000000} />
         <Slider label="Ekspektasi return tabungan yang sudah ada" value={savedReturn} onChange={setSavedReturn} min={0} max={15} step={0.5} format={pctFmt} />
-        {gapBox("Nilai tabungan saat menikah", rp(savedFut))}
-        {gapBox("Kekurangan dana pernikahan", rp(gap))}
-        <Slider label="Asumsi imbal hasil investasi per tahun" value={sharia} onChange={setSharia} min={0} max={15} step={0.5} format={pctFmt} help="Asumsi imbal hasil untuk tabungan baru yang disisihkan tiap bulan." />
+        {gapBox("Berapa dana menikah di masa depan yang sudah ada", rp(savedFut))}
+        {gapBox("Kekurangan biaya menikah yang dibutuhkan", rp(gap))}
+        <Slider label="Harapan hasil investasi syariah per tahun" value={sharia} onChange={setSharia} min={0} max={15} step={0.5} format={pctFmt} help="Asumsi imbal hasil untuk tabungan baru yang disisihkan tiap bulan." />
+        {gapBox("Tabungan per bulan", gap <= 0 ? "Sudah cukup" : n > 0 ? rp(monthly) : "Siapkan sekarang")}
       </FormStep>
     </>}
     results={<>
@@ -1469,8 +1472,8 @@ function NikahCalc({ onSaveResult, onNavigate }) {
     onSave={() => onSaveResult({ id: "nikah", title: "Dana Pernikahan", value: `${rp(monthly)}/bln · ${n} tahun`, plan: { type: "wedding", targetAmount: costFut, monthlyAmount: monthly, timeframe: n, preparedAssets: saved } })}
     onNavigate={onNavigate}
     primaryResults={[
-      { label: "TARGET TABUNGAN/BULAN", value: gap <= 0 ? "Rp 0" : rp(n > 0 ? monthly : gap), sub: gap <= 0 ? "Tabungan yang ada sudah cukup" : n > 0 ? `Selama ${n} tahun · ${rp(annual)}/tahun` : "Dana dibutuhkan tahun ini" },
-      { label: "BIAYA MENIKAH MENDATANG", value: rp(costFut), sub: `Kekurangan ${rp(gap)}` },
+      { label: "TABUNGAN PER BULAN", value: gap <= 0 ? "Rp 0" : rp(n > 0 ? monthly : gap), sub: gap <= 0 ? "Tabungan yang ada sudah cukup" : n > 0 ? `Selama ${n} tahun · ${rp(annual)}/tahun` : "Dana dibutuhkan tahun ini" },
+      { label: "BIAYA MENIKAH YANG AKAN DATANG", value: rp(costFut), sub: `Kekurangan ${rp(gap)}` },
     ]}
     nextSteps={[
       gap > 0 && n > 0 ? <>Sisihkan <b>{rp(monthly)}/bulan</b> di rekening khusus dana pernikahan, terpisah dari dana darurat.</> : null,
