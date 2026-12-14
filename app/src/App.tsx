@@ -57,7 +57,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   }, [theme]);
 
   React.useEffect(() => {
-    document.title = agent ? `${agent.name} · GRI DSS` : "GRI DSS · Hitung Impian dan Tujuan Finansialmu";
+    document.title = agent ? `${agent.name} · GRI DSS` : "GRI DSS · Hitung Tujuan Finansialmu";
   }, [agent]);
 
   const wa = whatsappLink(agent, `Halo ${agent?.name || ""}, saya ingin konsultasi perencanaan keuangan.`);
@@ -124,7 +124,7 @@ function PortalHero() {
     <section className="gri-portal-hero">
       <div className="min-w-0">
         <p className="gri-portal-eyebrow">{isId ? "Kalkulator Finansial by Gemah Ripah Indonesia" : "Financial Calculator by Gemah Ripah Indonesia"}</p>
-        <h1 className="gri-portal-title">{isId ? "Hitung Impian dan Tujuan Finansialmu!" : "Calculate Your Dreams and Financial Goals!"}</h1>
+        <h1 className="gri-portal-title">{isId ? "Hitung Tujuan Finansialmu!" : "Calculate Your Financial Goals!"}</h1>
         <p className="gri-portal-sub">
           {isId
             ? "Rumah, pendidikan anak, pensiun, sampai ibadah haji: hitung berapa dana yang kamu butuhkan dan berapa yang perlu disisihkan tiap bulan. Hasilnya bisa kamu unduh sebagai laporan PDF."

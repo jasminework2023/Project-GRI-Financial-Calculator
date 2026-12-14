@@ -24,7 +24,7 @@ Setiap agen punya link sendiri:
 
 | Link | Isi |
 | --- | --- |
-| `/<slug-agen>` (mis. `/jasmine`) | Judul "Hitung Impian dan Tujuan Finansialmu!", kartu agen (nama, foto, WhatsApp), kalkulator, lalu Konsultasi Asuransi |
+| `/<slug-agen>` (mis. `/jasmine`) | Judul "Hitung Tujuan Finansialmu!", kartu agen (nama, foto, WhatsApp), kalkulator, lalu Konsultasi Asuransi |
 | `/<slug-agen>/kalkulator/:id` | Kalkulator dengan tombol **Unduh Laporan PDF** |
 | `/konsultasi-asuransi.html?agen=<slug>` | Konsultasi Asuransi dengan nama & WhatsApp agen asal |
 
