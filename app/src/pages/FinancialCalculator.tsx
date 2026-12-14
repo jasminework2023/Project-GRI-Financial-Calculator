@@ -1375,7 +1375,7 @@ function EduCalc({ onSaveResult, onNavigate }) {
 // ============================================================
 // Biaya menikah hari ini dinaikkan inflasi selama n tahun. Tabungan yang sudah ada tumbuh
 // dengan imbal hasilnya sendiri. Kekurangannya ditutup dengan setoran tahunan (anuitas, imbal
-// hasil syariah) yang dibagi 12, sama seperti kalkulator Wakaf.
+// hasil syariah). Setoran per bulan = anuitas bulanan (imbal hasil/12), sama dengan AWPS.
 function NikahCalc({ onSaveResult, onNavigate }) {
   const [personName, setPersonName] = React.useState("");
   const [personAge, setPersonAge] = React.useState("");
@@ -2050,36 +2050,37 @@ function ZakatCalc({ onSaveResult, onNavigate }) {
   const netWealth = Math.max(0, totalAssets - debts);
   const maalNisab = 85 * goldPrice;
   const maalZakat = netWealth >= maalNisab ? netWealth * 0.025 : 0;
-  // Wakaf: kekurangan hari ini dinaikkan inflasi selama tenor, lalu dicari setoran tahunan
-  // yang (dengan imbal hasil syariah) mencapai angka itu di akhir tenor. Per bulan = tahunan / 12.
+  // Wakaf, sama dengan AWPS: selisih wakaf dikumpulkan dengan imbal hasil bersih
+  // (harapan hasil investasi syariah - inflasi). Tahunan = anuitas tahunan, bulanan = anuitas
+  // bulanan dengan imbal hasil bersih / 12 selama tenor x 12 bulan.
+  // Contoh AWPS: 800 jt, 5 th, inflasi 3%, hasil 6% -> 150.683.657/thn dan 12.374.953/bln.
   const waqfN = Math.max(0, Math.round(waqfYearsPlan));
   const waqfGap = Math.max(0, waqfTarget - waqfHave);
-  const waqfGapFv = waqfGap * Math.pow(1 + waqfInflation / 100, waqfN);
-  const waqfR = waqfReturn / 100;
-  const waqfAnnual = waqfN > 0 ? (waqfR > 0 ? waqfGapFv * waqfR / (Math.pow(1 + waqfR, waqfN) - 1) : waqfGapFv / waqfN) : 0;
-  const waqfMonthly = waqfAnnual / 12;
-  const waqfProtected = waqfGapFv;
-  const waqfLegacy = waqfHave + waqfProtected;
+  const waqfR = (waqfReturn - waqfInflation) / 100;
+  const waqfRm = waqfR / 12;
+  const waqfAnnual = waqfN > 0 && waqfGap > 0 ? (waqfR !== 0 ? waqfGap * waqfR / (Math.pow(1 + waqfR, waqfN) - 1) : waqfGap / waqfN) : 0;
+  const waqfMonthly = waqfN > 0 && waqfGap > 0 ? (waqfRm !== 0 ? waqfGap * waqfRm / (Math.pow(1 + waqfRm, waqfN * 12) - 1) : waqfGap / (waqfN * 12)) : 0;
+  const waqfProtected = waqfGap;
+  const waqfLegacy = waqfGap;
   const ageNum = Number(String(personAge).replace(",", "."));
   const waqfRows = [];
-  { let bal = 0; for (let t = 1; t <= Math.min(waqfN, 40); t++) { const ret = bal * waqfR; bal += ret + waqfAnnual; waqfRows.push({ t, age: ageNum > 0 ? Math.round(ageNum) + t : null, ret, bal, need: waqfGap * Math.pow(1 + waqfInflation / 100, t) }); } }
+  { let bal = 0; for (let t = 1; t <= Math.min(waqfN, 40); t++) { const ret = bal * waqfR; bal += ret + waqfAnnual; waqfRows.push({ t, age: ageNum > 0 ? Math.round(ageNum) + t : null, ret, bal, need: waqfGap }); } }
   const pctId = (n) => `${Number(n).toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`;
   const rpZ = (v) => `Rp ${fmt(v)}`;
   const waqfSummary = [
-    { label: "Target wakaf yang ingin ditunaikan", value: rpZ(waqfTarget) },
-    { label: "Dana wakaf yang sudah terkumpul", value: rpZ(waqfHave) },
-    { label: "Kekurangan dana wakaf", value: rpZ(waqfGap) },
-    { label: "Lama waktu menabung wakaf", value: `${waqfN} tahun` },
-    { label: `Kekurangan dana wakaf setelah inflasi (akhir tahun ke-${waqfN})`, value: rpZ(waqfGapFv) },
-    { label: "Setoran wakaf per tahun", value: rpZ(waqfAnnual) },
-    { label: "Setoran wakaf per bulan", value: rpZ(waqfMonthly), strong: true },
-    { label: "Nilai wakaf yang terlindungi (asuransi syariah)*", value: rpZ(waqfProtected) },
-    { label: "Wakaf yang tersalurkan sebagai warisan kebaikan*", value: rpZ(waqfLegacy) },
+    { label: "Berniat wakaf uang", value: rpZ(waqfTarget) },
+    { label: "Dana wakaf yang telah disiapkan saat ini", value: rpZ(waqfHave) },
+    { label: "Selisih wakaf uang", value: rpZ(waqfGap) },
+    { label: "Tenor tahapan wakaf uang tahunan", value: `${waqfN} tahun` },
+    { label: "Tahapan wakaf uang tahunan", value: rpZ(waqfAnnual) },
+    { label: "Tahapan wakaf uang bulanan", value: rpZ(waqfMonthly), strong: true },
+    { label: "Manfaat asuransi* wakaf", value: rpZ(waqfProtected) },
+    { label: "Warisan* wakaf uang", value: rpZ(waqfLegacy) },
     { kind: "group", label: "Asumsi" },
-    { label: "Inflasi per tahun", value: pctId(waqfInflation) },
-    { label: "Imbal hasil investasi syariah", value: pctId(waqfReturn) },
+    { label: "Perkiraan tingkat inflasi", value: pctId(waqfInflation) },
+    { label: "Harapan hasil investasi syariah", value: pctId(waqfReturn) },
   ];
-  const waqfNote = "*Mengacu pada ketentuan Fatwa DSN-MUI dan hukum waris Islam.";
+  const waqfNote = "*Ketentuan Fatwa DSN dan Hukum Waris.";
   const zakatNote = "Simulasi edukatif. Konfirmasi nisab dan haul ke lembaga zakat resmi (BAZNAS atau LAZ).";
   const zTables = tab === "income" ? {
     key: "zakat-income",
@@ -2124,9 +2125,9 @@ function ZakatCalc({ onSaveResult, onNavigate }) {
   } : {
     key: "zakat-waqf",
     summary: { rows: waqfSummary, note: waqfNote },
-    detail: { head: ["Tahun", "Setoran", "Hasil investasi", "Saldo dana wakaf", "Kebutuhan"], weights: [20, 20, 20, 20, 20],
+    detail: { head: ["Tahun", "Tahapan tahunan", "Hasil investasi bersih", "Saldo dana wakaf", "Selisih wakaf"], weights: [20, 20, 20, 20, 20],
       rows: waqfRows.map((r) => ({ label: `Tahun ke-${r.t}`, cells: [`Tahun ke-${r.t}${r.age ? `\nusia ${r.age}` : ""}`, rpZ(waqfAnnual), rpZ(r.ret), rpZ(r.bal), rpZ(r.need)] })),
-      note: `Saldo di akhir tahun. Kebutuhan = kekurangan dana wakaf setelah inflasi ${pctId(waqfInflation)} per tahun. Setoran per bulan = setoran tahunan dibagi 12. Wakaf bersifat sukarela, tidak termasuk kewajiban zakat.` },
+      note: `Saldo di akhir tahun. Hasil investasi bersih = harapan hasil investasi syariah ${pctId(waqfReturn)} dikurangi inflasi ${pctId(waqfInflation)}. Tahapan bulanan dihitung terpisah dengan hasil bersih per bulan, jadi tidak sama dengan tahunan dibagi 12. Wakaf bersifat sukarela, tidak termasuk kewajiban zakat.` },
   };
   const waqfReport = griReport(zTables.key, zTables.summary, zTables.detail);
   const tabButton = (key, label) => <button type="button" aria-pressed={tab === key} onClick={() => setTab(key)} style={{ minWidth: 0, padding: "10px 5px", borderRadius: 10, border: tab === key ? "1px solid rgb(var(--c-accent))" : "1px solid rgb(var(--c-border))", background: tab === key ? "rgb(var(--c-accent))" : "rgb(var(--c-surface))", color: tab === key ? "rgb(var(--c-accent-ink))" : "rgb(var(--c-charcoal))", font: "inherit", fontSize: 12, fontWeight: 700, lineHeight: 1.3, overflowWrap: "anywhere", cursor: "pointer" }}>{label}</button>;
@@ -2189,15 +2190,20 @@ function ZakatCalc({ onSaveResult, onNavigate }) {
         </div>
       </>}
       {tab === "waqf" && <>
-        <NumberInput label={isId ? "Target wakaf yang ingin ditunaikan" : "Waqf target"} prefix="Rp" value={waqfTarget} onChange={setWaqfTarget} step={1000000} />
-        <NumberInput label={isId ? "Dana wakaf yang sudah terkumpul" : "Waqf funds already set aside"} prefix="Rp" value={waqfHave} onChange={setWaqfHave} step={1000000} />
+        <NumberInput label={isId ? "Berniat wakaf uang Anda" : "Waqf target"} prefix="Rp" value={waqfTarget} onChange={setWaqfTarget} step={1000000} />
+        <NumberInput label={isId ? "Berapa dana wakaf yang telah disiapkan saat ini?" : "Waqf funds already set aside"} prefix="Rp" value={waqfHave} onChange={setWaqfHave} step={1000000} />
         <div className="wp-calc-field" style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "10px 12px", borderRadius: 12, background: "rgb(var(--c-cream))", fontSize: 12 }}>
-          <span style={{ color: "rgb(var(--c-forest-800))", fontWeight: 600 }}>{isId ? "Kekurangan dana wakaf" : "Waqf shortfall"}</span>
+          <span style={{ color: "rgb(var(--c-forest-800))", fontWeight: 600 }}>{isId ? "Berapa selisih wakaf uang" : "Waqf shortfall"}</span>
           <b style={{ fontVariantNumeric: "tabular-nums" }}>Rp {fmt(waqfGap)}</b>
         </div>
-        <Slider label={isId ? "Lama waktu menabung wakaf" : "Saving period"} value={waqfYearsPlan} onChange={setWaqfYearsPlan} min={1} max={30} step={1} format={(v) => `${v} ${isId ? "tahun" : "years"}`} />
-        <Slider label={isId ? "Asumsi inflasi per tahun" : "Inflation per year"} value={waqfInflation} onChange={setWaqfInflation} min={0} max={15} step={0.5} format={pct} />
-        <Slider label={isId ? "Asumsi imbal hasil investasi syariah" : "Expected sharia investment return"} value={waqfReturn} onChange={setWaqfReturn} min={0} max={15} step={0.5} format={pct} />
+        <Slider label={isId ? "Tenor tahapan wakaf uang tahunan" : "Saving period"} value={waqfYearsPlan} onChange={setWaqfYearsPlan} min={1} max={30} step={1} format={(v) => `${v} ${isId ? "tahun" : "years"}`} />
+        <Slider label={isId ? "Perkiraan tingkat inflasi" : "Inflation per year"} value={waqfInflation} onChange={setWaqfInflation} min={0} max={15} step={0.5} format={pct} />
+        <Slider label={isId ? "Harapan hasil investasi syariah" : "Expected sharia investment return"} value={waqfReturn} onChange={setWaqfReturn} min={0} max={15} step={0.5} format={pct} />
+        {[[isId ? "Tahapan wakaf uang tahunan" : "Annual waqf instalment", waqfAnnual], [isId ? "Tahapan wakaf uang bulanan" : "Monthly waqf instalment", waqfMonthly], [isId ? "Manfaat asuransi* wakaf" : "Waqf insurance benefit*", waqfProtected], [isId ? "Warisan* wakaf uang" : "Cash waqf legacy*", waqfLegacy]].map(([l, v]) => <div key={l} className="wp-calc-field" style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "10px 12px", borderRadius: 12, background: "rgb(var(--c-cream))", fontSize: 12 }}>
+          <span style={{ color: "rgb(var(--c-forest-800))", fontWeight: 600 }}>{l}</span>
+          <b style={{ fontVariantNumeric: "tabular-nums" }}>Rp {fmt(v)}</b>
+        </div>)}
+        <div style={{ fontSize: 11, color: "rgb(var(--c-muted))" }}>{isId ? "*Ketentuan Fatwa DSN dan Hukum Waris." : "*Subject to DSN fatwa and Islamic inheritance law."}</div>
       </>}
       </FormStep>
       {tab !== "waqf" && <FormStep n={4} title={isId ? "Nisab" : "Nisab"} help={isId ? "Nisab = batas minimal harta yang wajib dizakati. Kalkulator ini memakai 85 gram emas × harga emas per gram (per tahun); untuk zakat penghasilan dibagi 12 per bulan. BAZNAS menetapkan angka nisab rupiah setiap tahun, cek di baznas.go.id." : "Nisab = the minimum wealth on which zakat is due. This calculator uses 85 grams of gold × the gold price per gram (per year); for income zakat it is divided by 12 per month. BAZNAS sets the rupiah nisab each year; check baznas.go.id."}>
@@ -2213,7 +2219,7 @@ function ZakatCalc({ onSaveResult, onNavigate }) {
     results={<GriReportTables summary={zTables.summary} detail={zTables.detail} />}
     onSave={() => onSaveResult({ id: "zakat", title: isId ? "Zakat dan Wakaf" : "Zakat and Waqf", value: saveValue, plan: null })}
     onNavigate={onNavigate}
-    primaryResults={tab==="income"?([{label:isId?"ZAKAT PER TAHUN":"ANNUAL INCOME ZAKAT",value:fmt(annualZakat),sub:incomeBasis>=monthlyNisab?(isId?"Sudah mencapai nisab":"Above nisab"):(isId?"Belum mencapai nisab":"Below nisab")},{label:isId?"ZAKAT PER BULAN":"MONTHLY INCOME ZAKAT",value:fmt(monthlyZakat),sub:isId?"Dasar perhitungan penghasilan":"Based on income"}]):tab==="maal"?([{label:isId?"ZAKAT MAAL":"WEALTH ZAKAT",value:fmt(maalZakat),sub:netWealth>=maalNisab?(isId?"Sudah mencapai nisab":"Above nisab"):(isId?"Belum mencapai nisab":"Below nisab")},{label:isId?"SETARA PER BULAN":"MONTHLY EQUIVALENT",value:fmt(maalZakat/12),sub:isId?"Zakat maal dibayar setahun sekali":"Wealth zakat is paid annually"}]):([{label:isId?"SETORAN WAKAF PER BULAN":"MONTHLY WAQF DEPOSIT",value:fmt(waqfMonthly),sub:isId?`Selama ${waqfN} tahun · Rp ${fmt(waqfAnnual)}/tahun`:`For ${waqfN} years · Rp ${fmt(waqfAnnual)}/year`},{label:isId?"KEKURANGAN DANA WAKAF":"WAQF SHORTFALL",value:fmt(waqfGap),sub:isId?`Setelah inflasi Rp ${fmt(waqfGapFv)}`:`After inflation Rp ${fmt(waqfGapFv)}`}])}
+    primaryResults={tab==="income"?([{label:isId?"ZAKAT PER TAHUN":"ANNUAL INCOME ZAKAT",value:fmt(annualZakat),sub:incomeBasis>=monthlyNisab?(isId?"Sudah mencapai nisab":"Above nisab"):(isId?"Belum mencapai nisab":"Below nisab")},{label:isId?"ZAKAT PER BULAN":"MONTHLY INCOME ZAKAT",value:fmt(monthlyZakat),sub:isId?"Dasar perhitungan penghasilan":"Based on income"}]):tab==="maal"?([{label:isId?"ZAKAT MAAL":"WEALTH ZAKAT",value:fmt(maalZakat),sub:netWealth>=maalNisab?(isId?"Sudah mencapai nisab":"Above nisab"):(isId?"Belum mencapai nisab":"Below nisab")},{label:isId?"SETARA PER BULAN":"MONTHLY EQUIVALENT",value:fmt(maalZakat/12),sub:isId?"Zakat maal dibayar setahun sekali":"Wealth zakat is paid annually"}]):([{label:isId?"TAHAPAN WAKAF UANG BULANAN":"MONTHLY WAQF INSTALMENT",value:fmt(waqfMonthly),sub:isId?`Selama ${waqfN} tahun · Rp ${fmt(waqfAnnual)}/tahun`:`For ${waqfN} years · Rp ${fmt(waqfAnnual)}/year`},{label:isId?"SELISIH WAKAF UANG":"WAQF SHORTFALL",value:fmt(waqfGap),sub:isId?`Hasil bersih ${pctId(waqfReturn - waqfInflation)} per tahun`:`Net return ${pctId(waqfReturn - waqfInflation)} per year`}])}
     nextSteps={tab === "income"
       ? (monthlyZakat > 0
         ? [isId ? <>Salurkan <b>Rp {fmt(monthlyZakat)}/bulan</b> lewat BAZNAS atau LAZ resmi supaya mendapat bukti setor zakat.</> : <>Pay <b>Rp {fmt(monthlyZakat)}/month</b> through BAZNAS or an official LAZ to get a zakat receipt.</>,
