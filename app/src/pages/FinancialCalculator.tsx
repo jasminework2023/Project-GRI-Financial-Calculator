@@ -1,7 +1,15 @@
 /* Real calculator engine ported from wealthplanner.id public calculator. */
 // @ts-nocheck
 import React from "react";
-import { ArrowRight, Check, Plus, Activity, TrendingUp, Shield, Home, GraduationCap, Clock, CreditCard, CircleArrowUp, Scale, ChevronRight, Info, Trash2, Download, Heart } from "lucide-react";
+import { ArrowRight, Check, Plus, Activity, TrendingUp, Shield, Home, GraduationCap, Clock, CreditCard, CircleArrowUp, Scale, ChevronRight, Info, Trash2, Download } from "lucide-react";
+
+// Ikon cincin (lucide versi ini belum punya ikon "ring"), gaya garis sama dengan ikon lucide.
+function RingIcon({ size = 24, strokeWidth = 2, ...rest }) {
+  return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...rest}>
+    <circle cx="12" cy="15" r="6.5" />
+    <path d="M9.5 3h5l1.5 2.5-4 3.5-4-3.5z" />
+  </svg>;
+}
 import { useFinanceData } from "../lib/useFinanceData";
 import { loadFinancialPlans } from "../lib/financialPlans";
 import { getAppLanguage } from "../lib/format";
@@ -42,7 +50,7 @@ const HUB_SECTIONS = [
     { id: "rumah", icon: Home, text: { id: { title: "Rumah", desc: "KPR atau sewa, konvensional maupun syariah" }, en: { title: "Home", desc: "Mortgage or rent, conventional or Sharia-compliant" } } },
     { id: "edu", icon: GraduationCap, text: { id: { title: "Dana Pendidikan", desc: "Biaya sampai anak lulus" }, en: { title: "Education Fund", desc: "Costs until your child graduates" } } },
     { id: "pension", icon: Clock, text: { id: { title: "Dana Pensiun", desc: "Kebutuhan pensiun & tabungan bulanan" }, en: { title: "Retirement Fund", desc: "Retirement needs & monthly savings" } } },
-    { id: "nikah", icon: Heart, text: { id: { title: "Dana Pernikahan", desc: "Biaya menikah & tabungan bulanan" }, en: { title: "Wedding Fund", desc: "Wedding costs & monthly savings" } } },
+    { id: "nikah", icon: RingIcon, text: { id: { title: "Dana Pernikahan", desc: "Biaya menikah & tabungan bulanan" }, en: { title: "Wedding Fund", desc: "Wedding costs & monthly savings" } } },
     { id: "haji", icon: CreditCard, text: { id: { title: "Haji", desc: "Target biaya & budget pelunasan" }, en: { title: "Hajj", desc: "Target cost & payoff budget" } } },
     { id: "zakat", icon: CircleArrowUp, text: { id: { title: "Zakat dan Wakaf", desc: "Zakat maal, penghasilan, dan wakaf" }, en: { title: "Zakat & Waqf", desc: "Zakat on wealth, income, and waqf" } } },
     { id: "warisan", icon: Scale, text: { id: { title: "Warisan", desc: "Pembagian aset ke ahli waris" }, en: { title: "Inheritance", desc: "Dividing assets among heirs" } } },
@@ -2479,7 +2487,7 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
   );
 }
 
-const HUB_ORDER = ["rumah", "edu", "nikah", "pension", "warisan", "haji", "zakat", "invest", "insurance", "debt-payoff"];
+const HUB_ORDER = ["debt-payoff", "insurance", "invest", "nikah", "rumah", "edu", "pension", "zakat", "haji", "warisan"];
 const PLAN_TYPE_LABEL = { cashflow: "Cashflow", home: "Rumah", education: "Dana Pendidikan", retirement: "Dana Pensiun", hajj: "Haji", investment: "Investasi", income_protection: "Asuransi", inheritance: "Warisan" };
 
 export function FinancialCalculator({ onOpen }: { onOpen: (id: string) => void }) {
