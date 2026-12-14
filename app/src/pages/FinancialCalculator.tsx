@@ -1412,7 +1412,7 @@ function NikahCalc({ onSaveResult, onNavigate }) {
   ];
   const assumptions = [
     { label: "Inflasi per tahun", value: pctId(inflation) },
-    { label: "Imbal hasil tabungan yang ada", value: pctId(savedReturn) },
+    { label: "Ekspektasi return tabungan yang sudah ada", value: pctId(savedReturn) },
     { label: "Imbal hasil investasi", value: pctId(sharia) },
   ];
   const report = () => ({
@@ -1439,7 +1439,7 @@ function NikahCalc({ onSaveResult, onNavigate }) {
         <Slider label="Perkiraan inflasi per tahun" value={inflation} onChange={setInflation} min={0} max={15} step={0.5} format={pctFmt} />
         {gapBox("Biaya menikah mendatang", rp(costFut))}
         <NumberInput label="Tabungan menikah yang sudah ada" prefix="Rp" value={saved} onChange={setSaved} step={1000000} />
-        <Slider label="Imbal hasil tabungan yang sudah ada" value={savedReturn} onChange={setSavedReturn} min={0} max={15} step={0.5} format={pctFmt} />
+        <Slider label="Ekspektasi return tabungan yang sudah ada" value={savedReturn} onChange={setSavedReturn} min={0} max={15} step={0.5} format={pctFmt} />
         {gapBox("Nilai tabungan saat menikah", rp(savedFut))}
         {gapBox("Kekurangan dana pernikahan", rp(gap))}
         <Slider label="Asumsi imbal hasil investasi per tahun" value={sharia} onChange={setSharia} min={0} max={15} step={0.5} format={pctFmt} help="Asumsi imbal hasil untuk tabungan baru yang disisihkan tiap bulan." />
