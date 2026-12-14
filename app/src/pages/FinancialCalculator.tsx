@@ -80,6 +80,31 @@ function Tag({ children, variant="default" }) {
   return <span style={{display:"inline-flex",alignItems:"center",borderRadius:999,padding:"5px 9px",minHeight:28,fontSize:10,fontWeight:700,letterSpacing:".04em",background:"var(--calc-surface)",color:"var(--calc-text)",border:"1px solid var(--calc-border)"}}>{children}</span>;
 }
 function Section({ children, style }) { return <section style={style}><div style={{maxWidth:1200,margin:"0 auto"}}>{children}</div></section>; }
+// Autosave isian kalkulator: tiap input disimpan di browser (localStorage) per kalkulator,
+// jadi tidak hilang saat pindah kalkulator, buka Konsultasi Asuransi, atau reload halaman.
+// Data lama hanya dipakai bila bentuknya sama dengan nilai bawaan (aman saat form berubah).
+const SAVED_PREFIX = "gri-input:";
+function sameShape(saved, def) {
+  if (def === null || def === undefined) return true;
+  if (Array.isArray(def)) return Array.isArray(saved);
+  if (typeof def === "object") return saved && typeof saved === "object" && !Array.isArray(saved) && Object.keys(def).every((k) => k in saved && sameShape(saved[k], def[k]));
+  return typeof saved === typeof def && !(typeof def === "number" && !Number.isFinite(saved));
+}
+function useSaved(key, init, ignoreStored = false) {
+  const storageKey = SAVED_PREFIX + key;
+  const [value, setValue] = React.useState(() => {
+    const def = typeof init === "function" ? init() : init;
+    if (ignoreStored) return def;
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      if (raw !== null) { const saved = JSON.parse(raw); if (sameShape(saved, def)) return saved; }
+    } catch { /* storage unavailable */ }
+    return def;
+  });
+  React.useEffect(() => { try { window.localStorage.setItem(storageKey, JSON.stringify(value)); } catch { /* storage unavailable */ } }, [storageKey, value]);
+  return [value, setValue];
+}
+
 // Input nominal: titik pemisah ribuan langsung muncul saat mengetik (format Indonesia),
 // posisi kursor dijaga supaya tidak loncat ke ujung saat titik bertambah/berkurang.
 function useThousandsTyping(onDigits) {
@@ -231,19 +256,19 @@ const CHECKUP_DEBTS = [
 ];
 
 function CheckupCalc({ onSaveResult, onNavigate }) {
-  const [personName, setPersonName] = React.useState("");
-  const [gender, setGender] = React.useState("");
-  const [personAge, setPersonAge] = React.useState("");
-  const [incomeFixed, setIncomeFixed] = React.useState(180000000);
-  const [incomeVar, setIncomeVar] = React.useState(20000000);
-  const [pos, setPos] = React.useState({ social: 5000000, debtProd: 0, debtCons: 24000000, insurance: 6000000, saving: 12000000, living: 110000000 });
-  const [emergency, setEmergency] = React.useState(15000000);
-  const [debts, setDebts] = React.useState({ kpr: 0, vehicle: 30000000, business: 0, card: 5000000, other: 0 });
-  const [years, setYears] = React.useState(10);
-  const [ret, setRet] = React.useState(6);
-  const [infl, setInfl] = React.useState(4);
-  const [finalCost, setFinalCost] = React.useState(50000000);
-  const [existingCover, setExistingCover] = React.useState(100000000);
+  const [personName, setPersonName] = useSaved("checkup:personName", "");
+  const [gender, setGender] = useSaved("checkup:gender", "");
+  const [personAge, setPersonAge] = useSaved("checkup:personAge", "");
+  const [incomeFixed, setIncomeFixed] = useSaved("checkup:incomeFixed", 180000000);
+  const [incomeVar, setIncomeVar] = useSaved("checkup:incomeVar", 20000000);
+  const [pos, setPos] = useSaved("checkup:pos", { social: 5000000, debtProd: 0, debtCons: 24000000, insurance: 6000000, saving: 12000000, living: 110000000 });
+  const [emergency, setEmergency] = useSaved("checkup:emergency", 15000000);
+  const [debts, setDebts] = useSaved("checkup:debts", { kpr: 0, vehicle: 30000000, business: 0, card: 5000000, other: 0 });
+  const [years, setYears] = useSaved("checkup:years", 10);
+  const [ret, setRet] = useSaved("checkup:ret", 6);
+  const [infl, setInfl] = useSaved("checkup:infl", 4);
+  const [finalCost, setFinalCost] = useSaved("checkup:finalCost", 50000000);
+  const [existingCover, setExistingCover] = useSaved("checkup:existingCover", 100000000);
 
   const rp = (v) => (v < 0 ? "-Rp " : "Rp ") + formatIDR(Math.round(Math.abs(Number.isFinite(v) ? v : 0)));
   const pctId = (n) => `${Number(n).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
@@ -434,12 +459,12 @@ function DebtPayoffCalc({ onSaveResult, onNavigate }) {
   }, []);
   const isId = language === "id";
 
-  const [outstanding, setOutstanding] = React.useState(800000000);
-  const [monthlyPayment, setMonthlyPayment] = React.useState(7650000);
-  const [interestRate, setInterestRate] = React.useState(8);
-  const [extraPayment, setExtraPayment] = React.useState(1000000);
-  const [personName, setPersonName] = React.useState("");
-  const [personAge, setPersonAge] = React.useState("");
+  const [outstanding, setOutstanding] = useSaved("debt-payoff:outstanding", 800000000);
+  const [monthlyPayment, setMonthlyPayment] = useSaved("debt-payoff:monthlyPayment", 7650000);
+  const [interestRate, setInterestRate] = useSaved("debt-payoff:interestRate", 8);
+  const [extraPayment, setExtraPayment] = useSaved("debt-payoff:extraPayment", 1000000);
+  const [personName, setPersonName] = useSaved("debt-payoff:personName", "");
+  const [personAge, setPersonAge] = useSaved("debt-payoff:personAge", "");
 
   const finite = (v) => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
   const principal = finite(outstanding);
@@ -613,17 +638,17 @@ function RumahCalc({ onSaveResult, onNavigate }) {
   React.useEffect(() => { const update = () => setLanguage(getAppLanguage()); window.addEventListener("wealthplanner:language-changed", update); return () => window.removeEventListener("wealthplanner:language-changed", update); }, []);
   const isId = language === "id";
   const initialKprMode = new URLSearchParams(window.location.search).get("mode") === "existing" ? "existing" : "new";
-  const [kprMode,setKprMode]=React.useState(initialKprMode);
-  const [homePrice,setHomePrice]=React.useState(1000000000); const [downPayment,setDownPayment]=React.useState(200000000); const [loanAmount,setLoanAmount]=React.useState(800000000);
-  const [outstanding,setOutstanding]=React.useState(650000000); const [remainingYears,setRemainingYears]=React.useState(15); const [currentRate,setCurrentRate]=React.useState(7); const [currentInstallment,setCurrentInstallment]=React.useState(0);
-  const [financingType,setFinancingType]=React.useState("conventional"); const [fixedRate,setFixedRate]=React.useState(5.5); const [fixedYears,setFixedYears]=React.useState(5); const [floatingRate,setFloatingRate]=React.useState(9); const [tenor,setTenor]=React.useState(20); const [syariahMargin,setSyariahMargin]=React.useState(5); const [rentalPrice,setRentalPrice]=React.useState(5000000); const [annualRentIncrease,setAnnualRentIncrease]=React.useState(5); const [investmentReturn,setInvestmentReturn]=React.useState(6); const [annualHomeAppreciation,setAnnualHomeAppreciation]=React.useState(0);
+  const [kprMode, setKprMode] = useSaved("rumah:kprMode", initialKprMode, new URLSearchParams(window.location.search).has("mode"));
+  const [homePrice, setHomePrice] = useSaved("rumah:homePrice", 1000000000); const [downPayment, setDownPayment] = useSaved("rumah:downPayment", 200000000); const [loanAmount, setLoanAmount] = useSaved("rumah:loanAmount", 800000000);
+  const [outstanding, setOutstanding] = useSaved("rumah:outstanding", 650000000); const [remainingYears, setRemainingYears] = useSaved("rumah:remainingYears", 15); const [currentRate, setCurrentRate] = useSaved("rumah:currentRate", 7); const [currentInstallment, setCurrentInstallment] = useSaved("rumah:currentInstallment", 0);
+  const [financingType, setFinancingType] = useSaved("rumah:financingType", "conventional"); const [fixedRate, setFixedRate] = useSaved("rumah:fixedRate", 5.5); const [fixedYears, setFixedYears] = useSaved("rumah:fixedYears", 5); const [floatingRate, setFloatingRate] = useSaved("rumah:floatingRate", 9); const [tenor, setTenor] = useSaved("rumah:tenor", 20); const [syariahMargin, setSyariahMargin] = useSaved("rumah:syariahMargin", 5); const [rentalPrice, setRentalPrice] = useSaved("rumah:rentalPrice", 5000000); const [annualRentIncrease, setAnnualRentIncrease] = useSaved("rumah:annualRentIncrease", 5); const [investmentReturn, setInvestmentReturn] = useSaved("rumah:investmentReturn", 6); const [annualHomeAppreciation, setAnnualHomeAppreciation] = useSaved("rumah:annualHomeAppreciation", 0);
   // KPR Syariah (mockup 14 Des 2026): beli rumah N tahun lagi, harga naik, DP dalam % dari harga yang akan datang.
-  const [yearsToBuy,setYearsToBuy]=React.useState(3); const [dpPct,setDpPct]=React.useState(20);
+  const [yearsToBuy, setYearsToBuy] = useSaved("rumah:yearsToBuy", 3); const [dpPct, setDpPct] = useSaved("rumah:dpPct", 20);
   // Skema KPR baru: "standard" = fix & floating (konvensional) / margin flat murabahah (syariah); "tiered" = fix berjenjang / margin berjenjang.
-  const [rateScheme,setRateScheme]=React.useState("standard");
-  const [personName,setPersonName]=React.useState(""); const [personAge,setPersonAge]=React.useState("");
-  const [convTiers,setConvTiers]=React.useState([{years:2,rate:5},{years:3,rate:7},{years:0,rate:9}]);
-  const [syariahTiers,setSyariahTiers]=React.useState([{years:2,rate:6},{years:3,rate:8},{years:0,rate:10}]);
+  const [rateScheme, setRateScheme] = useSaved("rumah:rateScheme", "standard");
+  const [personName, setPersonName] = useSaved("rumah:personName", ""); const [personAge, setPersonAge] = useSaved("rumah:personAge", "");
+  const [convTiers, setConvTiers] = useSaved("rumah:convTiers", [{years:2,rate:5},{years:3,rate:7},{years:0,rate:9}]);
+  const [syariahTiers, setSyariahTiers] = useSaved("rumah:syariahTiers", [{years:2,rate:6},{years:3,rate:8},{years:0,rate:10}]);
   React.useEffect(()=>{
     const params = new URLSearchParams(window.location.search);
     const planId = params.get("planId");
@@ -692,7 +717,7 @@ function RumahCalc({ onSaveResult, onNavigate }) {
     if(m%12===0||m===months)yearlyComparison.push({month:m,kprCumulative:cumulativeKPR,rentalCumulative:cumulativeRental,investmentBalance,buyerInvestment});
   }
   // Cek kemampuan bayar (tambahan, tidak mengubah rumus KPR): cicilan terberat dibanding penghasilan bersih.
-  const [monthlyIncome,setMonthlyIncome]=React.useState(0);
+  const [monthlyIncome, setMonthlyIncome] = useSaved("rumah:monthlyIncome", 0);
   const peakPayment=monthlyPayments.length?Math.max(...monthlyPayments):monthlyPayment;
   const incomeRatio=monthlyIncome>0?peakPayment/monthlyIncome*100:null;
   const affordKind=incomeRatio===null?null:incomeRatio<=30?"ok":incomeRatio<=40?"warn":"bad";
@@ -917,15 +942,15 @@ function InvestCalc({ onSaveResult, onNavigate }) {
     return () => window.removeEventListener("wealthplanner:language-changed", update);
   }, []);
   const isId = language === "id";
-  const [starting, setStarting] = React.useState(120000000);
-  const [monthly, setMonthly] = React.useState(2000000);
-  const [years, setYears] = React.useState(10);
-  const [instruments, setInstruments] = React.useState(() => DEFAULT_INSTRUMENTS.map((item) => ({ ...item })));
+  const [starting, setStarting] = useSaved("invest:starting", 120000000);
+  const [monthly, setMonthly] = useSaved("invest:monthly", 2000000);
+  const [years, setYears] = useSaved("invest:years", 10);
+  const [instruments, setInstruments] = useSaved("invest:instruments", () => DEFAULT_INSTRUMENTS.map((item) => ({ ...item })));
   const [returnHelpOpen, setReturnHelpOpen] = React.useState(false);
   const [allocationHelpOpen, setAllocationHelpOpen] = React.useState(false);
-  const [nextId, setNextId] = React.useState(1);
-  const [personName, setPersonName] = React.useState("");
-  const [personAge, setPersonAge] = React.useState("");
+  const [nextId, setNextId] = useSaved("invest:nextId", 1);
+  const [personName, setPersonName] = useSaved("invest:personName", "");
+  const [personAge, setPersonAge] = useSaved("invest:personAge", "");
 
   const instrumentNames = {
     moneyMarket: isId ? "Pasar Uang" : "Money Market",
@@ -1113,16 +1138,16 @@ const INS_DEBTS = [
   { key: "other", label: "Sisa utang lainnya" },
 ];
 function InsuranceCalc({ onSaveResult, onNavigate }) {
-  const [personName, setPersonName] = React.useState("");
-  const [personAge, setPersonAge] = React.useState("");
-  const [debts, setDebts] = React.useState({ kpr: 500000000, vehicle: 100000000, business: 0, card: 10000000, other: 0 });
-  const [income, setIncome] = React.useState(120000000);
-  const [years, setYears] = React.useState(10);
-  const [ret, setRet] = React.useState(7);
-  const [infl, setInfl] = React.useState(5);
-  const [legacy, setLegacy] = React.useState(0);
-  const [finalCost, setFinalCost] = React.useState(50000000);
-  const [existing, setExisting] = React.useState(500000000);
+  const [personName, setPersonName] = useSaved("insurance:personName", "");
+  const [personAge, setPersonAge] = useSaved("insurance:personAge", "");
+  const [debts, setDebts] = useSaved("insurance:debts", { kpr: 500000000, vehicle: 100000000, business: 0, card: 10000000, other: 0 });
+  const [income, setIncome] = useSaved("insurance:income", 120000000);
+  const [years, setYears] = useSaved("insurance:years", 10);
+  const [ret, setRet] = useSaved("insurance:ret", 7);
+  const [infl, setInfl] = useSaved("insurance:infl", 5);
+  const [legacy, setLegacy] = useSaved("insurance:legacy", 0);
+  const [finalCost, setFinalCost] = useSaved("insurance:finalCost", 50000000);
+  const [existing, setExisting] = useSaved("insurance:existing", 500000000);
   const safe = (v) => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
   const rp = (v) => "Rp " + formatIDR(Math.round(v || 0));
   const pctFmt = (n) => `${Number(n).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
@@ -1243,12 +1268,12 @@ const EDU_DEFAULT_LEVELS = [
 
 function EduCalc({ onSaveResult, onNavigate }) {
   const currentYear = new Date().getFullYear();
-  const [parentName, setParentName] = React.useState("");
-  const [parentAge, setParentAge] = React.useState("");
-  const [childName, setChildName] = React.useState("");
-  const [childAge, setChildAge] = React.useState("4");
-  const [returnRate, setReturnRate] = React.useState(6);
-  const [levels, setLevels] = React.useState(EDU_DEFAULT_LEVELS);
+  const [parentName, setParentName] = useSaved("edu:parentName", "");
+  const [parentAge, setParentAge] = useSaved("edu:parentAge", "");
+  const [childName, setChildName] = useSaved("edu:childName", "");
+  const [childAge, setChildAge] = useSaved("edu:childAge", "4");
+  const [returnRate, setReturnRate] = useSaved("edu:returnRate", 6);
+  const [levels, setLevels] = useSaved("edu:levels", EDU_DEFAULT_LEVELS);
   const [openKey, setOpenKey] = React.useState("SD");
 
   const rp = (n) => `Rp ${formatIDR(Math.round(Number.isFinite(n) ? n : 0))}`;
@@ -1408,14 +1433,14 @@ function EduCalc({ onSaveResult, onNavigate }) {
 // dengan imbal hasilnya sendiri. Kekurangannya ditutup dengan setoran tahunan (anuitas, imbal
 // hasil syariah). Setoran per bulan = anuitas bulanan (imbal hasil/12), sama dengan AWPS.
 function NikahCalc({ onSaveResult, onNavigate }) {
-  const [personName, setPersonName] = React.useState("");
-  const [personAge, setPersonAge] = React.useState("");
-  const [costNow, setCostNow] = React.useState(150000000);
-  const [years, setYears] = React.useState(3);
-  const [inflation, setInflation] = React.useState(5);
-  const [saved, setSaved] = React.useState(20000000);
-  const [savedReturn, setSavedReturn] = React.useState(3);
-  const [sharia, setSharia] = React.useState(6);
+  const [personName, setPersonName] = useSaved("nikah:personName", "");
+  const [personAge, setPersonAge] = useSaved("nikah:personAge", "");
+  const [costNow, setCostNow] = useSaved("nikah:costNow", 150000000);
+  const [years, setYears] = useSaved("nikah:years", 3);
+  const [inflation, setInflation] = useSaved("nikah:inflation", 5);
+  const [saved, setSaved] = useSaved("nikah:saved", 20000000);
+  const [savedReturn, setSavedReturn] = useSaved("nikah:savedReturn", 3);
+  const [sharia, setSharia] = useSaved("nikah:sharia", 6);
 
   const rp = (v) => "Rp " + formatIDR(Math.round(Number.isFinite(v) ? v : 0));
   const pctId = (n) => `${Number(n).toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`;
@@ -1520,14 +1545,14 @@ function NikahCalc({ onSaveResult, onNavigate }) {
 // 6. PENSION CALCULATOR
 // ============================================================
 function PensionCalc({ onSaveResult, onNavigate }) {
-  const [personName, setPersonName] = React.useState("");
-  const [personAge, setPersonAge] = React.useState("");
-  const [yrs, setYrs] = React.useState(25);
-  const [income, setIncome] = React.useState(120000000);
-  const [dur, setDur] = React.useState(20);
-  const [ret, setRet] = React.useState(7);
-  const [infl, setInfl] = React.useState(5);
-  const [owned, setOwned] = React.useState(50000000);
+  const [personName, setPersonName] = useSaved("pension:personName", "");
+  const [personAge, setPersonAge] = useSaved("pension:personAge", "");
+  const [yrs, setYrs] = useSaved("pension:yrs", 25);
+  const [income, setIncome] = useSaved("pension:income", 120000000);
+  const [dur, setDur] = useSaved("pension:dur", 20);
+  const [ret, setRet] = useSaved("pension:ret", 7);
+  const [infl, setInfl] = useSaved("pension:infl", 5);
+  const [owned, setOwned] = useSaved("pension:owned", 50000000);
   const safe = (v) => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
   const rp = (v) => "Rp " + formatIDR(Math.round(v || 0));
   const pctFmt = (n) => `${Number(n).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
@@ -1588,15 +1613,15 @@ function PensionCalc({ onSaveResult, onNavigate }) {
 // ============================================================
 function HajiCalc({ onSaveResult, onNavigate }) {
   const tahunSaatIni = new Date().getFullYear();
-  const [personName, setPersonName] = React.useState("");
-  const [personAge, setPersonAge] = React.useState("");
-  const [biaya, setBiaya] = React.useState(60000000);
-  const [yrsDaftar, setYrsDaftar] = React.useState(2);
-  const [naik, setNaik] = React.useState(5);
-  const [dp, setDp] = React.useState(25000000);
-  const [ret, setRet] = React.useState(6);
-  const [tunggu, setTunggu] = React.useState(15);
-  const [keluarga, setKeluarga] = React.useState(10000000);
+  const [personName, setPersonName] = useSaved("haji:personName", "");
+  const [personAge, setPersonAge] = useSaved("haji:personAge", "");
+  const [biaya, setBiaya] = useSaved("haji:biaya", 60000000);
+  const [yrsDaftar, setYrsDaftar] = useSaved("haji:yrsDaftar", 2);
+  const [naik, setNaik] = useSaved("haji:naik", 5);
+  const [dp, setDp] = useSaved("haji:dp", 25000000);
+  const [ret, setRet] = useSaved("haji:ret", 6);
+  const [tunggu, setTunggu] = useSaved("haji:tunggu", 15);
+  const [keluarga, setKeluarga] = useSaved("haji:keluarga", 10000000);
 
   const safe = (v) => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
   const rp = (v) => "Rp " + formatIDR(Math.round(v || 0));
@@ -1693,20 +1718,20 @@ function WarisanCalc({ onSaveResult, onNavigate }) {
   React.useEffect(() => { const update = () => setLanguage(getAppLanguage()); window.addEventListener("wealthplanner:language-changed", update); return () => window.removeEventListener("wealthplanner:language-changed", update); }, []);
   const isId = language === "id";
   // INPUT STATE
-  const [totalAset, setTotalAset] = React.useState(1000000000);
-  const [hutang, setHutang] = React.useState(0);
-  const [biayaPemakaman, setBiayaPemakaman] = React.useState(10000000);
-  const [genderPewaris, setGenderPewaris] = React.useState("laki"); // "laki" → pasangan=Istri; "perempuan" → pasangan=Suami
-  const [jumlahIstri, setJumlahIstri] = React.useState(1);
-  const [suamiHidup, setSuamiHidup] = React.useState(true);
-  const [jumlahAnakLaki, setJumlahAnakLaki] = React.useState(1);
-  const [jumlahAnakPerempuan, setJumlahAnakPerempuan] = React.useState(1);
-  const [ayahHidup, setAyahHidup] = React.useState(true);
-  const [ibuHidup, setIbuHidup] = React.useState(true);
-  const [modeWarisan, setModeWarisan] = React.useState("syariah");
-  const [targetWarisan, setTargetWarisan] = React.useState(1000000000);
-  const [personName, setPersonName] = React.useState("");
-  const [personAge, setPersonAge] = React.useState("");
+  const [totalAset, setTotalAset] = useSaved("warisan:totalAset", 1000000000);
+  const [hutang, setHutang] = useSaved("warisan:hutang", 0);
+  const [biayaPemakaman, setBiayaPemakaman] = useSaved("warisan:biayaPemakaman", 10000000);
+  const [genderPewaris, setGenderPewaris] = useSaved("warisan:genderPewaris", "laki"); // "laki" → pasangan=Istri; "perempuan" → pasangan=Suami
+  const [jumlahIstri, setJumlahIstri] = useSaved("warisan:jumlahIstri", 1);
+  const [suamiHidup, setSuamiHidup] = useSaved("warisan:suamiHidup", true);
+  const [jumlahAnakLaki, setJumlahAnakLaki] = useSaved("warisan:jumlahAnakLaki", 1);
+  const [jumlahAnakPerempuan, setJumlahAnakPerempuan] = useSaved("warisan:jumlahAnakPerempuan", 1);
+  const [ayahHidup, setAyahHidup] = useSaved("warisan:ayahHidup", true);
+  const [ibuHidup, setIbuHidup] = useSaved("warisan:ibuHidup", true);
+  const [modeWarisan, setModeWarisan] = useSaved("warisan:modeWarisan", "syariah");
+  const [targetWarisan, setTargetWarisan] = useSaved("warisan:targetWarisan", 1000000000);
+  const [personName, setPersonName] = useSaved("warisan:personName", "");
+  const [personAge, setPersonAge] = useSaved("warisan:personAge", "");
 
   // CALCULATIONS
   const hartaBersih = Math.max(0, totalAset - hutang - biayaPemakaman);
@@ -2050,26 +2075,26 @@ function ZakatCalc({ onSaveResult, onNavigate }) {
     return () => window.removeEventListener("wealthplanner:language-changed", update);
   }, []);
   const isId = language === "id";
-  const [tab, setTab] = React.useState("income");
-  const [income, setIncome] = React.useState(20000000);
-  const [basis, setBasis] = React.useState("gross");
-  const [basicNeeds, setBasicNeeds] = React.useState(9000000);
-  const [goldPrice, setGoldPrice] = React.useState(2500000);
-  const [rate, setRate] = React.useState(2.5);
+  const [tab, setTab] = useSaved("zakat:tab", "income");
+  const [income, setIncome] = useSaved("zakat:income", 20000000);
+  const [basis, setBasis] = useSaved("zakat:basis", "gross");
+  const [basicNeeds, setBasicNeeds] = useSaved("zakat:basicNeeds", 9000000);
+  const [goldPrice, setGoldPrice] = useSaved("zakat:goldPrice", 2500000);
+  const [rate, setRate] = useSaved("zakat:rate", 2.5);
   const [showIncomeInfo, setShowIncomeInfo] = React.useState(false);
-  const [savings, setSavings] = React.useState(60000000);
-  const [investments, setInvestments] = React.useState(120000000);
-  const [goldSilver, setGoldSilver] = React.useState(30000000);
-  const [receivables, setReceivables] = React.useState(0);
-  const [debts, setDebts] = React.useState(10000000);
+  const [savings, setSavings] = useSaved("zakat:savings", 60000000);
+  const [investments, setInvestments] = useSaved("zakat:investments", 120000000);
+  const [goldSilver, setGoldSilver] = useSaved("zakat:goldSilver", 30000000);
+  const [receivables, setReceivables] = useSaved("zakat:receivables", 0);
+  const [debts, setDebts] = useSaved("zakat:debts", 10000000);
   const [showDebtInfo, setShowDebtInfo] = React.useState(false);
-  const [personName, setPersonName] = React.useState("");
-  const [personAge, setPersonAge] = React.useState("");
-  const [waqfTarget, setWaqfTarget] = React.useState(100000000);
-  const [waqfHave, setWaqfHave] = React.useState(20000000);
-  const [waqfYearsPlan, setWaqfYearsPlan] = React.useState(10);
-  const [waqfInflation, setWaqfInflation] = React.useState(5);
-  const [waqfReturn, setWaqfReturn] = React.useState(6);
+  const [personName, setPersonName] = useSaved("zakat:personName", "");
+  const [personAge, setPersonAge] = useSaved("zakat:personAge", "");
+  const [waqfTarget, setWaqfTarget] = useSaved("zakat:waqfTarget", 100000000);
+  const [waqfHave, setWaqfHave] = useSaved("zakat:waqfHave", 20000000);
+  const [waqfYearsPlan, setWaqfYearsPlan] = useSaved("zakat:waqfYearsPlan", 10);
+  const [waqfInflation, setWaqfInflation] = useSaved("zakat:waqfInflation", 5);
+  const [waqfReturn, setWaqfReturn] = useSaved("zakat:waqfReturn", 6);
 
   const fmt = (n) => formatIDR(Math.round(Number.isFinite(n) ? n : 0));
   const pct = (n) => `${Number(n).toLocaleString(isId ? "id-ID" : "en-US", { maximumFractionDigits: 1 })}%`;
