@@ -2479,7 +2479,7 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
   );
 }
 
-const HUB_ORDER = ["rumah", "edu", "nikah", "pension", "warisan", "haji", "zakat", "invest", "insurance", "debt-payoff"];
+const HUB_ORDER = ["debt-payoff", "insurance", "invest", "nikah", "rumah", "edu", "pension", "zakat", "haji", "warisan"];
 const PLAN_TYPE_LABEL = { cashflow: "Cashflow", home: "Rumah", education: "Dana Pendidikan", retirement: "Dana Pensiun", hajj: "Haji", investment: "Investasi", income_protection: "Asuransi", inheritance: "Warisan" };
 
 export function FinancialCalculator({ onOpen }: { onOpen: (id: string) => void }) {
